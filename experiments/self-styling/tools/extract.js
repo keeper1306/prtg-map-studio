@@ -2,7 +2,7 @@
    so a self-styling object can run Map Studio's own CSS and drawing code on the map.
    Usage from another build script: const X=require('./extract'); X.kit(['donutCss','donutRuntime'],{skip:[...]}) */
 const fs=require('fs'), path=require('path');
-const SRC=path.join(__dirname,'..','..','..','extension','js','09-objects.js');
+const SRC=process.env.MS_OBJECTS||path.join(__dirname,'..','..','..','extension','js','09-objects.js');   /* MS_OBJECTS: an older copy, to compare */
 const lines=fs.readFileSync(SRC,'utf8').split('\n');
 const a=lines.findIndex(l=>l.includes('/*PURE2-START*/')), b=lines.findIndex(l=>l.includes('/*PURE2-END*/'));
 if(a<0||b<0)throw new Error('PURE2 markers not found in 09-objects.js');

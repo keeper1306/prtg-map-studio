@@ -2983,10 +2983,26 @@ try{
     function findJson(){var found=null;(function walk(node){for(var c=node.firstChild;c&&!found;c=c.nextSibling){if(c.nodeType===8){var t=(c.nodeValue||'').replace(/^\s+|\s+$/g,'');if(t.charAt(0)==='{'){found=t;return;}}else if(c.nodeType===1)walk(c);}})(root);return found;}
     function pathOf(r){var p=r.probegroupdevice;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){p=null;}}return (p&&typeof p.length==='number')?p:null;}
     function stateOf(n){var i;for(i=0;i<KEYS.length;i++){if(n.c[KEYS[i]]>0)return KEYS[i];}return 'none';}
+    /* 1.15.8: PRTG's hover preview in the map designer gives tables 5 rows (as 1.9.2 found for the donut), so the preview drew a few
+       slices only. Inside that box (.previewloading) the sunburst asks PRTG once for the whole tree and draws again; maps are unchanged. */
+    if(!C.full&&root.closest&&root.closest('.previewloading')){
+      /* that box is low (92 px at 233 wide on PRTG 26.3), which left the ring no room under the title and legend: there the object
+         gets its own size's height, scaled to the box's width */
+      var iw=parseInt(root.getAttribute('initialwidth'),10)||0, ih=parseInt(root.getAttribute('initialheight'),10)||0, want=(iw>0&&ih>0)?Math.round(ih*(root.offsetWidth||iw)/iw):0;
+      var pv=root.closest('.preview'), mh=pv?parseFloat(getComputedStyle(pv).maxHeight):0;   /* PRTG's box: max-height 200px, its label above */
+      if(mh>0)want=Math.min(want,Math.floor(mh-(root.getBoundingClientRect().top-pv.getBoundingClientRect().top)));
+      if(want>root.offsetHeight)root.style.height=want+'px';
+    }
+    if(!C.full&&root.closest&&root.closest('.previewloading')&&window.fetch){
+      fetch('/api/table.json?content=sensorxref&count=*&noraw=1&subcheck=1&filter_basetype=probe&filter_basetype=group&filter_basetype=device&sortby=probegroupdevice'+
+        '&columns=objid,name,probegroupdevice=treejson,basetype,priority,status=textraw,totalsens=textraw,upsens=textraw,downsens=textraw,partialdownsens=textraw,warnsens=textraw,pausedsens=textraw,unusualsens=textraw,undefinedsens=textraw,downacksens=textraw'+
+        '&id='+encodeURIComponent(root.getAttribute('objectid')||''),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){return r.json();}).then(function(j){if(j&&j.sensorxref){var c2={},k2;for(k2 in C)c2[k2]=C[k2];c2.full=j.sensorxref;sbRuntime(root,c2);}}).catch(function(){});
+    }
     try{
-      var raw=findJson();if(!raw){say('No device tree data');return;}
-      var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, rows=null, k;
-      if(box&&box.sensorxref)rows=box.sensorxref;else for(k in box){if(box[k]&&typeof box[k].length==='number'&&typeof box[k]!=='string'){rows=box[k];break;}}
+      var raw=C.full?'{}':findJson();if(!raw){say('No device tree data');return;}
+      var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, rows=C.full||null, k;
+      if(rows);else if(box&&box.sensorxref)rows=box.sensorxref;else for(k in box){if(box[k]&&typeof box[k].length==='number'&&typeof box[k]!=='string'){rows=box[k];break;}}
       if(!rows||!rows.length){say('No devices');return;}
       /* the tree, the way PRTG builds it: each row's level is the length of its path; a deeper row is a child of the row before it */
       var stack=[], tops=[], nodes=[];
@@ -3205,6 +3221,14 @@ try{
     if(!C.full&&root.closest&&root.closest('.previewloading')&&window.fetch){
       fetch('/api/table.json?content=sensors&columns=objid,status_raw&count=*&id='+encodeURIComponent(root.getAttribute('objectid')||''),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}})
         .then(function(r){return r.json();}).then(function(j){if(j&&j.sensors){var c2={},k;for(k in C)c2[k]=C[k];c2.full=j.sensors;statusRuntime(root,c2);}}).catch(function(){});
+    }
+    /* 1.15.8: that box gives the object a width but no height, and the tiles fill the object, so it came out 0 px high (empty).
+       There only, an object with no height gets its own size's height, scaled to the width the box gives it. */
+    if(root.closest&&root.closest('.previewloading')&&!root.offsetHeight){
+      var iw=parseInt(root.getAttribute('initialwidth'),10)||0, ih=parseInt(root.getAttribute('initialheight'),10)||0, want=(iw>0&&ih>0)?Math.round(ih*(root.offsetWidth||iw)/iw):0;
+      var pv=root.closest('.preview'), mh=pv?parseFloat(getComputedStyle(pv).maxHeight):0;   /* PRTG's box: max-height 200px, its label above */
+      if(mh>0)want=Math.min(want,Math.floor(mh-(root.getBoundingClientRect().top-pv.getBoundingClientRect().top)));
+      if(want>0)root.style.height=want+'px';
     }
     try{
       var raw=C.full?'{}':findJson();
@@ -4116,6 +4140,9 @@ try{
   }
   /* the drawing code of an industrial object: shipped inside the generated file as its own source text (self-contained, like tileRuntime) */
   function indRuntime(root,C){
+    /* 1.15.8: no less-than sign right before a letter or digit here (turn such comparisons round): PRTG's Map Designer loads objects
+       through jQuery, whose htmlPrefilter took such a comparison plus the next self-closing SVG tag in a string for one tag and
+       rewrote that string (the trend and limit lines did not draw there). A space after the sign does not help: PRTG removes it. */
     var body=root.querySelector('.tbody');
     if(!body)return;
     var K=C.kind;
@@ -4252,13 +4279,13 @@ try{
       r=range(ch);v=val(ch);L=limits(ch);st=chanState(ch);
       var ps=past(v,L), lvl=v===null?0:Math.max(0,Math.min(1,(v-r.min)/(r.max-r.min))), lines='';
       ['limitminerror','limitminwarning','limitmaxwarning','limitmaxerror'].forEach(function(k){
-        if(L[k]!=null&&L[k]>r.min&&L[k]<r.max)lines+='<i class="in-lim'+(/error/.test(k)?' e':'')+'" style="bottom:'+at(L[k])+';border-color:'+(/error/.test(k)?C.c.down:C.c.warning)+'"></i>';
+        if(L[k]!=null&&L[k]>r.min&&r.max>L[k])lines+='<i class="in-lim'+(/error/.test(k)?' e':'')+'" style="bottom:'+at(L[k])+';border-color:'+(/error/.test(k)?C.c.down:C.c.warning)+'"></i>';
       });
       var vessel;
       if(C.shape==='silo'){
         var yTop=4, yBot=232, fy=(yBot-(yBot-yTop)*lvl).toFixed(1), ln='';
         ['limitminerror','limitminwarning','limitmaxwarning','limitmaxerror'].forEach(function(k){
-          if(L[k]!=null&&L[k]>r.min&&L[k]<r.max){var y=(yBot-(yBot-yTop)*((L[k]-r.min)/(r.max-r.min))).toFixed(1);ln+='<line x1="0" y1="'+y+'" x2="96" y2="'+y+'" stroke="'+(/error/.test(k)?C.c.down:C.c.warning)+'" stroke-width="2"'+(/error/.test(k)?'':' stroke-dasharray="5 4"')+' clip-path="url(#sc'+root.id+')"/>';}
+          if(L[k]!=null&&L[k]>r.min&&r.max>L[k]){var y=(yBot-(yBot-yTop)*((L[k]-r.min)/(r.max-r.min))).toFixed(1);ln+='<line x1="0" y1="'+y+'" x2="96" y2="'+y+'" stroke="'+(/error/.test(k)?C.c.down:C.c.warning)+'" stroke-width="2"'+(/error/.test(k)?'':' stroke-dasharray="5 4"')+' clip-path="url(#sc'+root.id+')"/>';}
         });
         var sp='M6 12 Q6 4 14 4 H82 Q90 4 90 12 V160 L48 232 L6 160 Z';
         vessel='<div class="in-vessel"><svg viewBox="0 0 96 236" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><clipPath id="sc'+root.id+'"><path d="'+sp+'"/></clipPath></defs>'
@@ -4315,9 +4342,9 @@ try{
         var svgT=body.querySelector('.in-spark'), lbl=body.querySelector('.in-spl');
         var drawT=function(vals){
           vals=vals.filter(function(x){return x!==null&&isFinite(x);});
-          if(vals.length<2){svgT.style.display='none';lbl.style.display='none';return;}
+          if(2>vals.length){svgT.style.display='none';lbl.style.display='none';return;}
           var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);if(sp2!==null){lo=Math.min(lo,sp2);hi=Math.max(hi,sp2);}
-          if(hi-lo<1e-9){hi=lo+1;}var pad=(hi-lo)*0.15;lo-=pad;hi+=pad;
+          if(1e-9>hi-lo){hi=lo+1;}var pad=(hi-lo)*0.15;lo-=pad;hi+=pad;
           var y=function(x){return (30-30*(x-lo)/(hi-lo)).toFixed(2);};
           var pts=vals.map(function(x,i){return (100*i/(vals.length-1)).toFixed(2)+','+y(x);}).join(' ');
           svgT.innerHTML=(sp2!==null?'<line x1="0" y1="'+y(sp2)+'" x2="100" y2="'+y(sp2)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>':'')

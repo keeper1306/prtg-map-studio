@@ -305,10 +305,26 @@
     function findJson(){var found=null;(function walk(node){for(var c=node.firstChild;c&&!found;c=c.nextSibling){if(c.nodeType===8){var t=(c.nodeValue||'').replace(/^\s+|\s+$/g,'');if(t.charAt(0)==='{'){found=t;return;}}else if(c.nodeType===1)walk(c);}})(root);return found;}
     function pathOf(r){var p=r.probegroupdevice;if(typeof p==='string'){try{p=JSON.parse(p);}catch(e){p=null;}}return (p&&typeof p.length==='number')?p:null;}
     function stateOf(n){var i;for(i=0;i< KEYS.length;i++){if(n.c[KEYS[i]]>0)return KEYS[i];}return 'none';}
+    /* 1.15.8: PRTG's hover preview in the map designer gives tables 5 rows (as 1.9.2 found for the donut), so the preview drew a few
+       slices only. Inside that box (.previewloading) the sunburst asks PRTG once for the whole tree and draws again; maps are unchanged. */
+    if(!C.full&&root.closest&&root.closest('.previewloading')){
+      /* that box is low (92 px at 233 wide on PRTG 26.3), which left the ring no room under the title and legend: there the object
+         gets its own size's height, scaled to the box's width */
+      var iw=parseInt(root.getAttribute('initialwidth'),10)||0, ih=parseInt(root.getAttribute('initialheight'),10)||0, want=(iw>0&&ih>0)?Math.round(ih*(root.offsetWidth||iw)/iw):0;
+      var pv=root.closest('.preview'), mh=pv?parseFloat(getComputedStyle(pv).maxHeight):0;   /* PRTG's box: max-height 200px, its label above */
+      if(mh>0)want=Math.min(want,Math.floor(mh-(root.getBoundingClientRect().top-pv.getBoundingClientRect().top)));
+      if(want>root.offsetHeight)root.style.height=want+'px';
+    }
+    if(!C.full&&root.closest&&root.closest('.previewloading')&&window.fetch){
+      fetch('/api/table.json?content=sensorxref&count=*&noraw=1&subcheck=1&filter_basetype=probe&filter_basetype=group&filter_basetype=device&sortby=probegroupdevice'+
+        '&columns=objid,name,probegroupdevice=treejson,basetype,priority,status=textraw,totalsens=textraw,upsens=textraw,downsens=textraw,partialdownsens=textraw,warnsens=textraw,pausedsens=textraw,unusualsens=textraw,undefinedsens=textraw,downacksens=textraw'+
+        '&id='+encodeURIComponent(root.getAttribute('objectid')||''),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){return r.json();}).then(function(j){if(j&&j.sensorxref){var c2={},k2;for(k2 in C)c2[k2]=C[k2];c2.full=j.sensorxref;sbRuntime(root,c2);}}).catch(function(){});
+    }
     try{
-      var raw=findJson();if(!raw){say('No device tree data');return;}
-      var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, rows=null, k;
-      if(box&&box.sensorxref)rows=box.sensorxref;else for(k in box){if(box[k]&&typeof box[k].length==='number'&&typeof box[k]!=='string'){rows=box[k];break;}}
+      var raw=C.full?'{}':findJson();if(!raw){say('No device tree data');return;}
+      var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, rows=C.full||null, k;
+      if(rows);else if(box&&box.sensorxref)rows=box.sensorxref;else for(k in box){if(box[k]&&typeof box[k].length==='number'&&typeof box[k]!=='string'){rows=box[k];break;}}
       if(!rows||!rows.length){say('No devices');return;}
       /* the tree, the way PRTG builds it: each row's level is the length of its path; a deeper row is a child of the row before it */
       var stack=[], tops=[], nodes=[];

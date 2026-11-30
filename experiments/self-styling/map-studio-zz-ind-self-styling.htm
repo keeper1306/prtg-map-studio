@@ -718,6 +718,9 @@
     return c.join('\n');
   }
   function indRuntime(root,C){
+    /* 1.15.8: no less-than sign right before a letter or digit here (turn such comparisons round): PRTG's Map Designer loads objects
+       through jQuery, whose htmlPrefilter took such a comparison plus the next self-closing SVG tag in a string for one tag and
+       rewrote that string (the trend and limit lines did not draw there). A space after the sign does not help: PRTG removes it. */
     var body=root.querySelector('.tbody');
     if(!body)return;
     var K=C.kind;
@@ -854,13 +857,13 @@
       r=range(ch);v=val(ch);L=limits(ch);st=chanState(ch);
       var ps=past(v,L), lvl=v===null?0:Math.max(0,Math.min(1,(v-r.min)/(r.max-r.min))), lines='';
       ['limitminerror','limitminwarning','limitmaxwarning','limitmaxerror'].forEach(function(k){
-        if(L[k]!=null&&L[k]>r.min&&L[k]< r.max)lines+='<i class="in-lim'+(/error/.test(k)?' e':'')+'" style="bottom:'+at(L[k])+';border-color:'+(/error/.test(k)?C.c.down:C.c.warning)+'"></i>';
+        if(L[k]!=null&&L[k]>r.min&&r.max>L[k])lines+='<i class="in-lim'+(/error/.test(k)?' e':'')+'" style="bottom:'+at(L[k])+';border-color:'+(/error/.test(k)?C.c.down:C.c.warning)+'"></i>';
       });
       var vessel;
       if(C.shape==='silo'){
         var yTop=4, yBot=232, fy=(yBot-(yBot-yTop)*lvl).toFixed(1), ln='';
         ['limitminerror','limitminwarning','limitmaxwarning','limitmaxerror'].forEach(function(k){
-          if(L[k]!=null&&L[k]>r.min&&L[k]< r.max){var y=(yBot-(yBot-yTop)*((L[k]-r.min)/(r.max-r.min))).toFixed(1);ln+='<line x1="0" y1="'+y+'" x2="96" y2="'+y+'" stroke="'+(/error/.test(k)?C.c.down:C.c.warning)+'" stroke-width="2"'+(/error/.test(k)?'':' stroke-dasharray="5 4"')+' clip-path="url(#sc'+root.id+')"\x2f>';}
+          if(L[k]!=null&&L[k]>r.min&&r.max>L[k]){var y=(yBot-(yBot-yTop)*((L[k]-r.min)/(r.max-r.min))).toFixed(1);ln+='<line x1="0" y1="'+y+'" x2="96" y2="'+y+'" stroke="'+(/error/.test(k)?C.c.down:C.c.warning)+'" stroke-width="2"'+(/error/.test(k)?'':' stroke-dasharray="5 4"')+' clip-path="url(#sc'+root.id+')"\x2f>';}
         });
         var sp='M6 12 Q6 4 14 4 H82 Q90 4 90 12 V160 L48 232 L6 160 Z';
         vessel='<div class="in-vessel"><svg viewBox="0 0 96 236" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><clipPath id="sc'+root.id+'"><path d="'+sp+'"\x2f></clipPath></defs>'
@@ -917,9 +920,9 @@
         var svgT=body.querySelector('.in-spark'), lbl=body.querySelector('.in-spl');
         var drawT=function(vals){
           vals=vals.filter(function(x){return x!==null&&isFinite(x);});
-          if(vals.length< 2){svgT.style.display='none';lbl.style.display='none';return;}
+          if(2>vals.length){svgT.style.display='none';lbl.style.display='none';return;}
           var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);if(sp2!==null){lo=Math.min(lo,sp2);hi=Math.max(hi,sp2);}
-          if(hi-lo< 1e-9){hi=lo+1;}var pad=(hi-lo)*0.15;lo-=pad;hi+=pad;
+          if(1e-9>hi-lo){hi=lo+1;}var pad=(hi-lo)*0.15;lo-=pad;hi+=pad;
           var y=function(x){return (30-30*(x-lo)/(hi-lo)).toFixed(2);};
           var pts=vals.map(function(x,i){return (100*i/(vals.length-1)).toFixed(2)+','+y(x);}).join(' ');
           svgT.innerHTML=(sp2!==null?'<line x1="0" y1="'+y(sp2)+'" x2="100" y2="'+y(sp2)+'" stroke="'+C.muted+'" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"\x2f>':'')
