@@ -293,6 +293,14 @@
       fetch('/api/table.json?content=sensors&columns=objid,status_raw&count=*&id='+encodeURIComponent(root.getAttribute('objectid')||''),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}})
         .then(function(r){return r.json();}).then(function(j){if(j&&j.sensors){var c2={},k;for(k in C)c2[k]=C[k];c2.full=j.sensors;statusRuntime(root,c2);}}).catch(function(){});
     }
+    /* 1.15.8: that box gives the object a width but no height, and the tiles fill the object, so it came out 0 px high (empty).
+       There only, an object with no height gets its own size's height, scaled to the width the box gives it. */
+    if(root.closest&&root.closest('.previewloading')&&!root.offsetHeight){
+      var iw=parseInt(root.getAttribute('initialwidth'),10)||0, ih=parseInt(root.getAttribute('initialheight'),10)||0, want=(iw>0&&ih>0)?Math.round(ih*(root.offsetWidth||iw)/iw):0;
+      var pv=root.closest('.preview'), mh=pv?parseFloat(getComputedStyle(pv).maxHeight):0;   /* PRTG's box: max-height 200px, its label above */
+      if(mh>0)want=Math.min(want,Math.floor(mh-(root.getBoundingClientRect().top-pv.getBoundingClientRect().top)));
+      if(want>0)root.style.height=want+'px';
+    }
     try{
       var raw=C.full?'{}':findJson();
       if(!raw){say('No sensor data');return;}

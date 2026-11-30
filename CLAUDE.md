@@ -166,6 +166,10 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 - Picking the Wall display look (text 18) must scale the object's size too (`lookSet`).
 - Writing a file to the VM through the bridge with a reused staged path can write a stale copy:
   stage under a fresh name, then read back and compare.
+- PRTG's Map Designer (canvas and hover preview) loads objects through jQuery, whose htmlPrefilter turns `<x ... />` into
+  `<x ...></x>` inside scripts too: a comparison like `a<b` followed later by a self-closing SVG tag in a string is read as one
+  tag (1.15.8, Industrial lines). PRTG removes a space after `<` when it serves a file, so turn the comparison round (`b>a`).
+  Check with `experiments/self-styling/tools/jqsim.js`. In the hover preview PRTG's box is 233 wide and at most 200 high.
 - Another session may have released meanwhile (1.15.4 was taken twice): `git fetch` before bumping.
 - Undone on purpose, don't redo unasked: the Any gauge as default (1.5.111, owner said it "messed up"
   something, never said what - ask first), gauges on probes/groups (1.7.0/1.8.0), forcing the PRTG UI
@@ -194,9 +198,6 @@ item. The new types carry Map Studio's own builder code (copied from 09-objects.
 in PRTG's Map Designer (off on purpose; risk: the designer may send back its old copy of HTML Before), moving the item.
 
 Offered, no answer yet:
-- Found with the self-styling objects, for the extension itself: status counts are 0 px high (empty) in PRTG's hover preview;
-  the sunburst draws only 5 rows there (no full fetch as the donut has); PRTG's Map Designer runs object scripts through
-  jQuery, which rewrites `<x ... />` shapes inside scripts (Map Studio's own files not checked for it).
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),
   decide about the camera tile's http:// address.
 - Build the six "PRTG update test maps" in PRTG and record a "before" list of files with hashes.

@@ -257,6 +257,31 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Map Designer fixes found with the self-styling objects (1.15.8, 2026-11-29)
+
+- The owner asked to fix in Map Studio the three problems the self-styling work found. 09-objects.js only:
+  - `statusRuntime`: in PRTG's hover preview (`.previewloading`) an object with no height gets its `initialheight` scaled to the
+    width, at most what PRTG's `.preview` box (max-height 200px, its "Preview:" label above) leaves. Was 0 px high and empty.
+  - `sbRuntime`: in the hover preview it asks `/api/table.json?content=sensorxref&count=*` (same filters and columns as the file's
+    table) once and draws again with all rows (`C.full`), as the donut and status counts have since 1.9.2; and gets the same height
+    as above (PRTG gave it 92 px, too low for the ring under the title and legend). Was 4 slices.
+  - `indRuntime`: `L[k]<r.max` (twice), `vals.length<2`, `hi-lo<1e-9` written the other way round. PRTG's designer loads objects
+    with jQuery, whose htmlPrefilter turned such a comparison plus the next self-closing SVG tag in a string into one tag, so in the
+    designer the process value's trend was nested inside its setpoint line and not drawn. **A space after `<` does not help: PRTG
+    removes it when it serves the file** (seen in maponly.htm: `vals.length< 2` arrived as `vals.length<2`).
+- How it was found and checked: `experiments/self-styling/tools/jqscan.js` (shipped runtimes with the shape: indRuntime, eqsRuntime),
+  `jqsim.js` (PRTG's space removal plus jQuery's rewrite on Map Studio's own files: tile and Industrial kinds, machine state, every
+  other type's default; all parse, none touches code now; eqsRuntime's matches are whole SVG tags inside strings, rewritten to the
+  same tag). `bytecheck.js`: 405 files (every type x 15 looks, tile and Industrial kinds, both gauge engines) against 1.15.7: only
+  status counts, sunburst and Industrial lamps/on-off/tank/process value/countdown changed; tables, gauges, graphs, donuts, icons,
+  tiles, fence, line and machine-state equipment byte-identical. 18 tests pass.
+- On the lab PRTG (map 2254, files built from the new code: `map-studio-zz-1158-status/sunburst/tank/pv.htm`, and
+  `map-studio-zz-1157-pv.htm` from 1.15.7 for comparison, all in "Map Studio Tests", items 10 to 12): designer canvas, process value
+  1.15.7 `line(polyline)` (trend not drawn), 1.15.8 `line polyline` (trend 278 px); tank 4 limit marks; hover preview: status counts
+  111 px, Up 64 / Warning 3 / Down 11 / Paused 1 of 80; sunburst 165 px inside the box, 24 slices, 80 sensors. View Map unchanged.
+- The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
+  they were, only the three changed files copied.
+
 ## Self-styling test objects, every type (experiments/self-styling, 2026-11-26, no extension change)
 
 - The owner asked to bring the self-styling table up to the graph (at least Fixed | Flexible), then build the same for gauge, donut,

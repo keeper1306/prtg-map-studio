@@ -22,7 +22,9 @@ function finish(js){
   js=js.replace('__ITEMID__','<@itemid>');
   js=js.replace(/[^\x00-\x7f]/g,ch=>'\\u'+ch.charCodeAt(0).toString(16).padStart(4,'0'));
   js=jqSafe(js);
-  const left=[...js.matchAll(JQ_TAG)];
+  /* PRTG removes the space after "<" when it serves the file (measured on 26.3), so the spaces alone protect nothing: what does is
+     that no "/>" is left (strings and regexes write it "\x2f>"). The check looks at the text as PRTG will send it. */
+  const left=[...js.replace(/<\s+(?=[\w:])/g,'<').matchAll(JQ_TAG)];
   if(left.length)throw new Error('the Map Designer’s jQuery would still rewrite '+left.length+' place(s), first: '+JSON.stringify(left[0][0].slice(0,80)));
   return js;
 }
