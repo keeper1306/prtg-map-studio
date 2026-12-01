@@ -257,6 +257,31 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Text and Shape as PRTG objects (1.17.0, 2026-12-01)
+
+The owner asked for Text and Shape as installed objects with a gear ("for consistency"), after a review of the Design tiles
+(mockup: PRTG objects and "drawn on the map"). Frame, Connector and Background were not changed: a Connector is best as PRTG's own
+link, and the background is a map setting.
+- **Text** (`types/text`, hand-written, built like the table): plain words, a button with a link (a map number, or a web address;
+  anything that is not http(s), / or mailto gets https:// in front), or a banner. Bar: Style (kind and 12 styles), Text (words
+  with line breaks, a second line, alignment, weight, italic, capitals, Fit, colour), Box (fill, strength, border, corners, room,
+  shadow), Link; quick: font, size, Fit, Caps. The words are put in with textContent, never as HTML.
+- **Shape** (`types/shape`): Map Studio's own shapes. Their list, picker groups and outlines (from `var SHAPES=` to `var SHF=` in
+  06-dashboard.js) are copied in at build time and run on their own (checked by build.js). Boxes, block arrows (with direction),
+  flowchart shapes and callouts with words inside; lines, arrows and flowing arrows drawn across the box in its direction, with
+  pattern, start and end heads (arrow, open arrow, dot) and a moving pattern. Elbow and curved lines stay with the Map
+  designer's Connector. Drawn again when the item is resized.
+- Both: no PRTG data, so no target (the Map designer hides the target fields; the index gives them no kinds); without their
+  script they show the word "Text" or a blue box. `tools/build.js` LEGACY gains `kitcss` (the gear's styles) and `pre`.
+- Tests: 26 pass (counts now 13 objects). Harness: text and shape ALL PASS (gear, bar, menus, Save for everyone, size outline,
+  public links, PRTG's Map Designer and hover preview).
+- **Checked on the lab PRTG**: the Setup script installed the two object files and code files (the other 22 unchanged); web
+  copy build 7: Setup says all 13 up to date; a Danger banner and a right arrow with "Core network" drawn by PRTG on the canvas;
+  published to map 2231 and drawn there with those looks (they sit behind the Site status table there, from the stacking order
+  of that test push); the gear on the map opened the Shape bar with its 37 pictures and Hexagon redrew it (closed without saving).
+- **Not checked**: the extension itself on the real PRTG (only the web copy); the Text bar on the real map; public links.
+- Old Label, Button, Banner and Shape tiles (pasted HTML) are still there; replacing them was proposed, not decided.
+
 ## One object per type: phase 4 and release (1.16.0, 2026-12-01)
 
 The release of "one template per object" (phases 2 and 3 below are part of it). Phase 4 took the parts of ChatGPT's interface

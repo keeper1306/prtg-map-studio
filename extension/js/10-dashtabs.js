@@ -68,14 +68,14 @@ try{
   (function(){
     var grid=document.querySelector('#dashpanel .addgrid'), ex=document.getElementById('showexisting');
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
-    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links'];
+    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links','text','shape'];
     var t=document.createElement('button');t.className='btn ghost';t.type='button';t.id='showtpl';t.setAttribute('aria-expanded','false');
     t.setAttribute('data-tip','Tables, graphs, gauges and the other objects that show live data from PRTG. One file each in PRTG; style each one here or with its gear on the map.');
     t.textContent='PRTG objects';grid.insertBefore(t,ex||null);
     var h=document.createElement('div');h.className='addsub tplt';h.textContent='Double-click one to add it, or drag it onto the canvas. Its look is set below once it is on the canvas.';grid.appendChild(h);
     MSTPL.slice().sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost tplt';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
-      b.setAttribute('data-tip','A '+T.title.toLowerCase()+' that shows live data from PRTG. Double-click to add it, or drag it onto the canvas.');
+      b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Change it here or with its gear on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
     function open(on){grid.classList.toggle('tplopen',on);t.classList.toggle('on',on);t.setAttribute('aria-expanded',on?'true':'false');}
@@ -111,6 +111,8 @@ try{
       'tpl:icon':'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
       'tpl:ind':'<path d="M3 20V10l5 3V10l5 3V6h4v14z"/><path d="M3 20h18"/>',
       'tpl:geomap':'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+      'tpl:text':'<path d="M5 6h14M12 6v13M9 19h6"/>',
+      'tpl:shape':'<path d="M3 9.5h10V6l8 6-8 6v-3.5H3z"/>',
       'tpl:links':'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16c6 0 4-8 10-8" stroke-dasharray="2 2.5"/>'
     };
     [].forEach.call(document.querySelectorAll('#dashpanel .addgrid .btn'),function(b){

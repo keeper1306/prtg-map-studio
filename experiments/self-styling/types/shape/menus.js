@@ -1,0 +1,72 @@
+  /* ---------- the Shape bar: Shape (pictures), Fill and border, Text, Line; direction and font below ---------- */
+  function vis(U,node,test){U.syncs.push(function(){node.style.display=test(U.E())?'':'none';});return node;}
+  function txArea(U,pop,label,key,rows,max){
+    var w=U.pf(pop,label), i=el(rows>1?'textarea':'input','ps');
+    if(rows>1){i.rows=rows;i.style.height='auto';i.style.padding='6px';i.style.resize='vertical';}else i.type='text';
+    i.maxLength=max;w.appendChild(i);
+    i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
+    U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
+    return w;
+  }
+  /* a small picture of one shape, in Map Studio's blue */
+  function thumb(it){
+    var k=it[0], c=eff(mix({kind:k,dir:it[1]||'right',radius:6,thick:3},it[3]||{})), w=56, h=30, g;
+    if(isLineKind(k))return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+lineSvg(c,w,h).svg+'</svg>';
+    g=outline(c,w,h);
+    return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="overflow:visible"><path d="'+g.d+'"'+(g.tf?' transform="'+g.tf+'"':'')+' fill="#007DB8"\x2f></svg>';
+  }
+  var LINEKEYS=['dash','ha','hb','anim'];
+  function barMenus(U){
+    var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pf=U.pf, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor;
+    var boxy=function(e){return !isLineKind(e.kind);}, liney=function(e){return isLineKind(e.kind);};
+    menu(r1,'Shape',function(pop){
+      SHPCAT.forEach(function(grp){
+        var items=grp.items.filter(function(it){return !(it[3]&&it[3].lt);});   /* elbow and curved lines: only in Map Studio's own Connector */
+        pop.appendChild(el('div','ph',esc(grp.g)));
+        var g=el('div','shots');pop.appendChild(g);
+        items.forEach(function(it){
+          var b=el('button','shot','<i style="display:flex;align-items:center;justify-content:center;background:#fff">'+thumb(it)+'</i><span>'+esc(it[2])+'</span>');
+          b.type='button';b.title=it[2];
+          b.addEventListener('click',function(){
+            d.kind=it[0];if(it[1])d.dir=it[1];
+            LINEKEYS.forEach(function(k){delete d[k];});
+            if(it[3])Object.keys(it[3]).forEach(function(k){if(LINEKEYS.indexOf(k)>=0)d[k]=it[3][k];});
+            U.change();U.sync();
+          });
+          U.syncs.push(function(){var e=E();b.classList.toggle('on',e.kind===it[0]&&(!it[1]||e.dir===it[1])&&(!it[3]||Object.keys(it[3]).every(function(k){return e[k]===it[3][k];})));});
+          g.appendChild(b);
+        });
+      });
+    },'shotsw');
+    vis(U,menu(r1,'Fill and border',function(pop){
+      pfColor(pop,'Fill',function(){return E().fill;},function(v){d.fill=v;},function(){delete d.fill;});
+      pfRange(pop,'Fill strength','fillA',0,100,' %');
+      pfRange(pop,'Border','bw',0,12);
+      pfColor(pop,'Border colour',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=2;},function(){delete d.bcolor;});
+      pfRange(pop,'Corners','radius',0,60);
+      pfSelect(pop,'Shadow',SHADOWS,'shadow');
+    }).parentNode,boxy);
+    vis(U,menu(r1,'Text',function(pop){
+      txArea(U,pop,'Words inside (Enter starts a new line)','txt',3,200);
+      pfColor(pop,'Text colour',function(){return E().tcolor;},function(v){d.tcolor=v;},function(){delete d.tcolor;});
+      pfSelect(pop,'Weight',WEIGHTS,'weight');
+      pfSeg(pop,'Across',ALIGNS,'talign');
+      pfSeg(pop,'Up and down',VALIGNS,'tvalign');
+      pfRange(pop,'Room round the words','pad',0,40);
+    }).parentNode,boxy);
+    vis(U,menu(r1,'Line',function(pop){
+      pfRange(pop,'Width','thick',1,30);
+      pfColor(pop,'Colour',function(){return E().color;},function(v){d.color=v;},function(){delete d.color;});
+      pfSeg(pop,'Pattern',DASHES,'dash');
+      pfSelect(pop,'Start',HEADS,'ha');
+      pfSelect(pop,'End',HEADS,'hb');
+      pfCheck(pop,'Moving (the pattern flows towards the end)','anim');
+    }).parentNode,liney);
+  }
+  function barQuick(U){
+    var r2=U.r2, lab=U.lab, sel=U.sel, numBox=U.numBox, sep=U.sep;
+    var dirs=lab(r2,'Points',sel(DIRS,'dir','s short'));
+    vis(U,dirs,function(e){return hasDir(e.kind);});
+    var f=lab(r2,'Font',sel(FONTS.map(function(x){return [x[0],x[1]];}),'font','s'));vis(U,f,function(e){return !isLineKind(e.kind);});
+    var z=numBox(r2,'Text','size',6,120);vis(U,z.parentNode,function(e){return !isLineKind(e.kind);});
+  }

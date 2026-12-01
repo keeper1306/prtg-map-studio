@@ -189,6 +189,8 @@ makes one install script. Owner's decisions: last save wins, with that warning; 
 everyone; frames hold items only when asked. Left out on purpose: the device gauge, PRTG's own picture graph, icons and
 classic sunburst, the camera tile, the Geo map's legend size. Map Studio opens on the Map designer; the Object builder stays as
 the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
+Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target). Offered, no answer yet: replace the pasted-HTML
+Label, Button, Banner and Shape tiles with them; move Fence/Line and Map directory into the PRTG objects and give them a gear.
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
 
