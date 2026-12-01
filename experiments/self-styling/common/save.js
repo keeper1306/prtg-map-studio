@@ -39,9 +39,9 @@
   function cfgTag(c){
     var s=packed(c), parts=[],i;
     for(i=0;i<s.length;i+=200)parts.push(s.slice(i,i+200));
-    return '<i class="mst-cfg" data-c="'+parts.join('\n')+'"></i>';
+    return '<i class="'+CFGCLS+'"'+(CFGCLS==='mst-cfg'?'':' style="display:none"')+' data-c="'+parts.join('\n')+'"></i>';
   }
-  var CFGRE=/<i\s+class=["']mst-cfg["'][^>]*>\s*<\/i>/i;
+  var CFGRE=new RegExp('<i\\s+class=["\']'+CFGCLS+'["\'][^>]*>\\s*<\\/i>','i');
   function saveShared(c){
     if(!MAP||!SUB)return Promise.reject(new Error('Could not tell which map and item this is'));
     var q='id='+encodeURIComponent(MAP)+'&subid='+encodeURIComponent(SUB)+'&type=objectproperties', SZ=null;
@@ -62,11 +62,11 @@
       });
     }).then(function(){return api('/api/mapsettings.htm?'+q);}).then(function(t){
       var j=JSON.parse(t);
-      if(String(j.htmlbefore||'').indexOf('mst-cfg')<0)throw new Error('PRTG did not keep the new look');
+      if(String(j.htmlbefore||'').indexOf(CFGCLS)<0)throw new Error('PRTG did not keep the new look');
       if(SZ&&(parseInt(j.width,10)!==SZ.w||parseInt(j.height,10)!==SZ.h))throw new Error('PRTG did not keep the new size');
       sizeSaved();
-      var el=root.querySelector('.mst-cfg');
-      if(!el){el=document.createElement('i');el.className='mst-cfg';root.insertBefore(el,root.firstChild);}
+      var el=root.querySelector('.'+CFGCLS);
+      if(!el){el=document.createElement('i');el.className=CFGCLS;el.style.display='none';root.insertBefore(el,root.firstChild);}
       el.setAttribute('data-c',packed(c));
     });
   }

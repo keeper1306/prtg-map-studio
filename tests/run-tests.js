@@ -266,6 +266,24 @@ async function waitForServer() {
     });
     check('object with its own bar: a copied map brings its look back', tplCopy && tplCopy.tpl === 'graph' && tplCopy.cfg && tplCopy.cfg.kind === 'bars', tplCopy);
 
+    /* 1.18.0: a fence restyled with its gear on the map (its own msf-cfg tag, keys in another order) is noticed by Review and taken over */
+    await start();
+    await page.evaluate(() => DASHAPI.add('fence'));
+    r = await push();
+    s = await state();
+    const fzSub = Object.keys(s.items)[0], fzSent = await page.evaluate(() => DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html));
+    const fzMap = { lw: 11 }; Object.keys(fzSent || {}).reverse().forEach((k) => { if (k !== 'lw') fzMap[k] = fzSent[k]; });
+    s.items[fzSub].html = "<i class='msf-cfg' style='display:none' data-c='" + encodeURIComponent(JSON.stringify(fzMap)) + "'></i>";
+    await mock('/__reset?next=30&items=' + encodeURIComponent(JSON.stringify(s.items)));
+    await page.evaluate(() => PUSHAPI.review());
+    await page.waitForFunction(() => { const n = document.getElementById('pushtplwarn'); return n && !n.hidden; }, null, { timeout: 10000 }).catch(() => {});
+    const fzWarn = await page.evaluate(() => { const n = document.getElementById('pushtplwarn'); return n ? { hidden: n.hidden, text: n.textContent } : null; });
+    await page.evaluate(() => { const b = document.querySelector('#pushtplwarn button'); if (b) b.click(); });
+    await page.waitForTimeout(300);
+    const fzAfter = await page.evaluate(() => DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html));
+    check('fence: Review notices a look saved with the gear and takes it over', /Added 1 item/.test(r.msg) && fzSent && Array.isArray(fzSent.pts) && fzWarn && !fzWarn.hidden &&
+      fzAfter && fzAfter.lw === 11 && JSON.stringify(fzAfter.pts) === JSON.stringify(fzSent.pts), { r, fzSent, fzWarn, fzAfter });
+
     /* 1.16.0: Setup. The stand-in lists only the Graph template: 1 up to date, 10 not installed; an older Graph is noticed; the
        install script carries every object file and code file, code files first, into the right folders */
     await start();
@@ -277,13 +295,13 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^1 up to date, 12 not installed/.test(ts1.sum) && ts1.rows.length === 13 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^2 up to date, 13 not installed/.test(ts1.sum) && ts1.rows.length === 15 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
     const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
-    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 26 &&
-      keys.slice(0, 13).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(13).every((k) => /\.htm$/.test(k)) &&
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 30 &&
+      keys.slice(0, 15).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(15).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);

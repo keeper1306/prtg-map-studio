@@ -3,7 +3,8 @@
 const fs=require('fs'), path=require('path');
 const REPO=path.join(__dirname,'..','..','..');
 const {chromium}=require(path.join(REPO,'tests','node_modules','playwright'));
-const TYPE=process.argv[2], FILE=path.join(__dirname,'..','map-studio-object-'+TYPE+'.htm');
+const CFGC=({fence:'msf-cfg',mapdir:'msd-cfg'})[process.argv[2]]||'mst-cfg';   /* the settings tag of this type */
+const TYPE=process.argv[2], FILE=path.join(__dirname,'..',({fence:'map-studio-fence.htm',mapdir:'map-studio-map-directory.htm'})[TYPE]||('map-studio-object-'+TYPE+'.htm'));
 const SHOTS=process.env.SHOTS||'';
 const raw=fs.readFileSync(FILE,'utf8');
 const results=[];
@@ -90,16 +91,16 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     return r.fulfill({status:404,body:''});
   });
   const frame=()=>p.frame({url:/maponly/})||p.mainFrame();
-  async function S(){return frame().evaluate(()=>{const r=document.getElementById('mapitem_7');if(!r)return null;const cs=getComputedStyle(r);
+  async function S(){return frame().evaluate((CFGC)=>{const r=document.getElementById('mapitem_7');if(!r)return null;const cs=getComputedStyle(r);
     const css=r.querySelector('style.mss-css');const box=r.querySelector('.gbox')||r;
     return {cls:r.className,gear:!!r.querySelector('.mst-gear'),css:css?css.textContent.length+':'+css.textContent.slice(0,0):null,cssText:css?css.textContent:'',
       bg:getComputedStyle(box).backgroundColor,font:getComputedStyle(box).fontFamily,scale:r.getAttribute('data-scale'),mss:r.style.getPropertyValue('--mss'),
       w:r.offsetWidth,h:r.offsetHeight,html:r.innerHTML.length,svg:r.querySelectorAll('svg path,svg circle').length,
-      cfg:(r.querySelector('.mst-cfg')||{}).outerHTML||'',
+      cfg:(r.querySelector('.'+CFGC)||{}).outerHTML||'',
       mk:(()=>{const m=r.querySelector('.map-marker.down');if(!m)return '';const c=getComputedStyle(m);return [c.width,c.height,c.borderRadius,c.backgroundColor,c.backgroundImage.slice(0,60),c.borderTopColor].join('|');})(),
       mls:(()=>{const g=document.querySelector('#mapsvg g.mls-g');return g?[].map.call(g.querySelectorAll('path'),p=>(p.getAttribute('d')||'').slice(0,40)+p.getAttribute('stroke-width')).join(';'):'';})(),
       prtgLines:(()=>{const l=document.querySelector('#mapsvg line.connectionline');return l?getComputedStyle(l).visibility:'';})(),
-      chip:(()=>{const c=r.querySelector('.mls-chip');return c?getComputedStyle(c).display:'';})()};});}
+      chip:(()=>{const c=r.querySelector('.mls-chip');return c?getComputedStyle(c).display:'';})()};},CFGC);}
   const bar=()=>p.evaluateHandle(()=>{const h=document.querySelector('[data-mst-bar]');return h&&h.shadowRoot;});
   async function inBar(fn,arg){return p.evaluate(([f,a])=>{const sh=document.querySelector('[data-mst-bar]').shadowRoot;return (new Function('sh','a',f))(sh,a);},[fn,arg]);}
   async function openMenu(name){await inBar("var b=[].find.call(sh.querySelectorAll('.r .t'),function(x){return x.textContent.replace(/\\s*\\u25BE/,'').trim()===a;});if(!b)throw new Error('no menu '+a);b.click();",name);}
@@ -109,7 +110,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   let s0=await S();
   check('draws on View Map with no errors',s0&&errs.length===0,{errs,s0:s0&&s0.cls});
   check('gear is there',s0&&s0.gear);
-  await frame().hover('#mapitem_7');await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
+  await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
   const menus=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\\s*\\u25BE/,'').trim();}).join('|');");
   check('bar opens: '+menus,!!menus&&/Save/.test(menus));
   check('size outline shows',await frame().evaluate(()=>!!document.querySelector('.mst-sel')));
@@ -190,7 +191,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const msg=await inBar("return sh.querySelector('.msg').textContent;");
   const last=posts[posts.length-1]||{};
   check('Save for everyone: '+msg.slice(0,40),/Saved for everyone/.test(msg),msg);
-  check('saved in HTML Before, other content kept',/mst-cfg/.test(last.htmlbefore_||'')&&/keep/.test(last.htmlbefore_||''),last.htmlbefore_);
+  check('saved in HTML Before, other content kept',new RegExp(CFGC).test(last.htmlbefore_||'')&&/keep/.test(last.htmlbefore_||''),last.htmlbefore_);
   check('the outline changed the size by 60 x 40 ('+s0.w+' x '+s0.h+' -> '+sd.w+' x '+sd.h+')',sd.w===s0.w+60&&sd.h===s0.h+40,{s0:[s0.w,s0.h],sd:[sd.w,sd.h]});
   check('new size sent ('+last.width+' x '+last.height+')',+last.width===sd.w&&+last.height===sd.h,{sent:[last.width,last.height],now:[sd.w,sd.h]});
   const cssSaved=(await S()).cssText;
@@ -203,7 +204,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   check('no errors so far',errs.length===0,errs);
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,TYPE+'-3-saved.png')});
   /* 7: a crafted setting is ignored */
-  reset("<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify({look:'x</style><script>window.__bad=1</script>',font:'x;}body{display:none',ov:{cardBg:'red;background:url(http://evil)',text:'#12345'},
+  reset("<i class='"+CFGC+"' data-c='"+encodeURIComponent(JSON.stringify({look:'x</style><script>window.__bad=1</script>',font:'x;}body{display:none',ov:{cardBg:'red;background:url(http://evil)',text:'#12345'},
     title:'<img src=x onerror=window.__bad=1>',size:999,mode:'x',thick:'40;x',caption:'</style><script>window.__bad=1</script>',cols:['x{}'],kind:'<b>'}))+"'></i>");
   await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(700);
   const sc=await S();
@@ -214,11 +215,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   reset();
   await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(600);
   check('public link: no gear by default',!(await S()).gear);
-  reset("<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify({publicGear:true}))+"'></i>");
+  reset("<i class='"+CFGC+"' data-c='"+encodeURIComponent(JSON.stringify({publicGear:true}))+"'></i>");
   await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(600);
   const sp=await S();
   let pubBtns='';
-  if(sp.gear){await frame().hover('#mapitem_7');await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(200);await openMenu('Save');pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.b'),function(b){return b.textContent;}).join('|');");}
+  if(sp.gear){await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(200);await openMenu('Save');pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.b'),function(b){return b.textContent;}).join('|');");}
   check('public link with the option: gear, only this screen ('+pubBtns+')',sp.gear&&!/Save for everyone/.test(pubBtns));
   /* 9: Map Designer and hover preview: drawn, no gear */
   reset();mode='designer';

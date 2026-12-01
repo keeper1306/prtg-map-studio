@@ -793,8 +793,8 @@ try{
     /* 1.16.0: the objects with their own bar (extension/templates/, made by experiments/self-styling/tools/build.js). PRTG has one
        file per kind of object; each item keeps its look and options in its HTML Before (<i class="mst-cfg" data-c="...">), which the
        file's code reads on the map. Here they are changed with the same bar the gear opens on the map, docked in the side panel. */
-    function tplOf(t){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].t===t)return L[i];return null;}
-    function tplByFile(f){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].file===f)return L[i];return null;}
+    function tplOf(t){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].t===t&&!L[i].own)return L[i];return null;}
+    function tplByFile(f){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].file===f&&!L[i].own)return L[i];return null;}   /* own: Map Studio's fence and map directory files, with editors of their own here */
     function isTpl(it){return !!(it&&it.type==='prtgobj'&&it.p&&it.p.tpl&&tplOf(it.p.tpl));}
     var TPLRE=/<i\s+class=["']mst-cfg["'][^>]*>\s*<\/i>\n?/i;
     /* the settings in an HTML Before (PRTG gives it back with single quotes); null when there are none */
@@ -2720,8 +2720,7 @@ try{
     out.push(pair(fk('Glow','glow','check'),fk('Animate (sparks, pulse)','anim','check')));
     out.push(fk('Hide while the sensor is up','hideUp','check'));
     var nt=el_('p','note');nt.textContent='Drag the round points on the canvas. Double-click a point to remove it, double-click the line to add one. Click a side’s number to make it the side that breaks. The sensor (the Target above) sets the colour: green when up, red when down.';out.push(nt);
-    var nt2=el_('p','note');nt2.textContent='Every fence and line uses one file in PRTG, '+OBJAPI.fence.file+'. Install it once with this script (it needs to be run on the PRTG server).';out.push(nt2);
-    var ib=el_('button','btn ghost');ib.type='button';ib.textContent='Download the install script';ib.addEventListener('click',function(){OBJAPI.fence.installScript();});out.push(ib);
+    var nt2=el_('p','note');nt2.textContent='Every fence and line uses one file in PRTG, '+OBJAPI.fence.file+', installed with the other PRTG objects by Setup (in the Map step). On the map, its gear (at the top right of its box) changes everything but the points.';out.push(nt2);
     return acc(f.kind==='line'?'Line':'Fence',out,true);
   }
   /* the settings of an object with its own bar: the bar itself, run from the object's own code file (templates/obj/), docked here.
@@ -2812,8 +2811,7 @@ try{
     out.push(pair(fk('Mark the map it is on','showCur','check'),fk('Solid background','bgOn','check')));
     out.push(fk('Open maps in a new tab','newtab','check'));
     var nt=el_('p','note pst');nt.textContent='The list comes from PRTG each time the map opens, so new maps appear by themselves. The same item works on every map: the map it is on is marked. '+(f.snap&&f.snap.length?('A copy of your '+f.snap.length+' maps is kept in the item for pages that can\u2019t ask PRTG (the public map page).'):'Connect to PRTG to keep a copy of the map list in the item, for pages that can\u2019t ask PRTG (the public map page).')+' The preview shows '+(f.snap&&f.snap.length?'your maps':'sample maps')+'.';out.push(nt);
-    var nt2=el_('p','note pst');nt2.textContent='Every map directory uses one file in PRTG, '+OBJAPI.mapdir.file+'. Install it once with this script (it needs to be run on the PRTG server).';out.push(nt2);
-    var ib=el_('button','btn ghost');ib.type='button';ib.textContent='Download the install script';ib.addEventListener('click',function(){OBJAPI.mapdir.installScript();});out.push(ib);
+    var nt2=el_('p','note pst');nt2.textContent='Every map directory uses one file in PRTG, '+OBJAPI.mapdir.file+', installed with the other PRTG objects by Setup (in the Map step). On the map, its gear changes it too.';out.push(nt2);
     return acc('Map directory',out,true);
   }
   function pair(a,b){var d=el_('div','dpair');d.appendChild(a);d.appendChild(b);return d;}
@@ -3820,8 +3818,16 @@ try{
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
     DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):''});});return out;};
     /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */
-    DASHAPI.tplCfgOf=tplCfgOf;
-    DASHAPI.tplIs=function(id){return isTpl(byId(id));};
+    DASHAPI.tplCfgOf=function(h){var m=/class=["'](mst|msf|msd)-cfg["'][^>]*data-c=(["'])([^"']*)\2/.exec(String(h||'')), c;if(!m)return null;try{c=JSON.parse(decodeURIComponent(m[3].replace(/\s+/g,'')));}catch(e){return null;}return (c&&typeof c==='object'&&!Array.isArray(c))?c:null;};   /* any of the settings tags (1.18.0) */
+    DASHAPI.tplIs=function(id){var it=byId(id);return isTpl(it)||isFence(it)||isMapDir(it);};
+    DASHAPI.lookTake=function(id,before){   /* 1.18.0: the look saved on the map (HTML Before as PRTG has it) onto the canvas */
+      var it=byId(id), f, m;if(!it)return false;
+      if(isTpl(it))return DASHAPI.tplSet(id,tplCfgOf(before)||{});
+      if(isFence(it)){f=OBJAPI.fence.fromBefore(before);if(!f)return false;it.p.fence=f;fenceSync(it);}
+      else if(isMapDir(it)){m=OBJAPI.mapdir.fromBefore(before);if(!m)return false;it.p.mapdir=m;mapdirSync(it);}
+      else return false;
+      refreshItem(it);if(D.sel===id)buildForm();commit();return true;
+    };
     DASHAPI.tplSet=function(id,c){var it=byId(id);if(!isTpl(it))return false;it.p.cfg=(c&&typeof c==='object')?JSON.parse(JSON.stringify(c)):{};tplSync(it);refreshItem(it);if(D.sel===id)buildForm();commit();return true;};
     DASHAPI.setNatural=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='content')return;w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(it.w===w&&it.h===h)return;it.w=w;it.h=h;var n=nodeOf(id);if(n){n.style.width=w+'px';n.style.height=h+'px';}var gf={};gf[id]=1;glueFollowers(gf);updateSel();buildList();if(D.sel===id)buildForm();};
     DASHAPI.applyInitial=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='box'||!(it.w===320&&it.h===200))return false;it.w=w;it.h=h;renderAll();var gf2={};gf2[id]=1;glueFollowers(gf2);return true;};   /* the size the object file itself asks for, if you have not changed the default */
