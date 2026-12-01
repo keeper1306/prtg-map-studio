@@ -193,7 +193,9 @@ Map Studio waits meanwhile. Plan, in this order (A first: measure on the lab PRT
 - C. Gauge looks broken: compare each look on a real sensor with Map Studio's own file for that look.
 - D. One standard set of looks: the same Looks menu (Map Studio's 13 looks) and the same bar order on every object, Text and Map
   directory included (Map directory: map the looks onto its colours, as `OBJAPI.mapLooks` does). Status colours stay PRTG's;
-  the Fence/Line colours are status colours, so a look changes only its words. Show the owner a mockup first.
+  the Fence/Line colours are status colours, so a look changes only its words. Mockup shown and approved (2026-12-01, "Yes, use
+  this"): top row Looks, Colors, the object's own menu, Title (where there is one), Save, close; bottom row Font, Text, Title,
+  Corners, Fixed | Flexible and Title where they apply. Text's kinds (plain, button, banner) move into its own Text menu.
 - E. Gear in PRTG's Map Designer (off on purpose until now). Risk: the designer keeps its own copy of the item and may write the
   old HTML Before back when the item is moved, undoing a look saved with the gear; a click on the gear may start a drag. Measure
   how the designer saves first; if needed, reload the item in the designer after Save. Ask the owner if it cannot be made safe.
