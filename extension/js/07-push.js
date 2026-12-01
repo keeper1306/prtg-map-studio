@@ -272,6 +272,7 @@ try{
     $('pushforget').hidden=!rec;$('pushforgetnote').hidden=!rec;$('pushforget').disabled=S.busy;
     if(!S.forgetArm)$('pushforget').textContent='Forget what was pushed';
     $('pushgo').disabled=S.busy||!S.reviewed;
+    if(typeof tsSync==='function')tsSync();
   }
   function norm(html){var d=document.createElement('div');d.innerHTML=html;return d.innerHTML;}   /* the designer normalises HTML Before through an element before it saves it */
   function plan(){
@@ -3815,6 +3816,89 @@ try{
   }
   (function(){var b=$('fbopen');if(b)b.addEventListener('click',fbOpen);})();
 
+  /* ---- 1.16.0: Setup. Each object with its own bar (templates/index.js) needs its object file in webroot\mapobjects and its code file
+     in webroot\javascript\mapstudio\obj. PRTG's object list says whether the object file is there; PRTG's preview of it (target 0:
+     no data is read, and PRTG still sends the file, measured on 26.4) names the code file it loads, which says whether it is this
+     version. 11 small requests, made when the object list is read. One install script puts all of them in place. ---- */
+  var TS={cat:null,map:'',st:{}};
+  function tsList(){return window.MSTPL||[];}
+  function tsBase(){var ix=document.querySelector('script[src*="templates/index.js"]');return ix?ix.getAttribute('src').replace(/index\.js(\?.*)?$/,''):'templates/';}
+  function tsCheck(){
+    var id=mapId(), cat=S.catalog;
+    TS.cat=cat;TS.map=id;TS.st={};
+    if(!cat){tsRender();return;}
+    tsList().forEach(function(T){
+      if(!cat.some(function(c){return c.value===T.file;})){TS.st[T.t]='missing';return;}
+      if(!id){TS.st[T.t]='there';return;}
+      TS.st[T.t]='checking';
+      sampleGet({kind:'preview',label:'setup',path:'/controls/mapobjectpreview.htm',
+        params:{id:id,count:1,dependency_:0,width:T.w||300,height:T.h||200,selected:'',mapelements:',*'+T.file+'*',maptitles:',*'+T.name+'*'}}).then(function(r){
+        if(TS.cat!==cat)return;
+        var m=/\/javascript\/mapstudio\/obj\/(ms-[a-z]+-[0-9a-f]{10}\.js)/.exec(String(r.body||''));
+        TS.st[T.t]=!m?'there':(m[1]===T.code.replace(/^obj\//,'')?'ok':'old');
+        tsRender();
+      });
+    });
+    tsRender();
+  }
+  function tsSync(){if(!$('tsbox'))return;if(S.catalog!==TS.cat||(!TS.map&&mapId()))tsCheck();}
+  var TSWORD={ok:['Up to date','ok'],old:['Older version: install again','warn'],missing:['Not installed','err'],there:['Installed (version not checked)',''],checking:['Checking\u2026','']};
+  function tsRender(){
+    var box=$('tsbox'), L=tsList(), n={ok:0,old:0,missing:0,there:0,checking:0}, list=$('tslist'), sum=$('tssum'), parts=[];
+    if(!box)return;
+    box.hidden=!L.length;
+    list.textContent='';
+    if(!TS.cat){sum.textContent='Connect to PRTG to see which of Map Studio\u2019s '+L.length+' objects are installed there.';sum.className='note pst';return;}
+    L.forEach(function(T){
+      var k=TS.st[T.t]||'checking', w=TSWORD[k], li=document.createElement('li'), b=document.createElement('b'), s=document.createElement('span');
+      n[k]++;b.textContent=T.title;s.textContent=w[0];s.className='tsst '+w[1];li.appendChild(b);li.appendChild(s);list.appendChild(li);
+    });
+    if(n.checking)sum.textContent='Checking what is installed in PRTG\u2026';
+    else if(n.ok===L.length)sum.textContent='All '+L.length+' objects are installed in PRTG and up to date.';
+    else{
+      if(n.ok)parts.push(n.ok+' up to date');if(n.old)parts.push(n.old+' older version');if(n.missing)parts.push(n.missing+' not installed');if(n.there)parts.push(n.there+' installed (version not checked)');
+      sum.textContent=parts.join(', ')+'. '+(n.old||n.missing?'Install them with the script below, then press Check again.':'');
+    }
+    sum.className='note pst'+((n.old||n.missing)&&!n.checking?' warn':(n.ok===L.length?' ok':''));
+    $('tsdet').open=!!((n.old||n.missing)&&!n.checking)||$('tsdet').open;
+  }
+  /* every object file and its code file, as Map Studio carries them */
+  function tsFiles(){
+    var b=tsBase(), jobs=[];
+    tsList().forEach(function(T){
+      jobs.push(fetch(b+T.code).then(function(r){if(!r.ok)throw new Error(T.code);return r.text();}).then(function(t){return {name:T.code.replace(/^obj\//,''),text:t,js:true};}));
+      jobs.push(fetch(b+T.file).then(function(r){if(!r.ok)throw new Error(T.file);return r.text();}).then(function(t){return {name:T.file,text:t};}));
+    });
+    return Promise.all(jobs);
+  }
+  function tsSave(name,blob){
+    var url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+  }
+  if($('tsbox')){
+    $('tsscript').addEventListener('click',function(){
+      var bt=this;bt.disabled=true;
+      tsFiles().then(function(files){
+        var text=LIBAPI.installScript(files,LIBAPI.mapDir()).replace(/\n/g,'\r\n');
+        tsSave('Install-map-studio-objects.ps1',new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'}));
+        $('tsmsg').textContent='Saving Install-map-studio-objects.ps1 ('+files.length+' files). On the PRTG server, right-click it and choose Run with PowerShell (it asks for administrator rights), then press Check again.';
+      }).catch(function(e){$('tsmsg').textContent='Map Studio\u2019s own copy of a file is missing ('+e.message+'), so no script was made.';}).then(function(){bt.disabled=false;});
+    });
+    $('tszip').addEventListener('click',function(){
+      tsFiles().then(function(files){
+        tsSave('map-studio-objects.zip',LIBAPI.zip(files.map(function(f){return {name:(f.js?'webroot/javascript/mapstudio/obj/':'webroot/mapobjects/')+f.name,text:f.text};})));
+        $('tsmsg').textContent='Saving map-studio-objects.zip. Copy its webroot folder over the webroot folder in PRTG\u2019s program folder on the server.';
+      }).catch(function(e){$('tsmsg').textContent='Map Studio\u2019s own copy of a file is missing ('+e.message+').';});
+    });
+    $('tscheck').addEventListener('click',function(){
+      if(!(S.maps&&S.objFile)){tsRender();return;}
+      http('GET','/api/mapobject.json').then(function(t){
+        var catj=parseJson(t,'The list of object files');
+        S.objFile=findCustomHtml(catj)||S.objFile;S.catalog=parseCatalog(catj);pubObjs();renderObjList();updateButtons();
+      }).catch(function(err){if(err&&err.status===401)authNeeded();$('tsmsg').textContent='Could not read PRTG\u2019s object list: '+((err&&err.message)||'no answer')+'.';});
+    });
+  }
   window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor};
   updateButtons();
   storageGet(function(items){

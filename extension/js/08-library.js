@@ -100,15 +100,18 @@ try{
     return btoa(s);
   }
   function psq(x){return "'"+String(x).replace(/'/g,"''")+"'";}
+  /* 1.16.0: a file marked js (the code of an object with its own bar) goes to webroot\javascript\mapstudio\obj\ instead, before
+     the object files, so an object file never points to code that is not there yet */
   function installScript(files,dir){
-    var o=[], i, j, b;
+    var o=[], i, j, b, hasJs=files.some(function(f){return f.js;});
+    if(hasJs)files=files.filter(function(f){return f.js;}).concat(files.filter(function(f){return !f.js;}));
     o.push('# PRTG Map Studio: puts the map object files into PRTG\'s webroot\\mapobjects folder on this computer.');
     o.push('# Run it on the PRTG server: paste it into PowerShell opened as administrator, or right-click the saved .ps1 and choose Run with PowerShell.');
     o.push('$msFile = $PSCommandPath');
     o.push('$script:msRelaunched = $false');
     o.push('function Install-PrtgMapObjects {');
     o.push('  $dir = $null');
-    o.push("  try { $svc = Get-CimInstance Win32_Service -Filter \"Name='PRTGCoreService'\" -ErrorAction Stop; if ($svc.PathName -match '^\"?([^\"]+\\.exe)') { $cand = Join-Path (Split-Path -Parent $Matches[1]) 'webroot\\mapobjects'; if (Test-Path -LiteralPath $cand) { $dir = $cand; Write-Host ('Found PRTG here: ' + $dir) } } } catch { }");
+    o.push("  try { $svc = Get-CimInstance Win32_Service -Filter \"Name='PRTGCoreService'\" -ErrorAction Stop; if ($svc.PathName -match '^\"?([^\"]+\\.exe)') { $exeDir = Split-Path -Parent $Matches[1]; foreach ($up in @($exeDir, (Split-Path -Parent $exeDir))) { $cand = Join-Path $up 'webroot\\mapobjects'; if (-not $dir -and (Test-Path -LiteralPath $cand)) { $dir = $cand; Write-Host ('Found PRTG here: ' + $dir) } } } } catch { }");   /* PRTG 26.4 runs its server from a "64 bit" folder: webroot is one level up */
     o.push('  if (-not $dir) { $dir = '+psq(dir||CFG.install.dir)+'; Write-Host (\'PRTG was not found as a service on this computer. Using the folder you typed: \' + $dir) }');
     o.push("  if (-not (Test-Path -LiteralPath $dir)) { Write-Host ('Folder not found: ' + $dir); Write-Host 'Fix the folder in step 1 of the tool, copy the script again and paste it.'; return }");
     o.push("  $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)");
@@ -122,17 +125,21 @@ try{
     o.push("    Write-Host 'This PowerShell window is not running as administrator. Close it, open PowerShell as administrator and paste the script again.'; return");
     o.push("  }");
     o.push("  $backup = Join-Path $env:TEMP ('PrtgMapToolBackup-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))");
-    o.push('  $data = @{}');
+    o.push(hasJs?'  $data = [ordered]@{}':'  $data = @{}');
     for(i=0;i<files.length;i++){
       b=b64(files[i].text);
-      o.push('  $data['+psq(files[i].name)+'] = (@(');
+      o.push('  $data['+psq((files[i].js?'@js/':'')+files[i].name)+'] = (@(');
       for(j=0;j<b.length;j+=2000)o.push("    '"+b.substr(j,2000)+"'"+((j+2000<b.length)?',':''));
       o.push("  ) -join '')");
     }
     o.push('  $made = 0');
     o.push('  foreach ($key in $data.Keys) {');
     o.push('    $name = [IO.Path]::GetFileName($key)');
-    o.push('    $path = Join-Path $dir $name');
+    if(hasJs){
+      o.push('    $tdir = $dir');
+      o.push("    if ($key.StartsWith('@js/')) { $tdir = Join-Path (Split-Path -Parent $dir) 'javascript\\mapstudio\\obj'; New-Item -ItemType Directory -Force -Path $tdir | Out-Null }");
+      o.push('    $path = Join-Path $tdir $name');
+    }else o.push('    $path = Join-Path $dir $name');
     o.push('    $word = \'Created \'');
     o.push('    try {');
     o.push('      if (Test-Path -LiteralPath $path) {');
@@ -145,7 +152,8 @@ try{
     o.push('      Write-Host ($word + $name); $made++');
     o.push('    } catch { Write-Host (\'FAILED    \' + $name + \': \' + $_.Exception.Message) }');
     o.push('  }');
-    o.push("  Write-Host ('Done. ' + $made + ' file(s) written to ' + $dir + ' on the computer ' + $env:COMPUTERNAME)");
+    if(hasJs)o.push("  Write-Host ('Done. ' + $made + ' file(s) written to ' + $dir + ' and its javascript\\mapstudio\\obj folder, on the computer ' + $env:COMPUTERNAME)");
+    else o.push("  Write-Host ('Done. ' + $made + ' file(s) written to ' + $dir + ' on the computer ' + $env:COMPUTERNAME)");
     o.push("  Write-Host 'They will only appear in a PRTG core server that runs on this computer. If the Map designer is connected to another PRTG server, install them there.'");
     o.push("  if (Test-Path -LiteralPath $backup) { Write-Host ('Replaced files were backed up to ' + $backup) }");
     o.push("  Write-Host 'Reload the Map Designer to see them.'");

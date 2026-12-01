@@ -196,7 +196,9 @@ hold items only when asked. Order and state:
    `extension/templates/` (written by `tools/build.js`, run it again after changing the shared code or a builder); Push writes
    `mst-cfg` into HTML Before; Review warns about a look saved with the gear and can take it over. Pushed to `connectors` only,
    not to `main` (the ZIP users download), until 1.16.0. Lab test build of the web copy: build 4.
-5. Phase 3, one Setup screen (install or update the templates and code files, show what is installed).
+5. Phase 3, Setup: done on `connectors`, not released. A box in the Map step says which objects are installed and up to date
+   (PRTG's preview names the code file an object loads) and gives one install script for all of them (code files first).
+   Lab test build of the web copy: build 5.
 6. Phase 4, the interface (one screen: Add, canvas, the selected object's options; Publish changes; ideas from the owner's
    ChatGPT review saved on the VM's Desktop in `gui-review-2026-11-30`), then one release, 1.16.0.
 

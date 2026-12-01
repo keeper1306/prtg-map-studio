@@ -257,6 +257,30 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## One template per object, phase 3: Setup (connectors, 2026-12-01, not released)
+
+- **Setup box** in the Map designer's Map step ("Map Studio's objects in PRTG", 07 `tsCheck`/`tsRender`, markup in app.html):
+  for each of the 11 objects it says Up to date, Older version (install again), Not installed, or Installed (version not checked).
+  Not installed = not in PRTG's object list. The version: PRTG's preview of the object file names the code file it loads
+  (`ms-<type>-<hash>.js`), compared with the one in `templates/index.js`. Measured on 26.4: with target 0, or a target of the
+  wrong kind ("Incompatible object type"), PRTG still sends the file, so the check reads no data: 11 requests of 3 to 11 KB, made
+  when PRTG's object list is read (connect, Check again), not on every refresh.
+- **One install script** for everything ("Download the install script", `Install-map-studio-objects.ps1`, about 1.7 MB, too long
+  to paste): every code file first, into `webroot\javascript\mapstudio\obj\`, then every object file into `webroot\mapobjects\`
+  (08 `installScript`: a file marked `js`; `[ordered]` keeps the order; the old scripts are unchanged otherwise). An existing
+  identical file is left alone ("Unchanged"); a different one is backed up first, as before. Also a ZIP with the same files
+  under `webroot/...`, to copy by hand. "Check again" reads PRTG's object list again.
+- **Fixed in every install script**: PRTG 26.4 runs its core server from `...\PRTG Network Monitor\64 bit\`, so the script
+  looked for `webroot` one folder too deep and fell back to the typed folder ("PRTG was not found as a service"). It now also
+  looks one level up. Seen on the lab VM; with PRTG in its default folder the fallback had hidden it.
+- Tests: 2 new (Setup states with an older version; the script holds 22 files, code first). The stand-in now answers
+  `mapobjectpreview.htm` with the template file (or an "older" one, mode `oldtpl`) and serves `/javascript/mapstudio/obj/`;
+  a leave-page question is accepted in the tests. 25 pass.
+- **Checked on the lab PRTG**: the generated script run on the lab VM found PRTG through its service and reported all 22 files
+  Unchanged (nothing written); web copy build 5 showed "All 11 objects are installed in PRTG and up to date".
+- **Not checked**: the script installing for real on a PRTG without the files (the stand-in test checks its content only), the
+  ZIP copied by hand, the extension itself (only the web copy).
+
 ## One template per object, phase 2: the objects in Map Studio's Map designer (connectors, 2026-12-01, not released)
 
 Part of the change approved on 2026-12-01 ("Ejecutá tus ideas"); released together as 1.16.0 at the end. Version still 1.15.9.

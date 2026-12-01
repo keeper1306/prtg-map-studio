@@ -149,6 +149,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200, json.dumps({c: [r for r in COUNTS if r['kind'] == c]}), 'application/json')
             if path == '/api/table.json' and q.get('content') == 'sensors' and q.get('id'):
                 return self.send(200, json.dumps({'sensors': SENSORS.get(q.get('id'), [])}), 'application/json')
+            if path.startswith('/javascript/mapstudio/obj/'):   # PRTG serves these to anyone; here from the extension's own copy
+                f = os.path.join(EXT, 'templates', 'obj', os.path.basename(path))
+                if os.path.isfile(f):
+                    with open(f, 'rb') as fh:
+                        return self.send(200, fh.read(), 'application/javascript')
+                return self.send(404, 'not found')
+            if path == '/controls/mapobjectpreview.htm':   # 1.16.0: the object file as PRTG serves it (tags left as they are)
+                name = q.get('mapelements', '').strip(',*')
+                f = os.path.join(EXT, 'templates', os.path.basename(name))
+                if mode.get('oldtpl') and os.path.isfile(f):
+                    with open(f, encoding='utf-8') as fh:
+                        return self.send(200, re.sub(r'ms-([a-z]+)-[0-9a-f]{10}[.]js', lambda m: 'ms-' + m.group(1) + '-0000000000.js', fh.read()))
+                if os.path.isfile(f):
+                    with open(f, 'rb') as fh:
+                        return self.send(200, fh.read())
+                return self.send(200, '<div class="map_objectbox"><div class="map_object">no such file</div></div>')
             if path == '/api/mapobject.json':
                 return self.send(200, json.dumps(CATALOGUE), 'application/json')
             if path == '/index.htm':   # PRTG 26.4: no token on this page any more
