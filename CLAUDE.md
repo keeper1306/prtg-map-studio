@@ -207,9 +207,13 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   old styles gone, Fixed | Flexible = Fit. Map directory: a look writes its colours into the settings, and Map Studio's own
   editor keeps them (`f.colors`, `f.look` in 09). Fence: a look sets only the words' font (colours are the sensor's state), kept by
   Map Studio too. Table: Title after its own menus. Left as they are: Geo map and Link style (no looks in Map Studio).
-- E. Gear in PRTG's Map Designer (off on purpose until now). Risk: the designer keeps its own copy of the item and may write the
-  old HTML Before back when the item is moved, undoing a look saved with the gear; a click on the gear may start a drag. Measure
-  how the designer saves first; if needed, reload the item in the designer after Save. Ask the owner if it cannot be made safe.
+- E. Gear in PRTG's Map Designer: measured 2026-12-01 (map 2292, item 7), not built. Moving an item sends only `top,left`
+  (`editmapobject`), so a look saved with the gear stays. The Properties panel reads the item when it is selected and its Save
+  button sends every field it shows, HTML Before included: a look saved with the gear after the item was selected was wiped by
+  Save (`prob_htmlbefore` is the panel's field). Plan if the owner agrees: show the gear in the designer; after Save for everyone
+  write the new HTML Before into `#prob_htmlbefore` when the panel shows that item (same page); no size outline there (PRTG
+  has its own); the gear's mousedown does not start PRTG's drag. Left: someone else with the same item selected in another
+  browser can still overwrite it (last save wins, the owner's rule).
 
 **Done in 1.16.0: one object per type** (approved 2026-12-01). The PRTG objects (`map-studio-object-<type>.htm`, sources in
 `experiments/self-styling/`, copied into `extension/templates/` by `tools/build.js`, which must be run again after changing the
