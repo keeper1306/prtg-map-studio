@@ -1,0 +1,65 @@
+<!--Map Studio Tests: Map Studio Sunburst - restyle it on the map (test)-->
+
+<div class="map_object mssk map_table psb_device_tree_sunburst <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="420" initialheight="440" data-sunburst="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+	<#mapobject type="objectgrip" mode="<@editmode>">
+	<#mapobject type="htmlbefore" subid="<@subid>">
+	<#checkobjecttype objecttype="probenode,group" nicemessage="true" id="<@objectid>">
+<style class="mss-css">
+.psb_device_tree_sunburst{font-family:Roboto,Segoe UI,Arial,sans-serif;font-size:calc(13px * var(--mss,1));color:#383B47;background:#FFFFFF;border-radius:10px;outline:1px solid #E3E5E9;outline-offset:-1px;}
+.psb_device_tree_sunburst .gbox{box-sizing:border-box;padding:calc(1px * var(--mss,1));height:100%;display:flex;flex-direction:column;}
+.psb_device_tree_sunburst .gtitle{font-size:calc(13px);font-weight:500;letter-spacing:.4px;color:#FFFFFF;background:#050F34;padding:calc(10px) calc(14px);margin:0;line-height:1.4;text-transform:none;border-radius:10px 10px 0 0;}
+.psb_device_tree_sunburst .gtitle,.psb_device_tree_sunburst .gtitle *{color:#FFFFFF !important;}
+.psb_device_tree_sunburst .sbbody{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 14px;}
+.psb_device_tree_sunburst .sbbody.lg-below{flex-direction:column;gap:8px;}
+.psb_device_tree_sunburst .sbbody.lg-none .sblegend{display:none;}
+.psb_device_tree_sunburst .sbwrap{flex:1 1 0;min-width:0;min-height:0;align-self:stretch;position:relative;}
+.psb_device_tree_sunburst .sbbody.lg-below .sbwrap{width:100%;}
+.psb_device_tree_sunburst .sbsvg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible;}
+.psb_device_tree_sunburst .sbsvg text{font-family:Roboto,Segoe UI,Arial,sans-serif;}
+.psb_device_tree_sunburst .sbsvg .sbv{fill:#383B47;font-weight:600;}
+.psb_device_tree_sunburst .sbsvg .sbl{fill:#5F6674;}
+.psb_device_tree_sunburst .sbsvg .sbt{fill:#383B47;pointer-events:none;}
+.psb_device_tree_sunburst .sblegend{flex:0 0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:5px 14px;max-width:100%;}
+.psb_device_tree_sunburst .sbbody.lg-right .sblegend{flex-direction:column;flex-wrap:nowrap;max-width:46%;}
+.psb_device_tree_sunburst .sbli{display:flex;align-items:center;gap:7px;white-space:nowrap;color:#5F6674;}
+.psb_device_tree_sunburst .sbli i{display:block;width:10px;height:10px;border-radius:50%;flex:0 0 auto;}
+.psb_device_tree_sunburst .sbli b{font-weight:600;color:#383B47;margin-left:4px;}
+.psb_device_tree_sunburst .sbnone{color:#5F6674;}
+</style>
+  <div class="gbox">
+    <div class="gtitle"><b><#objectproperty name="Name" id="<@objectid>"></b></div>
+    <div class="sbbody lg-below">
+      <div class="sbwrap"><svg class="sbsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="sblegend"></div>
+    <!--
+      {
+       "objects":<#table
+        id='<@objectid>'
+        output='json'
+        count='*'
+        content='sensorxref'
+        noraw='1'
+        subcheck='1'
+        filter_basetype='probe'
+        filter_basetype='group'
+        filter_basetype='device'
+        filter_tags="@tag(<@tagfilterstring>)"
+        sortby='probegroupdevice'
+        columns='objid,name,probegroupdevice=treejson,basetype,priority,status=textraw,totalsens=textraw,upsens=textraw,downsens=textraw,partialdownsens=textraw,warnsens=textraw,pausedsens=textraw,unusualsens=textraw,undefinedsens=textraw,downacksens=textraw'>
+      }
+    -->
+    </div>
+  </div>
+	<#mapobject type="htmlafter" subid="<@subid>">
+</div>
+<style>
+.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
+.mssk .mst-gear{background:#FFFFFF;color:#1F3864;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.mssk:hover .mst-gear,.mssk .mst-gear:focus,.mssk.mst-open .mst-gear{opacity:1;}
+.mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.mssk .mst-cfg{display:none;}
+</style>
+<script src="/javascript/mapstudio/obj/ms-sunburst-8025138d27.js"></script>
+<script>
+(function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["sunburst"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
+</script>

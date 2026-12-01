@@ -63,6 +63,25 @@ try{
   document.addEventListener('prtgstate',function(){if(!allowed(cur))show('map');refresh();});
   [].forEach.call(document.querySelectorAll('#dashpanel [data-goto]'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-goto'));});});
   document.addEventListener('gotodashtab',function(e){var k=e&&e.detail;if(k&&panes[k])show(k);});
+  /* 1.16.0: the objects with their own bar (templates/index.js). One tile, PRTG objects, opens a tile for each under the Build tiles
+     (the Build tiles stay in view while the settings scroll, so they are kept short); adding one closes them again */
+  (function(){
+    var grid=document.querySelector('#dashpanel .addgrid'), ex=document.getElementById('showexisting');
+    if(!grid||!(window.MSTPL&&MSTPL.length))return;
+    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links'];
+    var t=document.createElement('button');t.className='btn ghost';t.type='button';t.id='showtpl';t.setAttribute('aria-expanded','false');
+    t.setAttribute('data-tip','Tables, graphs, gauges and the other objects that show live data from PRTG. One file each in PRTG; style each one here or with its gear on the map.');
+    t.textContent='PRTG objects';grid.insertBefore(t,ex||null);
+    var h=document.createElement('div');h.className='addsub tplt';h.textContent='Double-click one to add it, or drag it onto the canvas. Its look is set below once it is on the canvas.';grid.appendChild(h);
+    MSTPL.slice().sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
+      var b=document.createElement('button');b.className='btn ghost tplt';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
+      b.setAttribute('data-tip','A '+T.title.toLowerCase()+' that shows live data from PRTG. Double-click to add it, or drag it onto the canvas.');
+      b.textContent=T.title;grid.appendChild(b);
+    });
+    function open(on){grid.classList.toggle('tplopen',on);t.classList.toggle('on',on);t.setAttribute('aria-expanded',on?'true':'false');}
+    t.addEventListener('click',function(){open(!grid.classList.contains('tplopen'));});
+    document.addEventListener('builditemadded',function(){open(false);});
+  })();
   /* the same line icons the Objects tab uses, on the Build buttons */
   (function(){
     function sv(p){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+p+'</svg>';}
@@ -77,10 +96,22 @@ try{
       fence:'<path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/><path d="M8 3v2M16 3v2M21 8h-2M21 16h-2M3 8h2M3 16h2"/>',
       fline:'<path d="M3 18c4 0 4-6 9-6s5-6 9-6"/>',
       mapdir:'<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M18 14.5l3 3-3 3"/>',
-      existing:'<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>'
+      tpls:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><path d="M14 9l3-5 3 5M13.5 17.5h7"/><circle cx="6.75" cy="17.25" r="3.5"/>',
+      existing:'<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>',
+      'tpl:table':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
+      'tpl:graph':'<path d="M3 20h18"/><path d="M4 16l5-6 4 3 7-8"/>',
+      'tpl:gauge':'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',
+      'tpl:donut':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5"/>',
+      'tpl:sunburst':'<circle cx="12" cy="12" r="3"/><path d="M12 4a8 8 0 0 1 8 8M4 12a8 8 0 0 1 5-7.4M12 20a8 8 0 0 1-7.4-5"/>',
+      'tpl:status':'<rect x="3" y="6" width="5" height="12" rx="1.5"/><rect x="9.5" y="6" width="5" height="12" rx="1.5"/><rect x="16" y="6" width="5" height="12" rx="1.5"/>',
+      'tpl:tile':'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-6 3 6M16 9v6"/>',
+      'tpl:icon':'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+      'tpl:ind':'<path d="M3 20V10l5 3V10l5 3V6h4v14z"/><path d="M3 20h18"/>',
+      'tpl:geomap':'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
+      'tpl:links':'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16c6 0 4-8 10-8" stroke-dasharray="2 2.5"/>'
     };
     [].forEach.call(document.querySelectorAll('#dashpanel .addgrid .btn'),function(b){
-      var k=b.getAttribute('data-add')||'existing';
+      var k=b.getAttribute('data-add')||(b.id==='showtpl'?'tpls':'existing');
       if(b.classList.contains('bgpick')){b.insertAdjacentHTML('afterbegin',sv(IC.bg));return;}
       if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
     });
@@ -101,6 +132,7 @@ try{
     var grid=document.querySelector('#dashpanel .addgrid'), wrapEl=document.getElementById('dwrap');
     if(!grid||!wrapEl||!window.DASHAPI||!DASHAPI.addAt)return;
     var NAMES={frame:'frame',label:'label',button:'button',banner:'banner',bg:'background',shape:'shape',connector:'connector',fence:'fence',fline:'line',mapdir:'map directory'}, armed=null, tiles=[].slice.call(grid.querySelectorAll('[data-add]'));
+    (window.MSTPL||[]).forEach(function(T){NAMES['tpl:'+T.t]=T.title.toLowerCase();});
     var hint=document.createElement('p');hint.id='addhint';hint.className='note pst';
     var base='';   /* the tiles' own tooltips explain how to add; the line shows only while a tile is armed */
     hint.textContent=base;hint.hidden=true;grid.parentNode.insertBefore(hint,grid.nextSibling);

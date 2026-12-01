@@ -1,0 +1,76 @@
+<!--Map Studio Tests: Map Studio Donut - restyle it on the map (test)-->
+
+<div class="map_object mssk map_graph pdn_sensor_states_donut" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="340" initialheight="220" data-donut="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<#mapobject type="objectgrip" mode="<@editmode>">
+<#mapobject type="htmlbefore" subid="<@subid>">
+<#checkobjecttype objecttype="sensor,device,group,probenode" nicemessage="true" id="<@objectid>">
+<style class="mss-css">
+.pdn_sensor_states_donut{font-family:Roboto,Segoe UI,Arial,sans-serif;font-size:calc(13px * var(--mss,1));color:#31343F;background:#FFFFFF;border-radius:10px;outline:1px solid #E3E5E9;outline-offset:-1px;box-shadow:0 1px 3px rgba(15,23,42,.12),0 4px 12px rgba(15,23,42,.06);}
+.pdn_sensor_states_donut .gbox{box-sizing:border-box;padding:calc(17px * var(--mss,1));height:100%;display:flex;flex-direction:column;}
+.pdn_sensor_states_donut .gtitle{font-size:calc(16px);font-weight:600;color:#050F34;text-transform:none;padding:0 0 calc(10px);margin:0;line-height:1.4;}
+.pdn_sensor_states_donut .gtitle,.pdn_sensor_states_donut .gtitle *{color:#050F34 !important;}
+.pdn_sensor_states_donut .dbody{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;gap:18px;}
+.pdn_sensor_states_donut .dbody.lg-below{flex-direction:column;gap:10px;}
+.pdn_sensor_states_donut .dbody.lg-none .dlegend{display:none;}
+.pdn_sensor_states_donut .dsvgwrap{flex:1 1 0;min-width:0;min-height:0;align-self:stretch;position:relative;}
+.pdn_sensor_states_donut .dbody.lg-below .dsvgwrap{width:100%;}
+.pdn_sensor_states_donut .dsvg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible;}
+.pdn_sensor_states_donut .dsvg text{font-family:Roboto,Segoe UI,Arial,sans-serif;}
+.pdn_sensor_states_donut .dsvg .dv{fill:#31343F;font-weight:600;}
+.pdn_sensor_states_donut .dsvg .dl{fill:#686B76;}
+.pdn_sensor_states_donut .dsvg .dtrack{fill:none;stroke:#e2e3e4;}
+.pdn_sensor_states_donut .dsvg .c-down{fill:none;stroke:#E30613;}
+.pdn_sensor_states_donut .dsvg .c-ack{fill:none;stroke:#ed5d66;}
+.pdn_sensor_states_donut .dsvg .c-warning{fill:none;stroke:#F5C500;}
+.pdn_sensor_states_donut .dsvg .c-unusual{fill:none;stroke:#F59C00;}
+.pdn_sensor_states_donut .dsvg .c-up{fill:none;stroke:#B8C419;}
+.pdn_sensor_states_donut .dsvg .c-paused{fill:none;stroke:#477EC0;}
+.pdn_sensor_states_donut .dsvg .c-unknown{fill:none;stroke:#878787;}
+.pdn_sensor_states_donut .dlegend{flex:0 1 auto;display:flex;flex-direction:column;gap:7px;max-width:48%;max-height:100%;min-width:0;overflow:hidden;}
+.pdn_sensor_states_donut .dbody.lg-below .dlegend{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px 16px;max-width:100%;}
+.pdn_sensor_states_donut .dli{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;flex:0 0 auto;color:#31343F;}
+.pdn_sensor_states_donut .dli i{display:block;width:10px;height:10px;border-radius:50%;flex:0 0 auto;}
+.pdn_sensor_states_donut .dli .c-down{background:#E30613;}
+.pdn_sensor_states_donut .dli .c-ack{background:#ed5d66;}
+.pdn_sensor_states_donut .dli .c-warning{background:#F5C500;}
+.pdn_sensor_states_donut .dli .c-unusual{background:#F59C00;}
+.pdn_sensor_states_donut .dli .c-up{background:#B8C419;}
+.pdn_sensor_states_donut .dli .c-paused{background:#477EC0;}
+.pdn_sensor_states_donut .dli .c-unknown{background:#878787;}
+.pdn_sensor_states_donut .dli span{color:#686B76;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.pdn_sensor_states_donut .dli b{font-weight:600;color:#31343F;margin-left:auto;padding-left:10px;}
+.pdn_sensor_states_donut .dnone{color:#686B76;}
+</style>
+  <div class="gbox">
+    <div class="gtitle"><b><#objectproperty name="Name" id="<@objectid>"></b></div>
+    <div class="dbody lg-right">
+      <div class="dsvgwrap"><svg class="dsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
+      <div class="dlegend"></div>
+    <!--
+    {
+      "objects":<#table
+      id="<@objectid>"
+      output='json'
+      noraw='1'
+      content='sensors'
+      sortby='objid'
+      count='*'
+      filter_tags="@tag(<@tagfilterstring>)"
+      columns='objid,status=textraw'>
+    }
+    -->
+    </div>
+  </div>
+<#mapobject type="htmlafter" subid="<@subid>">
+</div>
+<style>
+.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
+.mssk .mst-gear{background:#FFFFFF;color:#1F3864;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.mssk:hover .mst-gear,.mssk .mst-gear:focus,.mssk.mst-open .mst-gear{opacity:1;}
+.mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.mssk .mst-cfg{display:none;}
+</style>
+<script src="/javascript/mapstudio/obj/ms-donut-ae0b6e31dc.js"></script>
+<script>
+(function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["donut"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
+</script>

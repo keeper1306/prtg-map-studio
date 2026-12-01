@@ -191,9 +191,11 @@ hold items only when asked. Order and state:
 3. Phase 1, fill the gaps: Graph covers every kind it draws itself (done). Left out on purpose: the device gauge (PRTG plugin
    and tags differ per object type; gauges are for sensors since 1.8.1), PRTG's own picture graph, icons and classic sunburst
    (PRTG's own files), the camera tile (its address would sit in HTML Before), the Geo map's legend size (a PRTG tag value).
-4. Phase 2, edit these objects in Map Studio's Map designer (next): canvas item `prtgobj` with the template file, a target and
-   its settings; push writes `<i class="mst-cfg" data-c="...">` into HTML Before; Open reads it back; Review warns when PRTG's
-   copy changed. The settings must accept what Map Studio's own editor sets (today the templates accept a subset, `SPEC`).
+4. Phase 2, edit these objects in Map Studio's Map designer: done on `connectors`, not released (version still 1.15.9). The side
+   panel shows the object's own bar (its code file run with `ED`, see `common/bar.js`); Map Studio carries the templates in
+   `extension/templates/` (written by `tools/build.js`, run it again after changing the shared code or a builder); Push writes
+   `mst-cfg` into HTML Before; Review warns about a look saved with the gear and can take it over. Pushed to `connectors` only,
+   not to `main` (the ZIP users download), until 1.16.0. Lab test build of the web copy: build 4.
 5. Phase 3, one Setup screen (install or update the templates and code files, show what is installed).
 6. Phase 4, the interface (one screen: Add, canvas, the selected object's options; Publish changes; ideas from the owner's
    ChatGPT review saved on the VM's Desktop in `gui-review-2026-11-30`), then one release, 1.16.0.
@@ -209,7 +211,7 @@ Pictures from `webroot\images` with a server-side script ("option B"): PRTG serv
 picture is uploaded through PRTG's own Map settings (1.5.93). Parked by the owner on 2026-11-26 ("not
 needed now"): the Map settings upload is enough. Don't start it unasked.
 
-Self-styling objects (test files in `experiments/self-styling/`, see its README; not in the extension): table, graph, gauge,
+Self-styling objects (sources in `experiments/self-styling/`, see its README; copied into `extension/templates/` since phase 2): table, graph, gauge,
 donut, status counts, tile, Industrial, icon, sunburst, Geo map, Link style (invisible on the map; outline and gear under the
 mouse; its picture only in the Map Designer). A gear opens a floating bar on the map; the look is saved in the item's
 HTML Before (`editmapobject`) or in this browser; public links get the gear only if allowed; an 8-handle outline resizes the

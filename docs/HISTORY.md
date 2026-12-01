@@ -257,6 +257,42 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## One template per object, phase 2: the objects in Map Studio's Map designer (connectors, 2026-12-01, not released)
+
+Part of the change approved on 2026-12-01 ("Ejecutá tus ideas"); released together as 1.16.0 at the end. Version still 1.15.9.
+
+- **Same bar in both places.** The Map designer edits an object with its own bar using the very bar its gear opens on the map,
+  run from the object's own code file and docked in the side panel. `common/bar.js` `openBar(ED)`: with ED it builds into
+  `ED.host`, edits `ED.cfg`, sends each change to `ED.change(clean(d))`, has no Save menu, no outline, no placing; menus open
+  inline (`DOCKCSS`: `.m{display:contents}`, `.pop` static and full width). It returns `{clean, tag, sync, set, destroy}`.
+  `common/tail.js` starts with `if(ED) return openBar(ED)`, before anything is drawn. The code file's entry is now
+  `__MSK[type](ITEMID, ED)`, with `root = ED ? ED.root : getElementById(ITEMID)`. So every code file has a new hash.
+- **Map Studio carries the templates.** `tools/build.js` also writes `extension/templates/<object file>.htm`,
+  `extension/templates/obj/ms-<type>-<hash>.js` and `extension/templates/index.js` (`window.MSTPL`: type, file, category, name,
+  title, code file, the kinds of PRTG object it takes, its initial size). The index is made from what is in the folder.
+  `app.html` loads `templates/index.js` first; a type's code file is loaded only when one of its items is selected (06, `tplLoad`,
+  found next to the index, so the web copy can serve it from its own folder).
+- **Map designer** (06-dashboard.js): a "PRTG objects" tile opens one tile per type (10-dashtabs.js; closed again once one is
+  added, because the Build tiles stay in view while the settings scroll). Item: `prtgobj` with `p.tpl`, `p.cfg`, and
+  `p.before` = `<i class="mst-cfg" data-c="...">` (as the file's own Save writes it: lines of 200, other HTML Before kept). New
+  items start on a default of a kind they take (`PUSHAPI.bindFor(kinds)`; `kindsOf` reads MSTPL). A copied map brings the look
+  back (`addCopies`). A checkbox sets "gear on public links" (that option lives in the Save menu on the map).
+- **Canvas preview**: PRTG's own drawing of the template (it must be installed), with the item's settings put first inside the
+  object, where PRTG puts HTML Before (07 `pvCfg`); the frame is drawn again when they change (250 ms after the last change).
+- **Review** (07 `reviewTpl`): for each such item pushed before, PRTG's HTML Before is read back (one call per item). When its
+  settings differ from what was pushed (someone used Save for everyone on the map), the list says so and "Use the look from the
+  map" puts them on the canvas. Otherwise the last save wins, as the owner decided.
+- Tests: 4 new checks (tile and docked bar; Push sends the look; Review warning and take-over; copied map). The stand-in now lists
+  one template in its catalogue and keeps HTML Before for every item. 23 pass. Harness (table, graph, links) all pass.
+- **Checked on the lab PRTG** (web copy build 4, Chrome signed in): Graph added from the tile, bar in the panel, preview follows
+  Looks (Executive dark, Dark card), history drawn on a Ping sensor (the Probe Health sensor has nothing to draw, "No data yet");
+  pushed to map 2231 and shown there with that look; restyled there with the gear (Teal glass, Save for everyone); Review
+  warned and took the look over; the bar then showed Teal glass. All 11 templates reinstalled on the lab PRTG with their new
+  code files (old code files stay, as always).
+- **Not checked**: the extension itself on the real PRTG (only the web copy, same code); types other than Graph on the real
+  PRTG from the Map designer; public links; the new UI. Install of templates from Map Studio is phase 3 (today
+  `experiments/self-styling/tools/install.ps1`).
+
 ## Map Designer fixes found with the self-styling objects (1.15.8, 2026-11-29)
 
 - The owner asked to fix in Map Studio the three problems the self-styling work found. 09-objects.js only:
