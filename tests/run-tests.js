@@ -3,6 +3,7 @@
    with test-only login values. Run from this folder: node run-tests.js   (see README.md) */
 const { spawn } = require('child_process');
 const path = require('path');
+const fs = require('fs');
 const { chromium } = require('playwright');
 
 const PORT = Number(process.env.PORT || 8765);
@@ -27,10 +28,10 @@ async function waitForServer() {
   try {
     await waitForServer();
     browser = await chromium.launch();
-    const page = await browser.newPage();
+    const page = await browser.newPage({ acceptDownloads: true });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(String(e)));
-    page.on('dialog', (d) => { pageErrors.push('dialog: ' + d.message()); d.dismiss(); });
+    page.on('dialog', (d) => { if (d.type() === 'beforeunload') return d.accept(); pageErrors.push('dialog: ' + d.message()); d.dismiss(); });   /* leaving a canvas with unpushed items asks first */
 
     async function start(mapItems) {
       await page.goto(BASE + '/ext/app.html');
@@ -261,6 +262,26 @@ async function waitForServer() {
       return it && it.p;
     });
     check('object with its own bar: a copied map brings its look back', tplCopy && tplCopy.tpl === 'graph' && tplCopy.cfg && tplCopy.cfg.kind === 'bars', tplCopy);
+
+    /* 1.16.0: Setup. The stand-in lists only the Graph template: 1 up to date, 10 not installed; an older Graph is noticed; the
+       install script carries every object file and code file, code files first, into the right folders */
+    await start();
+    const tsRead = () => page.evaluate(() => ({ sum: document.getElementById('tssum').textContent, rows: [].map.call(document.querySelectorAll('#tslist li'), (li) => li.textContent) }));
+    await page.waitForFunction(() => /up to date|not installed/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
+    const ts1 = await tsRead();
+    await mock('/__mode?m=' + encodeURIComponent(JSON.stringify({ oldtpl: 1 })));
+    await page.evaluate(() => document.getElementById('tscheck').click());
+    await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
+    const ts2 = await tsRead();
+    await mock('/__mode?m={}');
+    check('Setup: says what is installed and up to date', /^1 up to date, 10 not installed/.test(ts1.sum) && ts1.rows.length === 11 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+      /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
+    const ps = fs.readFileSync(await dl.path(), 'utf8');
+    const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 22 &&
+      keys.slice(0, 11).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(11).every((k) => /\.htm$/.test(k)) &&
+      /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
