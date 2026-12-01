@@ -79,14 +79,14 @@ function kitSource(k,T,type){
   return '  /* ---------- Map Studio\'s own code for this object, copied from extension/js/09-objects.js (its own scope) ---------- */\n'+
     '  var KIT=(function(){\n'+
     '  var TYPE='+JSON.stringify(type)+',__m=null,G,GR,DN,SB,IC,SC,TL,GM,LK,T;function M(){return __m;}function isPaste(){return false;}function anyOn(){return false;}\n'+
-    '  '+K.PMS+'\n'+k.__kit.text+'\n'+
+    '  '+K.PMS+'\n'+(T.pre?T.pre+'\n':'')+k.__kit.text+'\n'+
     '  return {BUILD:function(m){__m=G=GR=DN=SB=IC=SC=TL=GM=LK=T=m;return '+T.build+'(m);},flexAppend:flexAppend,lookOf:lookOf,LOOKORDER:LOOKORDER,PMS:__PMS,FLEXT:FLEXT,\n'+
     '    RT:{'+rts.map(n=>n+':'+n).join(',')+'},EXP:{'+(T.expose||[]).map(n=>n+':'+n).join(',')+'}};\n  })();\n'+
     '  var BUILD=KIT.BUILD, flexAppend=KIT.flexAppend, lookOf=KIT.lookOf, RT=KIT.RT, __PMS=KIT.PMS, EXP=KIT.EXP;\n';
 }
 function buildKit(t){
   const T=require(path.join(DIR,'types',t,'type.js'));
-  const k=K.make(T.mstype,[T.build,T.blank,'flexAppend','lookOf','LOOKORDER','FLEXT'].concat(T.roots||[],T.expose||[]));
+  const k=K.make(T.mstype,[T.build,T.blank,'flexAppend','lookOf','LOOKORDER','FLEXT'].concat(T.roots||[],T.expose||[]),{pre:T.pre});
   let M0=k.use(k[T.blank]());
   if(T.defaults)M0=k.use(T.defaults(M0,k)||M0);
   const base=k.flexAppend(k[T.build](M0));
@@ -107,7 +107,8 @@ function buildKit(t){
       const m=Object.assign(JSON.parse(JSON.stringify(M0)),(lk&&typeof lk==='object')?lk:{});if(typeof lk==='string')m.look=k.lookOf(lk);
       /* scripts are compared by what the on-map code reads from them (the drawing function and its settings); their copy of
          the drawing code's own text differs by the spaces jqSafe adds, and is never run from there */
-      const norm=s=>s.replace(/<script>([\s\S]*?)<\/script>/g,(x,b)=>{if(!/var C=\{w:/.test(b)&&!/\n\s*var CFG=(\{[\s\S]*?\});\n\s*\(function \w+\(root,C\)\{/.test(b))throw new Error(t+': a script whose settings the on-map code cannot read');return x;}).replace(/<script>([\s\S]*?)<\/script>/g,(x,b)=>'<script>'+[(/\(function (\w+)\(root,C\)\{/.exec(b)||[])[1],(/\n\s*var CFG=(\{[\s\S]*?\});\n\s*\(function \w+\(root,C\)\{/.exec(b)||[])[1],(/\n\s*var C=(\{w:\d+,h:\d+,tf:\d\});/.exec(b)||[])[1]].join('|')+'</script>');
+      /* a type whose script is not one drawing function with its settings (the Link style) says what its script comes down to */
+      const norm=s=>T.scriptKey?s.replace(/<script>([\s\S]*?)<\/script>/g,(x,b)=>'<script>'+T.scriptKey(b)+'</script>'):s.replace(/<script>([\s\S]*?)<\/script>/g,(x,b)=>{if(!/var C=\{w:/.test(b)&&!/\n\s*var CFG=(\{[\s\S]*?\});\n\s*\(function \w+\(root,C\)\{/.test(b))throw new Error(t+': a script whose settings the on-map code cannot read');return x;}).replace(/<script>([\s\S]*?)<\/script>/g,(x,b)=>'<script>'+[(/\(function (\w+)\(root,C\)\{/.exec(b)||[])[1],(/\n\s*var CFG=(\{[\s\S]*?\});\n\s*\(function \w+\(root,C\)\{/.exec(b)||[])[1],(/\n\s*var C=(\{w:\d+,h:\d+,tf:\d\});/.exec(b)||[])[1]].join('|')+'</script>');
       k.use(m);const want=norm(k.flexAppend(k[T.build](m))), got=norm(KIT.flexAppend(KIT.BUILD(JSON.parse(JSON.stringify(m)))));
       if(got!==want){let i=0;while(got[i]===want[i])i++;
         throw new Error(t+': the finished script builds a different file than Map Studio’s code ('+(lk||'default')+') at '+i+':\n want '+JSON.stringify(want.slice(i-60,i+60))+'\n got  '+JSON.stringify(got.slice(i-60,i+60)));}

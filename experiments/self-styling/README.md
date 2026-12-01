@@ -21,6 +21,12 @@ with a small gear on the map. The gear opens a floating bar like Map Studio's, r
   Studio's tables do: text, row spacing and dots follow the box, the title keeps its size, the text never goes under 12 px.
 - `types/<other>`: the objects made from Map Studio's own builders. `type.js` names the builder and the options (with the
   values they may take); `menus.js` is the object's own menu in the bar.
+  - `types/geomap` and `types/links` have no Looks, font or title in Map Studio, so their `menus.js` declares its own `barMenus` and
+    `barQuick` (the later declaration wins in one script), leaving the shared files and the other objects' files as they were.
+    Code they need from outside the builder region (the Geo map's shape pictures, the Connector line looks in `03-linkstyle.js`)
+    is read by their `type.js` at build time (`pre`).
+  - Link style: the item shows its picture only in PRTG's Map Designer, as Map Studio's own. On the map it is invisible; with
+    the mouse over its spot it shows a thin dashed outline and the gear. Its settings change every line on the map.
 - `common/`: what every object shares:
   - `core.js`: which item it is, saved settings, checks;
   - `save.js`: Save for everyone;

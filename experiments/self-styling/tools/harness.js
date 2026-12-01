@@ -38,6 +38,9 @@ function render(itemid,subid,before,opt){
   h=h.replace(/<#mapobject type="coordinates"[^>]*>/,`position:absolute;left:40px;top:60px;width:${W}px;height:${H}px;`);
   h=h.replace(/<#mapobject type="htmlbefore"[^>]*>/,before);
   h=h.replace(/<#objectproperty name="Name"[^>]*>/g,'Core switch');
+  /* a Geo map: four markers in the shape PRTG gives them (a div.map-marker with the state as a class, a link inside) */
+  h=h.replace(/<#selectionlist content="locationlist"[^>]*>/,()=>['up','down','warn','paused'].map((s,i)=>
+    `<div class="map-marker ${s}" style="position:absolute;left:${60+i*70}px;top:120px;width:20px;height:20px;border:2px solid #999;background:#fff"><a href="#" style="position:absolute;left:2px;top:2px;width:16px;height:16px"></a></div>`).join(''));
   h=h.replace(/<#table([\s\S]*?)>/g,(m,attrs)=>{
     if(/output=['"]json['"]/.test(attrs))return tableJson(attrs);
     const q=new URLSearchParams();const re=/(\w+)="([^"]*)"/g;let x;while((x=re.exec(attrs)))q.set(x[1],x[2]);
@@ -63,7 +66,10 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     if(/maponly\.htm$|mapdesigner\.htm$/.test(u.pathname)){
       const it=render('mapitem_7','7',store.htmlbefore,{edit:mode==='designer'});
       const body=mode==='designer'?`<div id="mapeditor">${it}</div>`:mode==='preview'?`<div class="previewloading" style="position:relative;width:600px;height:500px">${it}</div>`:`<div id="map">${it}</div>`;
-      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${body}
+      /* PRTG's lines between map items (#mapsvg, one with a gradient, one in one colour), for the Link style */
+      const svg=TYPE!=='links'||mode==='preview'?'':`<svg id="mapsvg" style="position:absolute;left:0;top:0;width:1200px;height:700px;pointer-events:none"><defs><linearGradient id="lg1"><stop offset="0" stop-color="#B8C419"/><stop offset="1" stop-color="#E30613"/></linearGradient></defs>`+
+        `<line class="connectionline" x1="600" y1="150" x2="950" y2="420" stroke="url(#lg1)" stroke-width="2"/><line class="connectionline" x1="600" y1="500" x2="1000" y2="250" stroke="#B8C419" stroke-width="2"/></svg>`;
+      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${body}
         <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
     if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
@@ -86,7 +92,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     return {cls:r.className,gear:!!r.querySelector('.mst-gear'),css:css?css.textContent.length+':'+css.textContent.slice(0,0):null,cssText:css?css.textContent:'',
       bg:getComputedStyle(box).backgroundColor,font:getComputedStyle(box).fontFamily,scale:r.getAttribute('data-scale'),mss:r.style.getPropertyValue('--mss'),
       w:r.offsetWidth,h:r.offsetHeight,html:r.innerHTML.length,svg:r.querySelectorAll('svg path,svg circle').length,
-      cfg:(r.querySelector('.mst-cfg')||{}).outerHTML||''};});}
+      cfg:(r.querySelector('.mst-cfg')||{}).outerHTML||'',
+      mk:(()=>{const m=r.querySelector('.map-marker.down');if(!m)return '';const c=getComputedStyle(m);return [c.width,c.height,c.borderRadius,c.backgroundColor,c.backgroundImage.slice(0,60),c.borderTopColor].join('|');})(),
+      mls:(()=>{const g=document.querySelector('#mapsvg g.mls-g');return g?[].map.call(g.querySelectorAll('path'),p=>(p.getAttribute('d')||'').slice(0,40)+p.getAttribute('stroke-width')).join(';'):'';})(),
+      prtgLines:(()=>{const l=document.querySelector('#mapsvg line.connectionline');return l?getComputedStyle(l).visibility:'';})(),
+      chip:(()=>{const c=r.querySelector('.mls-chip');return c?getComputedStyle(c).display:'';})()};});}
   const bar=()=>p.evaluateHandle(()=>{const h=document.querySelector('[data-mst-bar]');return h&&h.shadowRoot;});
   async function inBar(fn,arg){return p.evaluate(([f,a])=>{const sh=document.querySelector('[data-mst-bar]').shadowRoot;return (new Function('sh','a',f))(sh,a);},[fn,arg]);}
   async function openMenu(name){await inBar("var b=[].find.call(sh.querySelectorAll('.r .t'),function(x){return x.textContent.replace(/\\s*\\u25BE/,'').trim()===a;});if(!b)throw new Error('no menu '+a);b.click();",name);}
@@ -124,6 +134,18 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     check('menu '+m+': '+n+' controls changed, no errors',errs.length===0,errs);
   }
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,TYPE+'-2-changed.png')});
+  if(TYPE==='geomap'){
+    const s2=await S();
+    check('the markers are restyled by Map Studio’s CSS at the start ('+s0.mk+')',/24px\|24px|28px\|36px|22px/.test(s0.mk)||s0.mk.indexOf('rgb(227, 6, 19)')>=0,s0.mk);
+    check('the menus change the markers ('+s2.mk+')',s2.mk!==s0.mk,{s0:s0.mk,s2:s2.mk});
+  }
+  if(TYPE==='links'){
+    const s2=await S();
+    check('View Map: the item itself shows nothing (chip '+s0.chip+')',s0.chip==='none');
+    check('View Map: PRTG’s lines are restyled ('+s0.mls.split(';').length+' paths, PRTG’s lines '+s0.prtgLines+')',!!s0.mls&&s0.prtgLines==='hidden',s0);
+    check('the menus change the lines',!!s2.mls&&s2.mls!==s0.mls,{s0:s0.mls,s2:s2.mls});
+    check('one drawing on the page, not two',await frame().evaluate(()=>document.querySelectorAll('#mapsvg g.mls-g').length===1));
+  }
   await p.keyboard.press('Escape');await p.waitForTimeout(100);   /* close the open menu, as a user would before dragging */
   /* 3: Flexible */
   const hasFlex=await inBar("var b=[].find.call(sh.querySelectorAll('.seg2 .t'),function(x){return x.textContent==='Flexible';});if(b)b.click();return !!b;");
@@ -200,6 +222,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   await p.goto('http://prtg.test/controls/mapdesigner.htm?id=2252');await p.waitForTimeout(600);
   const sz=await S();
   check('Map Designer: drawn, no gear',sz&&!sz.gear&&errs.length===0,{sz,errs});
+  if(TYPE==='links')check('Map Designer: the Link style shows its picture ('+sz.chip+')',sz.chip&&sz.chip!=='none',sz.chip);
   mode='preview';
   await p.goto('http://prtg.test/controls/maponly.htm?id=2252');await p.waitForTimeout(600);
   const sv=await S();
