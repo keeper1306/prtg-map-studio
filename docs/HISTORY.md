@@ -300,8 +300,25 @@ Also offered, not done: machine state in the floating bar (only the side panel h
   15 looks and 3-4 variants each. The nine other test files were rebuilt byte-identical (hashes compared).
 - Stand-in (`tools/harness.js`, which now has sample markers and two PRTG-like lines): both ALL PASS, including markers and
   lines changed by the menus, PRTG's lines hidden, one drawing on the page, the chip only in the designer.
-- Lab PRTG: both files installed in `webroot\mapobjects` (byte-identical). Not checked yet on the real PRTG: the browser's PRTG
-  session had expired; waiting for the owner to sign in again.
+- Lab PRTG: both files installed in `webroot\mapobjects` (byte-identical). Map 2254: item 14 Geo map on Local Probe (only one
+  device on the lab PRTG has a location, so one marker), item 15 Link style, and two test lines (2 to 4, 5 to 7), saved the way
+  PRTG's designer saves a dragged connector: `editmapobject.htm` with `subid`, `id`, `addconnection=<other subid>` (removed with
+  `delallconnections=1`; `_Prtg.Maps.js`, `dropObjectHandler`). The items were moved with `editmapobject` `top`/`left` only, as
+  PRTG's designer does after a drag.
+- Checked on the real PRTG, classic View Map: Geo map pin, size 180 %, Server symbol, Vivid colours and the card changed the
+  marker on PRTG's own map; Save for everyone wrote them to HTML Before; after a reload and after PRTG's own refresh (the
+  frame and the items are replaced) the saved look is back. Link style: invisible, outline and gear only under the mouse; Beads,
+  width 10, one colour redrew both of PRTG's lines (they are `line.connectionlineGradient` on this View Map, hidden); one drawing
+  on the page; saved, back after a reload and after PRTG's refresh. Map Designer (`map.htm?id=2254&tabid=2`, no console errors):
+  both drawn, no gear; the Geo map in its saved look; the Link style's picture shows the saved line and its text; PRTG's lines
+  stay as they are there. Hover preview (PRTG's own request and insert, reproduced from `_Prtg.Maps.js`): Geo map 213 x 176, one
+  marker, no gear; Link style shows its picture, no gear, draws nothing on the designer's lines.
+- Found, not fixed (every kit type, the earlier nine included): two items from the same file on one map share one look. The CSS
+  each item writes is keyed on the file's class, the same for every copy, so the copy that runs last wins for all of them
+  (stand-in: two Geo maps saved as pin 180 % and circle 60 % both showed the circle; two donuts, Midnight and Minimal, both
+  Minimal). It also shows in the designer's hover preview, which takes the canvas copy's saved look. Fix would be to key the CSS
+  on the item (its id) too; it changes the shared `kit.js`, so all eleven files.
+- Not checked: public links on the real PRTG, the new UI, a hover with the real mouse.
 
 ## Self-styling test objects, every type (experiments/self-styling, 2026-11-26, no extension change)
 

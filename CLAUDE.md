@@ -190,12 +190,15 @@ picture is uploaded through PRTG's own Map settings (1.5.93). Parked by the owne
 needed now"): the Map settings upload is enough. Don't start it unasked.
 
 Self-styling objects (test files in `experiments/self-styling/`, see its README; not in the extension): table, graph, gauge,
-donut, status counts, tile, Industrial, icon, sunburst. A gear opens a floating bar on the map; the look is saved in the item's
+donut, status counts, tile, Industrial, icon, sunburst, Geo map, Link style (invisible on the map; outline and gear under the
+mouse; its picture only in the Map Designer). A gear opens a floating bar on the map; the look is saved in the item's
 HTML Before (`editmapobject`) or in this browser; public links get the gear only if allowed; an 8-handle outline resizes the
 item. The new types carry Map Studio's own builder code (copied from 09-objects.js at build time, checked byte for byte), so
-`tools/build.js` must be run again after a change to those builders. All nine checked on the lab PRTG (map 2254, notes in
-`docs/HISTORY.md`, "Self-styling test objects"); not checked: public links on the real PRTG, the new UI. Still open: the gear
-in PRTG's Map Designer (off on purpose; risk: the designer may send back its old copy of HTML Before), moving the item.
+`tools/build.js` must be run again after a change to those builders. All eleven checked on the lab PRTG (map 2254, notes in
+`docs/HISTORY.md`, "Self-styling test objects" and "Self-styling Geo map and Link style"); not checked: public links on the
+real PRTG, the new UI. Still open: the gear in PRTG's Map Designer (off on purpose; risk: the designer may send back its old copy
+of HTML Before), moving the item, and two items from the same file on one map sharing one look (the CSS is keyed on the file's
+class, not the item; fixing it changes `common/kit.js`, so all eleven files).
 
 Offered, no answer yet:
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),
