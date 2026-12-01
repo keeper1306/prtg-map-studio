@@ -181,6 +181,23 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
+**In progress: one template per object (approved 2026-12-01, "Ejecutá tus ideas").** Map Studio stops making a file per
+combination of options: one file per object type (the self-styling objects), installed once, each map item keeping its look in
+its HTML Before, editable on the PRTG map (gear) and in Map Studio's Map designer. Owner's decisions: last save wins, with a
+warning before publishing when PRTG changed since the map was opened; PRTG's own rights decide who may Save for everyone; frames
+hold items only when asked. Order and state:
+1. Phase 0, PRTG 26.4 checked and measured: done (1.15.9; `docs/HISTORY.md`).
+2. Code in shared files under `webroot\javascript\mapstudio\obj\`: done for the test objects.
+3. Phase 1, fill the gaps: Graph covers every kind it draws itself (done). Left out on purpose: the device gauge (PRTG plugin
+   and tags differ per object type; gauges are for sensors since 1.8.1), PRTG's own picture graph, icons and classic sunburst
+   (PRTG's own files), the camera tile (its address would sit in HTML Before), the Geo map's legend size (a PRTG tag value).
+4. Phase 2, edit these objects in Map Studio's Map designer (next): canvas item `prtgobj` with the template file, a target and
+   its settings; push writes `<i class="mst-cfg" data-c="...">` into HTML Before; Open reads it back; Review warns when PRTG's
+   copy changed. The settings must accept what Map Studio's own editor sets (today the templates accept a subset, `SPEC`).
+5. Phase 3, one Setup screen (install or update the templates and code files, show what is installed).
+6. Phase 4, the interface (one screen: Add, canvas, the selected object's options; Publish changes; ideas from the owner's
+   ChatGPT review saved on the VM's Desktop in `gui-review-2026-11-30`), then one release, 1.16.0.
+
 Agreed order of the OT plan (ask before starting each):
 1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.
 2. OT symbols for the Status icon (PLC, RTU, HMI, SCADA server, industrial switch, gateway, robot, CNC,
