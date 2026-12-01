@@ -181,7 +181,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**Next (owner's list, 2026-12-01): A and B done; D (standard looks) and E (gear in the Map Designer) to do.** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
+**Next (owner's list, 2026-12-01): A, B and D done (1.18.1, 1.19.0); E (gear in the Map Designer) to do.** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
 - A. Measured (done, 2026-12-01; test map 2292 "Map Studio test - all objects (safe to delete)", all 15 objects; notes in
   `docs/HISTORY.md`, "PRTG objects measured in PRTG"). What fails and why:
   (1) an object newly dropped in PRTG's Map Designer arrives without its scripts (0 scripts in it, `__mst` never set), so it shows
@@ -201,11 +201,12 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   PRTG's preview for every type (`previewTall`); the gauge starts with `nbg:'look'`. Left for later: sample data in the preview
   on a target of the wrong kind (each type's runtime would need it).
 - C. (merged into B6.)
-- D. One standard set of looks: the same Looks menu (Map Studio's 13 looks) and the same bar order on every object, Text and Map
-  directory included (Map directory: map the looks onto its colours, as `OBJAPI.mapLooks` does). Status colours stay PRTG's;
-  the Fence/Line colours are status colours, so a look changes only its words. Mockup shown and approved (2026-12-01, "Yes, use
-  this"): top row Looks, Colors, the object's own menu, Title (where there is one), Save, close; bottom row Font, Text, Title,
-  Corners, Fixed | Flexible and Title where they apply. Text's kinds (plain, button, banner) move into its own Text menu.
+- D. Done in 1.19.0: one bar order on every object (Looks, Colors, the object's own menu, Title where there is one; below
+  Font, Text, Title, Corners, Fixed | Flexible). Text, Shape, Map directory and Fence carry Map Studio's 13 looks (`__LOOKS__` from
+  types/looks13.json, `common/looks.js`); an object with no look chosen keeps its old colours. Text: kinds in its Text menu, the 12
+  old styles gone, Fixed | Flexible = Fit. Map directory: a look writes its colours into the settings, and Map Studio's own
+  editor keeps them (`f.colors`, `f.look` in 09). Fence: a look sets only the words' font (colours are the sensor's state), kept by
+  Map Studio too. Table: Title after its own menus. Left as they are: Geo map and Link style (no looks in Map Studio).
 - E. Gear in PRTG's Map Designer (off on purpose until now). Risk: the designer keeps its own copy of the item and may write the
   old HTML Before back when the item is moved, undoing a look saved with the gear; a click on the gear may start a drag. Measure
   how the designer saves first; if needed, reload the item in the designer after Save. Ask the owner if it cannot be made safe.

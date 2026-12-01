@@ -257,6 +257,16 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## One standard bar and the 13 looks on every object (1.19.0, 2026-12-01)
+
+- As in the mockup the owner approved: see CLAUDE.md section 6, D. Kit objects were already in this order.
+- Checked on the lab PRTG (map 2292, after the Setup script, which rewrote only the five changed objects; read back identical):
+  the bars read Text: Looks, Colors, Text, Save; Shape: Looks, Colors, Shape, Save; Map directory: Looks, Colors, Maps, Title,
+  Save; a Text banner with Executive dark is dark with light words; a Shape with Corporate blue is navy; a Map directory with Dark
+  card has dark links with light words (looked at only, not saved). Stand-in: all 15 ALL PASS (the harness checks Text's Flexible
+  by its font size); Map Studio's tests 27 pass.
+- Not checked: Map Studio's own Map directory and fence editors reading back a look saved with the gear (code only).
+
 ## PRTG objects fixed in PRTG (1.18.1, 2026-12-01)
 
 - Fixes B1 to B6 of CLAUDE.md section 6, all in the objects' shared code (`common/bar.js`, `common/tail.js`, `tools/build.js`)

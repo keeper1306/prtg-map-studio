@@ -158,7 +158,10 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');r.style.width=Math.round(r.offsetWidth*1.5)+'px';r.style.height=Math.round(r.offsetHeight*1.5)+'px';});
   await p.waitForTimeout(500);
   const sf=await S();
-  if(hasFlex)check('Flexible grows with the box (scale '+(sf.scale||sf.mss)+')',parseFloat(sf.scale||sf.mss)>1.2,sf);
+  if(hasFlex&&TYPE==='text'){   /* Text's Flexible: the words grow with the box */
+    const fs=await frame().evaluate(()=>parseFloat(document.querySelector('#mapitem_7 .msxt-b').style.fontSize)||0);
+    check('Flexible: the words grow with the box ('+fs+' px)',fs>20,fs);
+  }else if(hasFlex)check('Flexible grows with the box (scale '+(sf.scale||sf.mss)+')',parseFloat(sf.scale||sf.mss)>1.2,sf);
   const title=()=>frame().evaluate(()=>{const t=document.querySelector('#mapitem_7 .tabletitle,#mapitem_7 .gtitle');return t?getComputedStyle(t).fontSize:'';});
   const tBig=await title();
   await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');r.style.width=Math.round(r.offsetWidth/1.5)+'px';r.style.height=Math.round(r.offsetHeight/1.5)+'px';});

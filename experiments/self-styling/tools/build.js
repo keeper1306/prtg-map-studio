@@ -8,7 +8,9 @@ const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 /* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
-const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode}};
+const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true}};
+/* Map Studio's 13 looks, as the hand-written objects carry them (looks: common/looks.js) */
+const LOOKTXT=()=>'{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
 /* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
    (from "var SHAPES=" to "var SHF=", which use nothing else) and checked to run on their own */
 function shapeCode(){
@@ -114,9 +116,9 @@ function external(t,js){
 const OWN=require('./own');
 function buildOwn(t){
   const o=OWN.own(t), pfx=t==='fence'?'msf.':'msd.', noun=t==='fence'?'fence':'map directory';
-  const head=read('types/'+t+'/head.js');
+  const head=read('types/'+t+'/head.js').replace('__LOOKS__',()=>LOOKTXT()).replace('__LOOKNAMES__',()=>JSON.stringify(LOOKS13.names));
   if(head.indexOf('  /*__PRE__*/\n')<0)throw new Error(t+': head.js has no place for the copied code');
-  let js=prelude(pfx,noun,o.cfgcls)+head.replace('  /*__PRE__*/\n',()=>o.pre)+common('core','save','sizer','bar')+read('types/'+t+'/menus.js')+common('tail');
+  let js=prelude(pfx,noun,o.cfgcls)+head.replace('  /*__PRE__*/\n',()=>o.pre)+common('core','save','sizer','bar','looks')+read('types/'+t+'/menus.js')+common('tail');
   js=finish(js);
   if(!/<div class="map_object /.test(o.file))throw new Error(t+': no object element in Map Studio\u2019s file');
   const file=o.file.replace(/<div class="map_object /,'<div class="map_object mssk ').replace(/\s*$/,'\n')+'<style>\n'+read('types/'+t+'/style.css')+read('common/kit.css')+'</style>\n'+external(t,js);
@@ -128,7 +130,7 @@ function buildLegacy(t){
   const lookTxt='{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
   let head=read('types/'+t+'/head.js').replace('__LOOKS__',()=>lookTxt).replace('__LOOKNAMES__',()=>JSON.stringify(LOOKS13.names));
   if(L.pre)head=head.replace('  /*__PRE__*/\n',()=>L.pre());
-  let js=prelude(L.pfx,L.noun)+(t==='graph'?read('types/graph/graphRuntime.js')+'\n':'')+head+common('core','save','sizer','bar')+
+  let js=prelude(L.pfx,L.noun)+(t==='graph'?read('types/graph/graphRuntime.js')+'\n':'')+head+common('core','save','sizer','bar')+(L.looks?common('looks'):'')+
     read('types/'+t+'/menus.js')+(fs.existsSync(path.join(DIR,'types',t,'extra.js'))?read('types/'+t+'/extra.js'):'')+common('tail');
   js=finish(js);
   const mk=read('types/'+t+'/markup.html');

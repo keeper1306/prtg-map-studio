@@ -7,6 +7,8 @@
   }
   function barMenus(U){
     var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSelect=U.pfSelect, pfSeg=U.pfSeg, note=U.note;
+    /* as every object's: Looks first (here only the words' font: the colours are the sensor's state), then its own menus */
+    looksMenu(U,[],function(pop){note(pop,'The line takes its colours from the sensor’s state. A look sets the font of the words at the break.');});
     menu(r1,'Line',function(pop){
       pfRange(pop,'Width','lw',1,40);
       pfSelect(pop,'Pattern',DASHES,'dash');

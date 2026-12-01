@@ -13,13 +13,23 @@
   var HEADS=[['none','None'],['arrow','Arrow'],['open','Open arrow'],['dot','Dot']];
   var BASE={kind:'round',dir:'right',fill:'#007DB8',fillA:100,bw:0,bcolor:'#005A87',radius:8,shadow:'none',txt:'',font:'Roboto',size:16,
     weight:'600',tcolor:'#FFFFFF',talign:'center',tvalign:'middle',pad:8,thick:6,color:'#007DB8',dash:'solid',ha:'none',hb:'none',anim:false,publicGear:false};
+  /* 1.19.0: Map Studio's 13 looks. Without a look the shape keeps the colours it had; with one, the look's title-bar colour (or
+     its accent) fills it, and its border, corners, shadow, font and line colour follow */
+  var LOOKS=__LOOKS__;
+  var LOOKNAMES=__LOOKNAMES__;
+  var DETAILKEYS=['fill','bw','bcolor','radius','shadow','tcolor','color','font'];
+  function lookPart(L){
+    var fill=L.ts==='bar'?L.tbg:L.accent, o={fill:fill,tcolor:inkOn(fill),bcolor:L.border,bw:+L.bw||0,radius:Math.min(+L.radius||0,30),shadow:lookShadow(L),color:L.accent};
+    if(has(FONTS,L.font))o.font=L.font;
+    return o;
+  }
   function isLineKind(k){return k==='line'||k==='arrow'||k==='flow';}
   function mtxt(v,max){if(typeof v!=='string')return undefined;return v.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F<>\\]/g,'').slice(0,max);}
   function clean(o){
     var c={};
     if(!o||typeof o!=='object')return c;
     function put(k,x){if(x!==undefined)c[k]=x;}
-    put('kind',KINDIDS.indexOf(o.kind)>=0?o.kind:undefined);put('dir',has(DIRS,o.dir)?o.dir:undefined);
+    put('kind',KINDIDS.indexOf(o.kind)>=0?o.kind:undefined);put('look',lookByName(o.look)?o.look:undefined);put('dir',has(DIRS,o.dir)?o.dir:undefined);
     ['fill','bcolor','tcolor','color'].forEach(function(k){put(k,hex(o[k]));});
     put('fillA',int(o.fillA,0,100));put('bw',int(o.bw,0,20));put('radius',int(o.radius,0,80));put('pad',int(o.pad,0,60));
     put('size',int(o.size,6,120));put('thick',int(o.thick,1,40));
@@ -35,7 +45,8 @@
     d=d||{};var k=KINDIDS.indexOf(d.kind)>=0?d.kind:BASE.kind, kb={};
     if(k==='arrow'||k==='flow')kb.hb='arrow';
     if(k==='flow'){kb.anim=true;kb.dash='dashed';}
-    return mix(BASE,kb,d);
+    var L=lookByName(d.look);
+    return mix(BASE,kb,L?lookPart(L):{},d);
   }
   function num(n){return String(Math.round(n*10)/10);}
   function rgbaOf(h,a){var n=parseInt(String(h||'#000000').slice(1),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+a+')';}

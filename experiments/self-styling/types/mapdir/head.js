@@ -3,13 +3,18 @@
      HTML Before as <i class="msd-cfg"> just as Map Studio writes them. ---------- */
   /*__PRE__*/
   var FONTS=[['Roboto','Roboto',1]];
+  /* 1.19.0: Map Studio's 13 looks. Picking one writes its colours into the settings (Map Studio's own Map directory editor reads
+     colours, not looks) */
+  var LOOKS=__LOOKS__;
+  var LOOKNAMES=__LOOKNAMES__;
+  function lookCols(L){return {bg:L.card?L.bg:'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
   var NAVS=[['show','The map itself, full screen'],['map','The map’s page in PRTG (with its tabs)'],['new','The map in the new interface']];
   var COLKEYS=['bg','card','text','muted','line','accent','onAcc'];
   function clean(o){
     var c={}, v;
     if(!o||typeof o!=='object')return c;
     function put(k,x){if(x!==undefined)c[k]=x;}
-    put('style',has(MDSTYLES,o.style)?o.style:undefined);put('nav',has(NAVS,o.nav)?o.nav:undefined);
+    put('style',has(MDSTYLES,o.style)?o.style:undefined);put('look',lookByName(o.look)?o.look:undefined);put('nav',has(NAVS,o.nav)?o.nav:undefined);
     v=txt(o.title,80);if(v!==undefined)put('title',v);
     v=txt(o.group,20);if(v!==undefined)put('group',v);
     v=txt(o.hide,200);if(v!==undefined)put('hide',v);
