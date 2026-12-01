@@ -1,6 +1,6 @@
 <!--Map Studio: Map Studio Status counts - style it with its gear-->
 
-<div data-mst="status" data-mst-src="/javascript/mapstudio/obj/ms-status-70c14b1564.js" class="map_object mssk map_graph pst_sensor_status" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="420" initialheight="200" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="status" data-mst-src="/javascript/mapstudio/obj/ms-status-07cab46708.js" class="map_object mssk map_graph pst_sensor_status" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="420" initialheight="200" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
 <#mapobject type="objectgrip" mode="<@editmode>">
 <#mapobject type="htmlbefore" subid="<@subid>">
 <#checkobjecttype objecttype="sensor,device,group,probenode" nicemessage="true" id="<@objectid>">
@@ -39,13 +39,13 @@
 <#mapobject type="htmlafter" subid="<@subid>">
 </div>
 <style>
-.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
+.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:100000;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
 .mssk .mst-gear{background:#FFFFFF;color:#1F3864;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);}
 .mssk:hover .mst-gear,.mssk .mst-gear:focus,.mssk.mst-open .mst-gear{opacity:1;}
 .mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .mssk .mst-cfg{display:none;}
 </style>
-<script src="/javascript/mapstudio/obj/ms-status-70c14b1564.js"></script>
+<script src="/javascript/mapstudio/obj/ms-status-07cab46708.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["status"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>

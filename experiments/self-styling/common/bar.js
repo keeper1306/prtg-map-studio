@@ -34,7 +34,7 @@
     if(!ED&&barHost())return;
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
     var d=ED?ED.cfg:R.draft, pub=ED?false:isPublic(), view=TOPDOC.defaultView||window;
-    if(!ED){liveRoot().classList.add('mst-open');if(!pub)selShow();}
+    if(!ED){liveRoot().classList.add('mst-open');if(!pub&&!inDesigner())selShow();}   /* PRTG's Map Designer has its own size handles */
     /* one bar at a time: another object's bar closes (dropping what it did not save) */
     if(!ED)[].forEach.call(TOPDOC.querySelectorAll('[data-mst-bar]'),function(h){if(h.__close)h.__close();else h.remove();});
     var host=el('div'), where=ED?'':placeOf(liveRoot());
