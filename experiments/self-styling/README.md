@@ -15,6 +15,16 @@ with a small gear on the map. The gear opens a floating bar like Map Studio's, r
 - **Without a script**, PRTG still draws the object (its default look).
 - Every line is under 900 characters, and the files are ASCII only.
 
+## Where the code lives (since 2026-12-01)
+
+Each object file holds only its markup, its default CSS (what PRTG shows without a script) and two small scripts: one loads
+`/javascript/mapstudio/obj/ms-<type>-<hash>.js`, the other calls it for its own item. The code files are built into
+`javascript/mapstudio/obj/` here and installed into `webroot\javascript\mapstudio\obj\` by `tools/install.ps1` (before the object
+file). PRTG sends a map's items again on every refresh but serves `webroot\javascript\` to anyone (public links too), cached for a
+day; so a map of 10 of these objects went from 1490 KB per refresh to 231 KB (measured on PRTG 26.4). The hash in the name changes
+with the content, because PRTG keeps the first copy of a file it served until it restarts; old code files stay (an old object file
+may still point to one). The caller waits up to 10 s for the code file.
+
 ## What is where
 
 - `types/table`, `types/graph`: the first two objects, written by hand (CSS variables). The table has Fixed | Flexible as Map

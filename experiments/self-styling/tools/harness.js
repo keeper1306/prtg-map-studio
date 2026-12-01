@@ -70,7 +70,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       const svg=TYPE!=='links'||mode==='preview'?'':`<svg id="mapsvg" style="position:absolute;left:0;top:0;width:1200px;height:700px;pointer-events:none"><defs><linearGradient id="lg1"><stop offset="0" stop-color="#B8C419"/><stop offset="1" stop-color="#E30613"/></linearGradient></defs>`+
         `<line class="connectionline" x1="600" y1="150" x2="950" y2="420" stroke="url(#lg1)" stroke-width="2"/><line class="connectionline" x1="600" y1="500" x2="1000" y2="250" stroke="#B8C419" stroke-width="2"/></svg>`;
       return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${body}
-        <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
+        <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');if(s.src)n.src=s.src;else n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
     if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
     if(u.pathname==='/api/table.json')return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
@@ -84,6 +84,9 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       return r.fulfill({contentType:'text/html',body:'ok'});
     }
     if(/googleapis|gstatic/.test(u.host))return r.fulfill({contentType:'text/css',body:''});
+    /* the shared code files, as PRTG serves webroot\javascript\ (to anyone, signed in or not) */
+    if(u.pathname.startsWith('/javascript/mapstudio/obj/')){const f=path.join(__dirname,'..',...u.pathname.split('/').filter(Boolean));
+      return fs.existsSync(f)?r.fulfill({contentType:'application/javascript',body:fs.readFileSync(f,'utf8')}):r.fulfill({status:404,body:''});}
     return r.fulfill({status:404,body:''});
   });
   const frame=()=>p.frame({url:/maponly/})||p.mainFrame();

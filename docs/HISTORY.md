@@ -282,6 +282,21 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
   they were, only the three changed files copied.
 
+## Self-styling objects: code in shared files (experiments/self-styling, 2026-12-01, no extension change)
+
+- First step of the approved plan "one template per object" (owner: "Ejecutá tus ideas", 2026-12-01; decisions: last save wins
+  with a warning before publishing, PRTG's own rights decide who may Save for everyone, frames hold items only when asked,
+  order: shared code, fill the gaps, edit in Map Studio's Map designer, Setup screen, new interface, one release 1.16.0).
+- `tools/build.js` `external()`: the finished script becomes `window.__MSK[<type>]=function(ITEMID){...}` in
+  `javascript/mapstudio/obj/ms-<type>-<sha256 10>.js`; the object file gets `<script src="/javascript/mapstudio/obj/...">` and a
+  caller that runs it for `<@itemid>` (retrying 100 x 100 ms if the code is not there yet). Object files: 2 to 14 KB (were 70 to
+  180 KB); code files 62 to 166 KB. `install.ps1` installs the code file first and checks it byte for byte.
+- Checked: all 11 harness ALL PASS (it serves the code files; its refresh copies `src`); every element's computed style identical
+  to the previous build (all types, default and two settings); two copies keep their own looks. Lab PRTG 26.4, map 2254: View
+  Map 231 KB per refresh (was 1490), 10 items with gear, saved looks, Link style drawing, no errors; Map Designer (jQuery 1.11.1
+  loads the code files): drawn, no gear, CSS keyed on the item, no errors; hover preview (reproduced): donut 213 x 127 and
+  Industrial 213 x 175 drawn by their code, no gear.
+
 ## PRTG 26.4 security token, and measurements for one template per object (1.15.9, 2026-12-01)
 
 - Found on PRTG 26.4.126.1836: a push from the web copy (which uses the browser's PRTG sign-in) stopped with "PRTG answered 401

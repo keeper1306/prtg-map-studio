@@ -12,6 +12,24 @@ foreach ($t in $Types) {
   $from = Join-Path $src $name
   $to = Join-Path $dst $name
   if (-not (Test-Path $from)) { throw "not built: $name" }
+  # the object's shared code first (webroot\javascript\mapstudio\obj\), so the object file never points to a missing file.
+  # Its name carries a hash of its content: an existing file of that name is the same file and is left as it is.
+  $m = [regex]::Match((Get-Content $from -Raw), 'src="/javascript/mapstudio/obj/(ms-[\w-]+\.js)"')
+  if ($m.Success) {
+    $js = $m.Groups[1].Value
+    $jsFrom = Join-Path $src "javascript\mapstudio\obj\$js"
+    $jsDir = 'C:\Program Files (x86)\PRTG Network Monitor\webroot\javascript\mapstudio\obj'
+    $jsTo = Join-Path $jsDir $js
+    if (-not (Test-Path $jsFrom)) { throw "not built: $js" }
+    New-Item -ItemType Directory -Force $jsDir | Out-Null
+    if (-not (Test-Path $jsTo)) {
+      $stage = Join-Path $jsDir ('.' + [guid]::NewGuid().ToString('N') + '.tmp')
+      Copy-Item $jsFrom $stage
+      Move-Item $stage $jsTo
+    }
+    if ((Get-FileHash $jsFrom).Hash -ne (Get-FileHash $jsTo).Hash) { throw "$js in webroot differs from the built one" }
+    Write-Output ("shared code {0}  {1} bytes  identical" -f $js, (Get-Item $jsTo).Length)
+  }
   if (Test-Path $to) {
     $head = Get-Content $to -TotalCount 1
     if ($head -notmatch '^<!--Map Studio Tests:') { throw "$name in mapobjects is not a Map Studio test file; left alone" }
