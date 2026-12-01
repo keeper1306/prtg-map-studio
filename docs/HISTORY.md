@@ -282,6 +282,27 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
   they were, only the three changed files copied.
 
+## Self-styling Geo map and Link style (experiments/self-styling, 2026-11-30, no extension change)
+
+- The owner asked for the two missing types: a Geo map that restyles its markers as Map Studio's does, and a Link style that shows
+  only in the Map Designer, not on the map, "unless there is a discreet way" to reach it there.
+- Geo map (`types/geomap`): Markers (shape pictures, size 50-200 %, shadow), Icon (device icon, status icon, one symbol), Colors
+  (the sets, or each of the seven states; `c_<state>` settings, Down acknowledged from the set as Map Studio blends it), Card
+  (on/off, fill, border, corners, shadow). Not offered: how many locations the legend lists (a value inside PRTG's own
+  `locationlist` tag; only a new file changes it). The marker CSS is moved inside the item, where the on-map code rewrites it.
+- Link style (`types/links`): Look (the Connector looks), Shape, Line, Color, Ends, Motion (only when the look can move), Width.
+  The file runs `mlsRuntime` again when the settings change (it stops the earlier one itself; one Link style per page, the last to
+  run wins). As in Map Studio's file, the picture (`.mls-chip`) shows only in `#mapeditor` and PRTG's previews; the discreet
+  way on the map: the item is invisible, and with the mouse over its spot a thin dashed outline and the gear appear. The chip
+  says "Link style (test): change it in View Map".
+- `tools/build.js`: a type may add code from outside the builder region (`pre`) and say what its scripts come down to
+  (`scriptKey`, for the Link style's settings); the finished copy is compared with Map Studio's own files for the default, the
+  15 looks and 3-4 variants each. The nine other test files were rebuilt byte-identical (hashes compared).
+- Stand-in (`tools/harness.js`, which now has sample markers and two PRTG-like lines): both ALL PASS, including markers and
+  lines changed by the menus, PRTG's lines hidden, one drawing on the page, the chip only in the designer.
+- Lab PRTG: both files installed in `webroot\mapobjects` (byte-identical). Not checked yet on the real PRTG: the browser's PRTG
+  session had expired; waiting for the owner to sign in again.
+
 ## Self-styling test objects, every type (experiments/self-styling, 2026-11-26, no extension change)
 
 - The owner asked to bring the self-styling table up to the graph (at least Fixed | Flexible), then build the same for gauge, donut,
