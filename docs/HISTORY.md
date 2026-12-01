@@ -282,6 +282,22 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
   they were, only the three changed files copied.
 
+## PRTG updated to 26.4.126.1836 on the lab VM (2026-12-01, no extension change)
+
+- Before the update every Map Studio file PRTG holds was copied to the lab VM's Desktop (`PRTG Map Studio\mapobjects-backup-
+  2026-11-30-before-PRTG-update`, with SHA256 lists): 71 object files in `webroot\mapobjects` (60 of them exist only there, built by
+  the extension; 11 are the self-styling test files), the web copy's `webroot\javascript\mapstudio` (20 files), its three pages
+  at the top of `webroot` and four pictures in `webroot\images`.
+- After the update from 26.3.124.1728: all 91 files byte-identical, none gone. So files Map Studio adds under `webroot`
+  (mapobjects, javascript, images) survived this PRTG update; worth knowing for a shared script file.
+- Map 2254 on the new version, classic View Map: 16 items, the 10 self-styling items with their gear, the Link style drawing,
+  the saved Geo map pin; no console errors. Not yet checked on the new version: the Map Designer, the hover preview, push and
+  Undo from the extension, the jQuery rewrite.
+- The web copy of Map Studio (served by PRTG at `/mapstudio-web.htm`, not on GitHub by the owner's choice, notes in the VM's
+  `Desktop\PRTG Map Studio\webapp\READ ME.txt`) got build 2 = 1.15.8, added beside build 1 as its notes say (PRTG keeps the first
+  copy of a served file until it restarts). Checked: opens as v1.15.8 (web), connects, 19 maps, no errors. It is what ChatGPT is
+  asked to review (instructions on the VM's Desktop, `gui-review-2026-11-30`), for the planned change to one template per object.
+
 ## Self-styling Geo map and Link style (experiments/self-styling, 2026-11-30, no extension change)
 
 - The owner asked for the two missing types: a Geo map that restyles its markers as Map Studio's does, and a Link style that shows
