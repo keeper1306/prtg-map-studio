@@ -109,10 +109,14 @@ try{
     var t=null;
     try{t=window.__prtgCsrf||((document.querySelector('meta[name="csrf-token"]')||{}).content)||null;}catch(e){}
     if(t){tokenPromise=Promise.resolve(t);return tokenPromise;}
-    tokenPromise=fetch(base()+'/index.htm',{credentials:base()?'omit':'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.text();}).then(function(h){
-      var m=/<meta[^>]+name=["']csrf-token["'][^>]*content=["']([^"']+)["']/i.exec(h)||/<meta[^>]+content=["']([^"']+)["'][^>]*name=["']csrf-token["']/i.exec(h);
-      return m?m[1]:'';
-    }).catch(function(){return '';});
+    /* PRTG 26.4 no longer puts the token in /index.htm; /welcome.htm still has it (measured 2026-12-01) */
+    function from(page){
+      return fetch(base()+page,{credentials:base()?'omit':'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){return r.text();}).then(function(h){
+        var m=/<meta[^>]+name=["']csrf-token["'][^>]*content=["']([^"']+)["']/i.exec(h)||/<meta[^>]+content=["']([^"']+)["'][^>]*name=["']csrf-token["']/i.exec(h);
+        return m?m[1]:'';
+      }).catch(function(){return '';});
+    }
+    tokenPromise=from('/index.htm').then(function(t){return t||from('/welcome.htm');});
     return tokenPromise;
   }
   /* your login, if PRTG asked for one: a username with a passhash, or an API token. Only ever sent, never stored. */
