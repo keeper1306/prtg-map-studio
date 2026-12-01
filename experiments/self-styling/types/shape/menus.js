@@ -19,6 +19,21 @@
   function barMenus(U){
     var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pf=U.pf, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor;
     var boxy=function(e){return !isLineKind(e.kind);}, liney=function(e){return isLineKind(e.kind);};
+    /* as every object's: Looks, Colors, then the shape's own menu */
+    looksMenu(U,DETAILKEYS,function(pop){
+      vis(U,pfSelect(pop,'Shadow',SHADOWS,'shadow').parentNode,boxy);
+      U.pfRange(pop,'Border','bw',0,12);vis(U,pop.lastChild,boxy);
+    });
+    menu(r1,'Colors',function(pop){
+      var box=el('div');pop.appendChild(box);vis(U,box,boxy);
+      pfColor(box,'Fill',function(){return E().fill;},function(v){d.fill=v;},function(){delete d.fill;});
+      pfRange(box,'Fill strength','fillA',0,100,' %');
+      pfColor(box,'Border',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=2;},function(){delete d.bcolor;});
+      pfColor(box,'Words',function(){return E().tcolor;},function(v){d.tcolor=v;},function(){delete d.tcolor;});
+      var ln=el('div');pop.appendChild(ln);vis(U,ln,liney);
+      pfColor(ln,'Line',function(){return E().color;},function(v){d.color=v;},function(){delete d.color;});
+      U.note(pop,'The look’s colours, changed one by one. Picking a look again starts from its own.');
+    },'wide');
     menu(r1,'Shape',function(pop){
       SHPCAT.forEach(function(grp){
         var items=grp.items.filter(function(it){return !(it[3]&&it[3].lt);});   /* elbow and curved lines: only in Map Studio's own Connector */
@@ -37,31 +52,21 @@
           g.appendChild(b);
         });
       });
+      var w=el('div');pop.appendChild(w);vis(U,w,boxy);
+      w.appendChild(el('div','ph','Words inside'));
+      txArea(U,w,'Words (Enter starts a new line)','txt',3,200);
+      pfSelect(w,'Weight',WEIGHTS,'weight');
+      pfSeg(w,'Across',ALIGNS,'talign');
+      pfSeg(w,'Up and down',VALIGNS,'tvalign');
+      pfRange(w,'Room round the words','pad',0,40);
+      var l=el('div');pop.appendChild(l);vis(U,l,liney);
+      l.appendChild(el('div','ph','Line'));
+      pfRange(l,'Width','thick',1,30);
+      pfSeg(l,'Pattern',DASHES,'dash');
+      pfSelect(l,'Start',HEADS,'ha');
+      pfSelect(l,'End',HEADS,'hb');
+      pfCheck(l,'Moving (the pattern flows towards the end)','anim');
     },'shotsw');
-    vis(U,menu(r1,'Fill and border',function(pop){
-      pfColor(pop,'Fill',function(){return E().fill;},function(v){d.fill=v;},function(){delete d.fill;});
-      pfRange(pop,'Fill strength','fillA',0,100,' %');
-      pfRange(pop,'Border','bw',0,12);
-      pfColor(pop,'Border colour',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=2;},function(){delete d.bcolor;});
-      pfRange(pop,'Corners','radius',0,60);
-      pfSelect(pop,'Shadow',SHADOWS,'shadow');
-    }).parentNode,boxy);
-    vis(U,menu(r1,'Text',function(pop){
-      txArea(U,pop,'Words inside (Enter starts a new line)','txt',3,200);
-      pfColor(pop,'Text colour',function(){return E().tcolor;},function(v){d.tcolor=v;},function(){delete d.tcolor;});
-      pfSelect(pop,'Weight',WEIGHTS,'weight');
-      pfSeg(pop,'Across',ALIGNS,'talign');
-      pfSeg(pop,'Up and down',VALIGNS,'tvalign');
-      pfRange(pop,'Room round the words','pad',0,40);
-    }).parentNode,boxy);
-    vis(U,menu(r1,'Line',function(pop){
-      pfRange(pop,'Width','thick',1,30);
-      pfColor(pop,'Colour',function(){return E().color;},function(v){d.color=v;},function(){delete d.color;});
-      pfSeg(pop,'Pattern',DASHES,'dash');
-      pfSelect(pop,'Start',HEADS,'ha');
-      pfSelect(pop,'End',HEADS,'hb');
-      pfCheck(pop,'Moving (the pattern flows towards the end)','anim');
-    }).parentNode,liney);
   }
   function barQuick(U){
     var r2=U.r2, lab=U.lab, sel=U.sel, numBox=U.numBox, sep=U.sep;
@@ -69,4 +74,5 @@
     vis(U,dirs,function(e){return hasDir(e.kind);});
     var f=lab(r2,'Font',sel(FONTS.map(function(x){return [x[0],x[1]];}),'font','s'));vis(U,f,function(e){return !isLineKind(e.kind);});
     var z=numBox(r2,'Text','size',6,120);vis(U,z.parentNode,function(e){return !isLineKind(e.kind);});
+    var c=numBox(r2,'Corners','radius',0,60);vis(U,c.parentNode,function(e){return !isLineKind(e.kind);});
   }

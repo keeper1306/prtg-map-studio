@@ -32,13 +32,6 @@
           function(v){d.ov=mix(d.ov);d.ov[o[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[o[0]];}});
       });
     },'wide');
-    menu(r1,'Title',function(pop){
-      var w=pf(pop,'Text'), i=el('input','ps');i.type='text';i.maxLength=80;i.placeholder='PRTG’s own title';w.appendChild(i);
-      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(TOPDOC.activeElement!==host)i.value=E().title||'';});
-      pfSeg(pop,'Style',TSTYLES,'ts');
-      pfSeg(pop,'Align',[['left','Left'],['center','Centre'],['right','Right']],'talign');
-      pfRange(pop,'Size','tsize',10,30);
-    });
     menu(r1,'Header',function(pop){
       pfCheck(pop,'Show the header row','head');
       pfSeg(pop,'Style',HSTYLES,'hs');
@@ -110,6 +103,13 @@
       n.addEventListener('change',function(){d.nameHas=n.value;change();sync();});syncs.push(function(){n.value=E().nameHas||'';});
       pfCheck(pop,'Only sensors with a value','onlyValue');
       pfCheck(pop,'Only favourites','onlyFav');
+    });
+    menu(r1,'Title',function(pop){
+      var w=pf(pop,'Text'), i=el('input','ps');i.type='text';i.maxLength=80;i.placeholder='PRTG’s own title';w.appendChild(i);
+      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(TOPDOC.activeElement!==host)i.value=E().title||'';});
+      pfSeg(pop,'Style',TSTYLES,'ts');
+      pfSeg(pop,'Align',[['left','Left'],['center','Centre'],['right','Right']],'talign');
+      pfRange(pop,'Size','tsize',10,30);
     });
   }
   function barQuick(U){

@@ -4748,7 +4748,9 @@ try{
     ['pts','smooth','lw','dash','posts','glow','tint','hideUp','gap','brk','anim','edge'].forEach(function(k){if(f&&f[k]!=null)S[k]=f[k];});
     S.flabel=f&&f.label;S.fwords=f&&f.words;
     F=fNorm(S);
-    return {closed:!F.line,pts:F.pts,smooth:F.smooth,lw:F.lw,dash:F.dash,posts:F.posts,glow:F.glow,tint:F.tint&&!F.line,hideUp:F.hideUp,gap:F.gap,brk:F.brk,label:F.label==='value'?'none':F.label,words:F.words,anim:F.anim,edge:F.edge};
+    var o={closed:!F.line,pts:F.pts,smooth:F.smooth,lw:F.lw,dash:F.dash,posts:F.posts,glow:F.glow,tint:F.tint&&!F.line,hideUp:F.hideUp,gap:F.gap,brk:F.brk,label:F.label==='value'?'none':F.label,words:F.words,anim:F.anim,edge:F.edge};
+    if(f&&typeof f.look==='string'&&f.look)o.look=f.look;   /* 1.19.0: a look picked with the gear on the map (the words' font) */
+    return o;
   }
   function fenceItemNew(kind){
     var S={kind:kind==='line'?'line':'fence'};fDefaults(S);
@@ -4762,7 +4764,7 @@ try{
     var c;try{c=JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return null;}
     if(!c||!Array.isArray(c.pts))return null;
     return {kind:c.closed===false?'line':'fence',pts:c.pts,smooth:!!c.smooth,lw:c.lw,dash:c.dash,posts:!!c.posts,glow:c.glow!==false,tint:c.tint!==false,hideUp:!!c.hideUp,
-      gap:c.gap!==false,brk:c.brk||1,label:c.label||'none',words:c.words||'',anim:c.anim!==false,edge:c.edge!==false};
+      gap:c.gap!==false,brk:c.brk||1,label:c.label||'none',words:c.words||'',anim:c.anim!==false,edge:c.edge!==false,look:typeof c.look==='string'?c.look:undefined};
   }
   /* the drawing code of a fence or line, shipped inside the file as its own source text (self-contained) */
   function fenceRuntime(root,C){
@@ -9048,10 +9050,10 @@ try{
   /* an item's settings -> what the runtime needs */
   function mdItemCfg(f){
     f=f||{};
-    var T=MDTHEMES[f.theme]||MDTHEMES.light, ac=f.accent||T.accent;
+    var T=MDTHEMES[f.theme]||MDTHEMES.light, X=f.colors||{}, ac=f.accent||X.accent||T.accent;   /* 1.19.0: colours from a look picked with the gear on the map */
     return {style:f.style||'index',title:f.title==null?'Maps':String(f.title),group:f.group==null?' - ':String(f.group),hide:String(f.hide||''),
       nav:f.nav||'show',showCur:f.showCur!==false,fs:+f.fs||14,bgOn:f.bgOn!==false,newtab:!!f.newtab,
-      bg:T.bg,card:T.card,text:T.text,muted:T.muted,line:T.line,accent:ac,onAcc:readableOn(ac),
+      bg:X.bg||T.bg,card:X.card||T.card,text:X.text||T.text,muted:X.muted||T.muted,line:X.line||T.line,accent:ac,onAcc:readableOn(ac),look:f.look||undefined,
       snap:(f.snap||[]).map(function(x){return {id:+x.id,name:String(x.name)};})};
   }
   function mdItemBefore(f){
@@ -9064,7 +9066,9 @@ try{
     var c;try{c=JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return null;}
     var f=mdItemNew(), k;
     ['style','title','group','hide','nav','showCur','fs','bgOn','newtab','snap'].forEach(function(k){if(c[k]!=null)f[k]=c[k];});
-    for(k in MDTHEMES)if(MDTHEMES[k].bg===c.bg&&MDTHEMES[k].card===c.card)f.theme=k;
+    f.theme='';for(k in MDTHEMES)if(MDTHEMES[k].bg===c.bg&&MDTHEMES[k].card===c.card)f.theme=k;
+    if(!f.theme){f.theme='light';f.colors={};['bg','card','text','muted','line','accent'].forEach(function(x){if(c[x])f.colors[x]=c[x];});}   /* 1.19.0: a look's colours (gear) */
+    if(c.look)f.look=String(c.look);
     if(c.accent&&c.accent!==(MDTHEMES[f.theme]||MDTHEMES.light).accent)f.accent=c.accent;
     return f;
   }

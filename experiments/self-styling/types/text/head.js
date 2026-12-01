@@ -13,23 +13,19 @@
   var KINDBASE={plain:{},
     button:{txt:'Open the map',fill:'#0F67FF',fillA:100,color:'#FFFFFF',size:16,radius:6,pad:10,shadow:'soft'},
     banner:{txt:'Banner headline',fill:'#0F172A',fillA:100,color:'#F8FAFC',size:30,weight:'700',radius:6,pad:16}};
-  /* the look keys a style or a kind sets again (the words and the link stay) */
-  var DETAILKEYS=['font','size','weight','color','italic','upper','align','valign','fill','fillA','bw','bcolor','radius','shadow','pad'];
-  var STYLES=[
-    ['Info','banner',{fill:'#0E7CC2',color:'#FFFFFF'}],['Success','banner',{fill:'#16A34A',color:'#FFFFFF'}],
-    ['Warning','banner',{fill:'#F59E0B',color:'#1F1300'}],['Danger','banner',{fill:'#DC2626',color:'#FFFFFF'}],
-    ['Dark','banner',{fill:'#0F172A',color:'#F8FAFC'}],['Light','banner',{fill:'#F1F5F9',color:'#0F172A',bw:1,bcolor:'#CBD5E1'}],
-    ['PRTG blue','button',{fill:'#0F67FF',color:'#FFFFFF',radius:4,weight:'700'}],['Pill','button',{fill:'#0F172A',color:'#FFFFFF',radius:200,weight:'500'}],
-    ['Outline','button',{fill:'#FFFFFF',fillA:0,color:'#0F67FF',bw:2,bcolor:'#0F67FF',shadow:'none'}],
-    ['Heading','plain',{size:28,weight:'700',color:'#0F172A'}],['Caption','plain',{size:13,weight:'400',color:'#5F6674'}],
-    ['White on map','plain',{size:22,weight:'700',color:'#FFFFFF'}]];
+  /* 1.19.0: Map Studio's 13 looks. Without a look the object keeps the colours it had (BASE and its kind); with one, the look
+     sets the font, the words' colour, and for a banner or a button its fill, corners, border and shadow */
+  var LOOKS=__LOOKS__;
+  var LOOKNAMES=__LOOKNAMES__;
+  /* what picking a look clears: the colours and box chosen one by one (the words, the kind and the link stay) */
+  var DETAILKEYS=['font','color','fill','fillA','bw','bcolor','radius','shadow'];
   /* a text that may hold line breaks; nothing that could make HTML */
   function mtxt(v,max){if(typeof v!=='string')return undefined;return v.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F<>\\]/g,'').slice(0,max);}
   function clean(o){
     var c={}, v;
     if(!o||typeof o!=='object')return c;
     function put(k,x){if(x!==undefined)c[k]=x;}
-    put('kind',has(KINDS,o.kind)?o.kind:undefined);
+    put('kind',has(KINDS,o.kind)?o.kind:undefined);put('look',lookByName(o.look)?o.look:undefined);
     put('txt',mtxt(o.txt,400));put('sub',mtxt(o.sub,200));
     put('font',has(FONTS,o.font)?o.font:undefined);put('weight',has(WEIGHTS,o.weight)?o.weight:undefined);
     put('size',int(o.size,6,240));put('fillA',int(o.fillA,0,100));put('bw',int(o.bw,0,20));put('radius',int(o.radius,0,200));put('pad',int(o.pad,0,80));
@@ -40,7 +36,15 @@
     v=txt(o.link,300);if(v!==undefined)put('link',v.replace(/["'\s]/g,''));
     return c;
   }
-  function eff(d){d=d||{};var k=has(KINDS,d.kind)?d.kind:BASE.kind;return mix(BASE,KINDBASE[k],d);}
+  function lookPart(L,k){
+    var f=has(FONTS,L.font)?L.font:undefined, sh=lookShadow(L), card=L.card?L.bg:L.tbg, o;
+    if(k==='button')o={fill:L.accent,fillA:100,color:inkOn(L.accent),radius:Math.min(+L.radius||0,10),shadow:sh,bw:0};
+    else if(k==='banner')o={fill:L.ts==='bar'?L.tbg:card,fillA:100,color:L.ts==='bar'?L.tfg:(L.card?L.text:L.tfg),radius:+L.radius||0,shadow:sh,bw:+L.bw||0,bcolor:L.border};
+    else o={color:L.text};
+    if(f)o.font=f;
+    return o;
+  }
+  function eff(d){d=d||{};var k=has(KINDS,d.kind)?d.kind:BASE.kind, L=lookByName(d.look);return mix(BASE,KINDBASE[k],L?lookPart(L,k):{},d);}
   /* where a click goes: a map of this PRTG by its number, or a web address (anything else gets https:// in front) */
   function linkOf(c){
     var l=String(c.link||'');if(!l)return '';

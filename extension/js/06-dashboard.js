@@ -2792,7 +2792,7 @@ try{
       function apply(){
         var v=kind==='check'?inp.checked:inp.value;
         if(kind==='number'){v=parseFloat(v);if(isNaN(v))return;v=Math.max(opts.min,Math.min(opts.max,v));}
-        if(key==='theme')f.accent='';
+        if(key==='theme'){f.accent='';delete f.colors;delete f.look;}   /* a theme chosen here replaces a look chosen with the gear */
         f[key]=v;
         mapdirSync(it);refreshItem(it);
       }
