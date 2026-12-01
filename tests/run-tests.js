@@ -74,6 +74,9 @@ async function waitForServer() {
     let r = await push();
     let s = await state();
     check('plain push adds one item', /Added 1 item/.test(r.msg) && Object.keys(s.items).length === 1, { r, items: s.items });
+    /* PRTG 26.4 has the security token only on /welcome.htm (1.15.9); the push must still send it */
+    const adds = s.log.filter((l) => l.path === '/api/addobjecttomap.htm');
+    check('push sends PRTG’s security token found on /welcome.htm', adds.length > 0 && adds.every((l) => l.token === 'test-token'), adds);
     await push();
     s = await state();
     check('pushing again does not duplicate', Object.keys(s.items).length === 1, s.items);

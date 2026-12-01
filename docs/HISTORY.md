@@ -282,6 +282,31 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
   they were, only the three changed files copied.
 
+## PRTG 26.4 security token, and measurements for one template per object (1.15.9, 2026-12-01)
+
+- Found on PRTG 26.4.126.1836: a push from the web copy (which uses the browser's PRTG sign-in) stopped with "PRTG answered 401
+  for /api/addobjecttomap.htm". `csrf()` in 07-push.js read the `csrf-token` meta from `/index.htm`, which 26.4 no longer has;
+  `/welcome.htm` still has it. The same call with the token: 200, without: 401. Now `csrf()` tries `/index.htm`, then
+  `/welcome.htm`. Not signed in (the extension's username + passhash, `credentials:'omit'`) neither page has a token (index 200
+  without it, welcome 401), so the extension sends what it sent before; push with a passhash on 26.4 not checked (the owner's
+  login is never typed by Claude). The self-styling objects' `save.js` already fell back to `/welcome.htm`.
+- Tests: the stand-in now serves the token only on `/welcome.htm` (as 26.4) and logs the token header; new check "push sends
+  PRTG's security token found on /welcome.htm" (fails on 1.15.8's code, passes now). 19 tests pass.
+- Checked on the lab PRTG 26.4 with the web copy (build 3 = 1.15.9): push of a label to map 2231 (5 -> 6 items, "Checked on the
+  map"), Undo (back to 5). The VM's extension folder has the three changed files (backup in `Desktop\Claude outputs\extension-
+  backup-1.15.8`).
+- Measured for the one-template-per-object plan (phase 0):
+  - `maponly.htm` (sent again on every refresh, `Cache-Control: no-cache`, deflate): map 2254 with 10 self-styling items 1490 KB,
+    map 2231 (4 items of today's files) 128 KB. The self-styling files carry the whole builder code (70 to 180 KB each).
+  - Files under `webroot\javascript\mapstudio\` are served to anyone, signed in or not (so on public map links too), with
+    `Cache-Control: public, max-age=86400`, deflate. So shared code there is downloaded once a day per browser, not per refresh.
+  - Stand-in, 60 frame replacements (PRTG's refresh) with all 11 self-styling objects: heap stays 3.4 MB, old frames released,
+    no leak; 43 ms of script and 107 ms of main-thread work per refresh for all 11 together.
+  - A Chrome tab that had shown map 2254 for over an hour (with many test scripts run in it, across PRTG's restart) froze; a new
+    tab on the same map stayed at 18 to 25 MB and responsive. Not reproduced.
+  - PRTG 26.4's Map Designer still uses jQuery 1.11.1 (its htmlPrefilter rewrite still applies); map 2254 there: no errors, no
+    gear, each item's CSS keyed on its id.
+
 ## PRTG updated to 26.4.126.1836 on the lab VM (2026-12-01, no extension change)
 
 - Before the update every Map Studio file PRTG holds was copied to the lab VM's Desktop (`PRTG Map Studio\mapobjects-backup-

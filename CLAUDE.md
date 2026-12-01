@@ -136,7 +136,10 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 - **Every line of an object file stays under 900 characters.** A line of ~5000 makes PRTG fill in
   none of the file's tags.
 - **Quotes go to PRTG as `&quot;`** (`qfix` in 07-push.js): PRTG turns every raw `"` in HTML Before into `'`.
-- **API calls send `X-Requested-With: XMLHttpRequest`**: without it PRTG answers 401.
+- **API calls send `X-Requested-With: XMLHttpRequest`**: without it PRTG answers 401. With the browser's sign-in, POSTs also
+  need the `anti-csrf-token` header; PRTG 26.4 has the token only on `/welcome.htm` (no longer `/index.htm`) (1.15.9).
+- **Files in `webroot\javascript\mapstudio\` are public and cached a day** (no sign-in needed); a map's `maponly.htm` is resent
+  on every refresh. Shared object code belongs in the first, not copied into every object file (measured 1.15.9).
 - **The hover preview cuts tables to 5 rows** (`count=5`); objects that count sensors fetch the full list
   when inside `.previewloading`.
 - **Gauges work only on sensors** (1.8.1): only a sensor has one value against a range. Status counts

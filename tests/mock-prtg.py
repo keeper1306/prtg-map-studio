@@ -109,7 +109,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         return self.send(200, fh.read(), TYPES.get(os.path.splitext(f)[1], 'application/octet-stream'))
                 return self.send(404, 'not found')
             if path.startswith('/api/') or path.startswith('/controls/'):
-                state['log'].append({'path': path, 'q': {k: v for k, v in q.items() if k not in ('passhash', 'htmlbefore_', 'htmlafter_', '__files')}})
+                state['log'].append({'path': path, 'q': {k: v for k, v in q.items() if k not in ('passhash', 'htmlbefore_', 'htmlafter_', '__files')},
+                                     'token': self.headers.get('anti-csrf-token') or ''})
             mode = state['mode']
             if path == '/api/table.json' and q.get('content') == 'maps':
                 return self.send(200, json.dumps({'prtg-version': '26.3.124.1728', 'treesize': len(state['maps']), 'maps': state['maps']}), 'application/json')   # 1.5.95: the version, as PRTG sends it
@@ -149,7 +150,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200, json.dumps({'sensors': SENSORS.get(q.get('id'), [])}), 'application/json')
             if path == '/api/mapobject.json':
                 return self.send(200, json.dumps(CATALOGUE), 'application/json')
-            if path == '/index.htm':
+            if path == '/index.htm':   # PRTG 26.4: no token on this page any more
+                return self.send(200, '<title>Welcome</title>')
+            if path == '/welcome.htm':
                 return self.send(200, '<meta name="csrf-token" content="test-token">')
             if path == '/api/addobjecttomap.htm':
                 if mode.get('addfail'):
