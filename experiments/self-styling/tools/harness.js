@@ -112,7 +112,9 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   check('gear is there',s0&&s0.gear);
   await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
   const menus=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\\s*\\u25BE/,'').trim();}).join('|');");
-  check('bar opens: '+menus,!!menus&&/Save/.test(menus));
+  check('bar opens: '+menus,!!menus&&!/Save/.test(menus)&&/\|Undo\|Public links\|/.test(menus));
+  const stTxt=()=>inBar("var s=sh.querySelector('.st');return s?s.textContent:'';");
+  check('the bar says it is saved ('+(await stTxt())+'), Undo off',(await stTxt())==='Saved'&&await inBar("return [].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Undo';}).disabled;"));
   check('size outline shows',await frame().evaluate(()=>!!document.querySelector('.mst-sel')));
   if(SHOTS)await p.screenshot({path:path.join(SHOTS,TYPE+'-1-bar.png')});
   /* 2: a look */
@@ -125,7 +127,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     check('a look changes it ('+looks+')',s1.cssText!==s0.cssText||s1.bg!==s0.bg||s1.cls!==s0.cls,{bg0:s0.bg,bg1:s1.bg});
   }
   /* the type's own menu: every control once, no errors */
-  const own=menus.split('|').filter(m=>!/^(Looks|Colors|Title|Save|Ã—|Fixed|Flexible|Text|Corners)$/.test(m)&&!/^[A-Z][a-z]+$/.test('')).filter(m=>m&&m.length>1&&!['Title','Legend','Axis','Grid','Header','Stripes','Lines','Tint'].includes(m));
+  const own=menus.split('|').filter(m=>!/^(Looks|Colors|Title|Save|Undo|Public links|Ã—|Fixed|Flexible|Text|Corners)$/.test(m)&&!/^[A-Z][a-z]+$/.test('')).filter(m=>m&&m.length>1&&!['Title','Legend','Axis','Grid','Header','Stripes','Lines','Tint'].includes(m));
   for(const m of own.slice(0,6)){
     if(/Save|Looks|Colors|^Title$/.test(m))continue;
     await openMenu(m);await p.waitForTimeout(150);
@@ -187,19 +189,49 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   if(process.env.DEBUGDRAG)console.log('  top page at that point:',await p.evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);const sh=document.querySelector('[data-mst-bar]');
     return (e&&e.tagName+'#'+e.id+'.'+e.className)+' | open pops '+(sh?[].filter.call(sh.shadowRoot.querySelectorAll('.pop'),x=>!x.hidden).length:'-')+' | bar '+(sh?JSON.stringify(sh.shadowRoot.querySelector('.bar').getBoundingClientRect()):'-');},[fo.x+hb.x,fo.y+hb.y]));
   if(process.env.DEBUGDRAG)console.log('  (drag debug: at handle',JSON.stringify(await frame().evaluate(([x,y])=>{const e=document.elementFromPoint(x,y);return e&&(e.tagName+'.'+e.className+' '+(e.parentNode&&e.parentNode.className));},[hb.x,hb.y])),')');
-  /* 5: Save for everyone */
-  await openMenu('Save');
-  await inBar("[].find.call(sh.querySelectorAll('.b'),function(x){return x.textContent==='Save for everyone';}).click();");
-  await p.waitForTimeout(800);
-  const msg=await inBar("return sh.querySelector('.msg').textContent;");
+  /* 5: every change is saved for everyone by itself, once the changes pause (1.21.0) */
+  const stMid=await stTxt();
+  await p.waitForTimeout(1600);
+  const msg=await stTxt();
   const last=posts[posts.length-1]||{};
-  check('Save for everyone: '+msg.slice(0,40),/Saved for everyone/.test(msg),msg);
+  check('saved by itself: "'+stMid+'" then "'+msg+'" ('+posts.length+' saves for all the changes so far)',/Saving|Saved/.test(stMid)&&msg==='Saved'&&posts.length>=1&&posts.length<=8,{stMid,msg,n:posts.length});
   check('saved in HTML Before, other content kept',new RegExp(CFGC).test(last.htmlbefore_||'')&&/keep/.test(last.htmlbefore_||''),last.htmlbefore_);
   check('the outline changed the size by 60 x 40 ('+s0.w+' x '+s0.h+' -> '+sd.w+' x '+sd.h+')',sd.w===s0.w+60&&sd.h===s0.h+40,{s0:[s0.w,s0.h],sd:[sd.w,sd.h]});
   check('new size sent ('+last.width+' x '+last.height+')',+last.width===sd.w&&+last.height===sd.h,{sent:[last.width,last.height],now:[sd.w,sd.h]});
   const cssSaved=(await S()).cssText;
-  /* 6: PRTG's refresh draws the item again from what PRTG stored */
+  /* 5b: Public links is its own switch, saved by itself; Undo goes back to how it was when the bar was opened, and saves that */
+  const before5=store.htmlbefore, n5=posts.length;
+  await inBar("[].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Public links';}).click();");
+  await p.waitForTimeout(1600);
+  const cfgOf=()=>decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
+  const pg=cfgOf();
+  check('Public links switch saved ('+pg.slice(0,60)+')',/"publicGear":true/.test(pg)&&posts.length===n5+1,{pg,n:posts.length-n5});
+  await inBar("[].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Undo';}).click();");
+  await p.waitForTimeout(1600);
+  check('Undo: the look and size as when the bar was opened, saved ('+store.width+' x '+store.height+')',
+    store.width===s0.w&&store.height===s0.h&&!/publicGear/.test(cfgOf())&&(await stTxt())==='Saved'&&(await S()).w===s0.w,{w:store.width,h:store.height,st:await stTxt()});
+  /* 5c: PRTG loads the map's page again (View Map, about every 30 s) while a save is waiting: the new page takes the bar over,
+     makes the save, and the bar answers clicks again; the same just after closing the bar (1.21.0) */
+  const reloadFrame=async()=>{await p.evaluate(()=>document.getElementById('mf').contentWindow.location.reload());await p.waitForTimeout(2600);};
+  const pickLook=async()=>{if(!/Looks/.test(menus))return false;await openMenu('Looks');return inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();return b.textContent;");};
+  const lk1=await pickLook();
+  if(lk1){
+    await reloadFrame();
+    const menuOk=await inBar("var b=[].find.call(sh.querySelectorAll('.r .t'),function(x){return /^Colors|^Looks/.test(x.textContent);});b.click();b.click();return [].some.call(sh.querySelectorAll('.pop'),function(x){return !x.hidden;});");
+    check('page loaded again with a save waiting: saved ('+cfgOf().slice(0,40)+'), bar "'+(await stTxt())+'", its menus answer',cfgOf().indexOf(lk1)>=0&&(await stTxt())==='Saved'&&menuOk,{cfg:cfgOf(),st:await stTxt(),menuOk});
+    const lk2=await pickLook();
+    await inBar("sh.querySelector('.x').click();");
+    await reloadFrame();
+    check('closed, then the page loaded again: saved ('+cfgOf().slice(0,40)+'), bar gone',cfgOf().indexOf(lk2)>=0&&!(await p.evaluate(()=>!!document.querySelector('[data-mst-bar]'))),{cfg:cfgOf()});
+    await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
+  }
+  /* back to the saved look of step 5, for the refresh check */
+  store=Object.assign({},store,{htmlbefore:before5,width:sd.w,height:sd.h});
+  /* 6: closing keeps what is saved; PRTG's refresh draws the item again from what PRTG stored */
+  const n6=posts.length;
   await inBar("sh.querySelector('.x').click();");
+  await p.waitForTimeout(300);
+  check('closing with nothing new sends nothing',posts.length===n6,posts.length-n6);
   await frame().evaluate(h=>window.reloadItem(h),render('mapitem_7','7',store.htmlbefore,{w:store.width,h:store.height}));
   await p.waitForTimeout(800);
   const sr=await S();
@@ -222,8 +254,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(600);
   const sp=await S();
   let pubBtns='';
-  if(sp.gear){await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(200);await openMenu('Save');pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.b'),function(b){return b.textContent;}).join('|');");}
-  check('public link with the option: gear, only this screen ('+pubBtns+')',sp.gear&&!/Save for everyone/.test(pubBtns));
+  const np=posts.length;
+  if(sp.gear){await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(200);
+    pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\s*\u25BE/,'').trim();}).join('|')+' / '+sh.querySelector('.st').textContent;");
+    if(/Looks/.test(pubBtns)){await openMenu('Looks');await inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();");await p.waitForTimeout(1500);}}
+  check('public link with the option: gear, only this screen, nothing sent to PRTG ('+pubBtns+')',sp.gear&&!/Public links/.test(pubBtns)&&/Only on your screen/.test(pubBtns)&&posts.length===np,{pubBtns,sent:posts.length-np});
   /* 9: Map Designer and hover preview: drawn, no gear */
   reset();mode='designer';
   await p.goto('http://prtg.test/controls/mapdesigner.htm?id=2252');await p.waitForTimeout(600);

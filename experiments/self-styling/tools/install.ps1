@@ -8,7 +8,7 @@ $dst = 'C:\Program Files (x86)\PRTG Network Monitor\webroot\mapobjects'
 $bak = Join-Path ([Environment]::GetFolderPath('Desktop')) ('Claude outputs\mapobjects-backup-' + (Get-Date -Format 'yyyy-MM-dd'))
 New-Item -ItemType Directory -Force $bak | Out-Null
 foreach ($t in $Types) {
-  $name = "map-studio-object-$t.htm"
+  $name = @{ fence = 'map-studio-fence.htm'; mapdir = 'map-studio-map-directory.htm' }[$t]; if (-not $name) { $name = "map-studio-object-$t.htm" }
   $from = Join-Path $src $name
   $to = Join-Path $dst $name
   if (-not (Test-Path $from)) { throw "not built: $name" }
@@ -32,7 +32,7 @@ foreach ($t in $Types) {
   }
   if (Test-Path $to) {
     $head = Get-Content $to -TotalCount 1
-    if ($head -notmatch '^<!--Map Studio( Tests)?:') { throw "$name in mapobjects is not a Map Studio file; left alone" }
+    if ($head -notmatch '^<!--(Map Studio( Tests)?:|Industrial: Map Studio )') { throw "$name in mapobjects is not a Map Studio file; left alone" }
     $b = Join-Path $bak ($name + '.' + (Get-Date -Format 'HHmmss'))
     Copy-Item $to $b
     Write-Output "backup: $b"
