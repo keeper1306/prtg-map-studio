@@ -282,6 +282,25 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - The VM's extension folder: its PNGs (icons, gauge pictures) differ from git's (valid PNGs, larger, not in git history); left as
   they were, only the three changed files copied.
 
+## Self-styling Graph: every kind in one file (experiments/self-styling, 2026-12-01, no extension change)
+
+- Phase 1 of the plan (fill the gaps). The Graph is now built from Map Studio's own `buildGraph` like the other kit types (the
+  hand-written graph of the first experiment is kept in `types/graph-handmade-old`, not built). One file for every kind Map Studio
+  draws itself: History (a sensor), Current values (a sensor's channels, bars), Each sensor's history, All in one chart, Current
+  values of the sensors below, Status (device, group, probe). No `checkobjecttype` (`defaults`: `check=false`, `draw='own'`), so
+  the same item goes on a sensor or a group; the kind is a setting (`kind`, `bsrc`), with period, chart style, dots, line width,
+  fill, grid, bar corners, legend, axis, most channels, bar direction/colours/count, channel names, sensor name/tag filters, main
+  channel, most sensors. The bar's Graph menu is Map Studio's: the six "Shows" pictures, then only the options that apply.
+- Left out: PRTG's own graph picture (`draw:'pic'`) and toplists (undone in 1.8.5); PRTG's "Graphs of X (period)" title (PRTG
+  tags) becomes the object's name.
+- Kit change: `jobsOf` calls an optional `jobsExtra(script,out)`, for drawing code of another shape: the graph's
+  `graphRuntime(root,C[,src])` and `listRuntime(root,C,draw)` (`RT.__list`, `RT.__multi` in `types/graph/extra.js`). Build check:
+  default, 15 looks and 6 variants (every kind) build the same file as Map Studio (`scriptKey`: drawing functions + settings).
+- Checked: harness ALL PASS; every other type renders identically to the previous build (all their code files got new names);
+  lab PRTG 26.4, map 2254: item 2 (traffic sensor) draws its history with Map Studio's graph; item 13 (group "1st group", 66
+  sensors), switched in the bar: Each sensor's history (9 charts), All in one chart, Current values, Status, all drawn, no errors
+  (not saved).
+
 ## Self-styling objects: code in shared files (experiments/self-styling, 2026-12-01, no extension change)
 
 - First step of the approved plan "one template per object" (owner: "Ejecutá tus ideas", 2026-12-01; decisions: last save wins

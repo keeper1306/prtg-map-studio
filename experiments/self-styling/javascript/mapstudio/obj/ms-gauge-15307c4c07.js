@@ -1180,6 +1180,7 @@ function hex(v){
       var f=/\(function (\w+)\(root,C\)\{/.exec(s), c=/\n\s*var CFG=(\{[\s\S]*?\});\n\s*\(function \w+\(root,C\)\{/.exec(s), x=/\n\s*var C=\{w:(\d+),h:(\d+),tf:(\d)\};/.exec(s);
       if(x)out.push(['flexRuntime',{w:+x[1],h:+x[2],tf:+x[3]}]);
       else if(f&&c&&RT[f[1]]){try{out.push([f[1],JSON.parse(c[1])]);}catch(e){}}
+      else if(typeof jobsExtra==='function')jobsExtra(s,out);   /* a type whose drawing code has another shape (the graph) */
     });
     return out;
   }

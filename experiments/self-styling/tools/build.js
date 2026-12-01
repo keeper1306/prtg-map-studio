@@ -7,7 +7,7 @@ const DIR=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
-const LEGACY={table:{pfx:'mst.',noun:'table'},graph:{pfx:'msg.',noun:'graph'}};
+const LEGACY={table:{pfx:'mst.',noun:'table'}};
 
 function prelude(pfx,noun){
   return '(function(){\n  var root=document.getElementById("__ITEMID__");\n  if(!root||root.__mst)return;\n  root.__mst=1;\n'+
