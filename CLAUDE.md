@@ -181,7 +181,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**Next, in progress (owner's list, 2026-12-01).** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
+**Next (owner's list, 2026-12-01): A and B done; D (standard looks) and E (gear in the Map Designer) to do.** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
 - A. Measured (done, 2026-12-01; test map 2292 "Map Studio test - all objects (safe to delete)", all 15 objects; notes in
   `docs/HISTORY.md`, "PRTG objects measured in PRTG"). What fails and why:
   (1) an object newly dropped in PRTG's Map Designer arrives without its scripts (0 scripts in it, `__mst` never set), so it shows
@@ -194,13 +194,12 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   (5) PRTG's "Incompatible" text is a plain text node at the top of the object, before our card; (6) gauge looks: Map Studio's
   own `nativeCss` paints the dial card white (`background:#ffffff !important`) unless the gauge's dial background `nbg` is
   'look'; the template's default is not, so every look keeps a white card (Map Studio's builder does the same).
-- B. Fixes planned: (1) scripts for dropped objects: a small watcher in every code file starts Map Studio objects on the page that
-  have not run (a `data-mst` type mark on each root; the watcher loads a type's code file when no copy of it is on the page yet);
-  (2) one bar at a time (opening one closes the others, through the bar hosts on `window.top`); bars placed below PRTG's tabs;
-  (3) a bar closes when its object is no longer in the tab it was opened in (compare the root element itself, not the id) and
-  does not reopen by itself after a tab switch; (4) the "Incompatible" text moved into our card, styled, with "Choose a
-  sensor" wording; (5) in the preview: a height from the object's initial size for every type, and sample data on a target of
-  the wrong kind; (6) gauge: choosing a look sets the dial background to the look's.
+- B. Done in 1.18.1 (all six checked on the lab PRTG): a watcher in every code file starts objects PRTG's Map Designer drops
+  without scripts (`data-mst`, `data-mst-src` on each root; `WATCH` in tools/build.js); one bar at a time (`host.__close`); bars
+  kept below the map's own area top (`areaTop`); a bar closes when its object is no longer where it was opened (`placeOf`:
+  map, designer, preview); PRTG's Incompatible text replaced by our note inside the object (`incompatNote` in tail.js); a size in
+  PRTG's preview for every type (`previewTall`); the gauge starts with `nbg:'look'`. Left for later: sample data in the preview
+  on a target of the wrong kind (each type's runtime would need it).
 - C. (merged into B6.)
 - D. One standard set of looks: the same Looks menu (Map Studio's 13 looks) and the same bar order on every object, Text and Map
   directory included (Map directory: map the looks onto its colours, as `OBJAPI.mapLooks` does). Status colours stay PRTG's;

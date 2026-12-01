@@ -15,11 +15,16 @@
   }
   function reopen(){closeBar(true);if(R.openFn)R.openFn();else openBar();}
   /* where the object is on the top page */
-  function topRect(){
-    var r=liveRoot().getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
+  function topRect(el){
+    var r=(el||liveRoot()).getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
     try{while(w!==w.top&&(fe=w.frameElement)){var f=fe.getBoundingClientRect();x+=f.left+fe.clientLeft;y+=f.top+fe.clientTop;w=w.parent;}}catch(e){}
     return {left:x,top:y,right:x+r.width,bottom:y+r.height,width:r.width,height:r.height};
   }
+  /* where the object is shown: View Map, PRTG's Map Designer or its preview (a bar closes when its object is no longer where it
+     was opened: PRTG's Map Designer tab has an element with the same id) */
+  function placeOf(r){return (r.closest&&r.closest('#mapeditor'))?'designer':((r.closest&&r.closest('.previewloading'))?'preview':'map');}
+  /* the top of the map's own area: a bar is kept below PRTG's tabs */
+  function areaTop(){var p=liveRoot().offsetParent;return p?Math.max(8,topRect(p).top):8;}
   /* ED (Map Studio's Map designer): the same bar, docked in Map Studio's side panel (ED.host), editing ED.cfg; each change goes to
      ED.change. No Save menu (Map Studio's Push publishes), no outline, nothing drawn on a map. */
   var DOCKCSS='.bar{position:static;box-shadow:none;border:0;padding:0;width:auto;max-width:none;background:transparent}'+
@@ -30,8 +35,10 @@
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
     var d=ED?ED.cfg:R.draft, pub=ED?false:isPublic(), view=TOPDOC.defaultView||window;
     if(!ED){liveRoot().classList.add('mst-open');if(!pub)selShow();}
-    var host=el('div');
-    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);}
+    /* one bar at a time: another object's bar closes (dropping what it did not save) */
+    if(!ED)[].forEach.call(TOPDOC.querySelectorAll('[data-mst-bar]'),function(h){if(h.__close)h.__close();else h.remove();});
+    var host=el('div'), where=ED?'':placeOf(liveRoot());
+    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);host.__close=function(){closeBar(false);applyLive(savedRaw());};}
     var sh=host.attachShadow({mode:'open'});
     var stl=el('style');stl.textContent=BCSS+(ED?DOCKCSS:'');sh.appendChild(stl);
     var bar=el('div','bar');sh.appendChild(bar);
@@ -193,7 +200,8 @@
       if(!host.isConnected)return;
       var rt=topRect(), vw=view.innerWidth, vh=view.innerHeight, bw=bar.offsetWidth, bh=bar.offsetHeight, y, xx;
       var gb=document.getElementById(selId())?38:10;   /* leave the size label under the outline free */
-      if(rt.top-bh-10>=8)y=rt.top-bh-10;else if(rt.bottom+gb+bh<=vh-8)y=rt.bottom+gb;else y=Math.max(8,rt.top+8);
+      var at=areaTop();
+      if(rt.top-bh-10>=at)y=rt.top-bh-10;else if(rt.bottom+gb+bh<=vh-8)y=rt.bottom+gb;else y=Math.max(at,rt.top+8);
       xx=Math.min(Math.max(8,rt.left),Math.max(8,vw-bw-8));
       bar.style.left=Math.round(xx)+'px';bar.style.top=Math.round(y)+'px';
     }
@@ -201,6 +209,7 @@
     var tick=setInterval(function(){
       if(!host.isConnected){clearInterval(tick);return;}
       if(!document.documentElement.contains(liveRoot())&&!R.apply){closeBar(true);return;}
+      if(placeOf(liveRoot())!==where){closeBar(false);return;}   /* another PRTG tab: closed, and not opened again by itself */
       if(!openPop)place();selPlace();
     },300);
     /* a click elsewhere or Escape closes an open menu: on the top page and on the map's own page (View Map shows the map in a frame) */

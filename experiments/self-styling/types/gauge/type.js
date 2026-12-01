@@ -6,6 +6,8 @@ module.exports={
   mstype:'gauge', build:'buildGauge', blank:'blankG', pfx:'msga.', noun:'gauge', title:'Gauge',
   expose:['gFaceSvg','GFACES','NFACE_DEF'],
   extra:'extra.js',
+  /* the dial's card follows the look (Map Studio's own default, Light, kept every look's card white) */
+  defaults:function(m){m.nbg='look';return m;},
   spec:{
     engine:['enum',['prtg','ring']],
     nstyle:['enum',['neon','flat','cyber','amb','clean','']],

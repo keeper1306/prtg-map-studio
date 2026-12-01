@@ -257,6 +257,19 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## PRTG objects fixed in PRTG (1.18.1, 2026-12-01)
+
+- Fixes B1 to B6 of CLAUDE.md section 6, all in the objects' shared code (`common/bar.js`, `common/tail.js`, `tools/build.js`)
+  and the gauge's type; Map Studio's extension code is unchanged apart from the version and the templates it carries. Every
+  code file has a new name, so Setup asks to install again.
+- Checked on the lab PRTG (map 2292, after installing with the Setup script, read back identical): a Text dropped in the Map
+  Designer arrives without scripts and is started by the watcher; a second gear closes the first bar, and bars sit below the
+  tabs; switching to the Map Designer closes the bar, View Map does not reopen it; a bar left open survives PRTG's refresh; the
+  gauge with Executive dark has a dark card and dial; in the object list's preview (Root selected) Fence 232x174 with its
+  outline and the note, Map directory 232x155, Shape 232x128, Gauge/Industrial/Tile with the note. Stand-in: all 15 ALL PASS,
+  Map Studio's tests 27 pass.
+- Not checked: public links; the note's wording on other kinds than Sensor.
+
 ## PRTG objects measured in PRTG (2026-12-01, no change)
 
 The owner's list (gear in PRTG's Map Designer, previews, the bar across tabs, the Incompatible message, one bar at a time, gauge
