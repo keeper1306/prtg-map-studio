@@ -181,16 +181,27 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**Next, waiting for the owner's go (list given 2026-12-01; nothing started).** Make every PRTG object work well in PRTG itself;
-Map Studio waits meanwhile. Plan, in this order (A first: measure on the lab PRTG before changing anything):
-- A. Reproduce each point below for all 15 objects in PRTG's Map Designer, its hover preview (the object list's "Preview:"), and
-  View Map; note what fails and why.
-- B. Low risk: (1) opening a gear closes any other object's bar; (2) the bar after switching between PRTG's Map Designer and View
-  Map tabs (it reopens from the registry on `window.top`, `R.open`); (3) drawing in the Map Designer before the item is resized
-  (guess: the script draws while the item still has no size; Map directory shows its stand-in box); (4) PRTG's "Incompatible
-  object type" message (from `checkobjecttype nicemessage`) shown in our own place and style; (5) the hover preview: on a target
-  of the wrong kind (Root), draw with sample data instead of an empty card.
-- C. Gauge looks broken: compare each look on a real sensor with Map Studio's own file for that look.
+**Next, in progress (owner's list, 2026-12-01).** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
+- A. Measured (done, 2026-12-01; test map 2292 "Map Studio test - all objects (safe to delete)", all 15 objects; notes in
+  `docs/HISTORY.md`, "PRTG objects measured in PRTG"). What fails and why:
+  (1) an object newly dropped in PRTG's Map Designer arrives without its scripts (0 scripts in it, `__mst` never set), so it shows
+  its no-script stand-in until PRTG draws it again (resize, reload). Objects already on the map run when the designer loads;
+  (2) two gears open two bars, and bars near the top cover PRTG's tabs; (3) after switching to the Map Designer tab the open bar
+  stays floating over the designer, also after PRTG's refresh: the designer has an element with the same id, so `liveRoot()`
+  still finds "its" object; (4) the object list's preview uses what is selected in the device tree (Root by default): Gauge,
+  Industrial, Tile and Fence say "Incompatible object type" (Fence also 0x0); Map directory (0 px high) and Shape (4 px) get no
+  height there; Graph on a group draws a 65 px strip; Donut, Geo map, Icon, Link style, Status counts, Sunburst, Table are fine;
+  (5) PRTG's "Incompatible" text is a plain text node at the top of the object, before our card; (6) gauge looks: Map Studio's
+  own `nativeCss` paints the dial card white (`background:#ffffff !important`) unless the gauge's dial background `nbg` is
+  'look'; the template's default is not, so every look keeps a white card (Map Studio's builder does the same).
+- B. Fixes planned: (1) scripts for dropped objects: a small watcher in every code file starts Map Studio objects on the page that
+  have not run (a `data-mst` type mark on each root; the watcher loads a type's code file when no copy of it is on the page yet);
+  (2) one bar at a time (opening one closes the others, through the bar hosts on `window.top`); bars placed below PRTG's tabs;
+  (3) a bar closes when its object is no longer in the tab it was opened in (compare the root element itself, not the id) and
+  does not reopen by itself after a tab switch; (4) the "Incompatible" text moved into our card, styled, with "Choose a
+  sensor" wording; (5) in the preview: a height from the object's initial size for every type, and sample data on a target of
+  the wrong kind; (6) gauge: choosing a look sets the dial background to the look's.
+- C. (merged into B6.)
 - D. One standard set of looks: the same Looks menu (Map Studio's 13 looks) and the same bar order on every object, Text and Map
   directory included (Map directory: map the looks onto its colours, as `OBJAPI.mapLooks` does). Status colours stay PRTG's;
   the Fence/Line colours are status colours, so a look changes only its words. Mockup shown and approved (2026-12-01, "Yes, use

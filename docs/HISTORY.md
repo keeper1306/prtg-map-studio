@@ -257,6 +257,17 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## PRTG objects measured in PRTG (2026-12-01, no change)
+
+The owner's list (gear in PRTG's Map Designer, previews, the bar across tabs, the Incompatible message, one bar at a time, gauge
+looks, one standard of looks) was measured first on the lab PRTG 26.4 with web copy 1.18.0. Map 2292 "Map Studio test - all
+objects (safe to delete)" holds the 15 objects in a grid (sensor objects on Ping v2, the others on 1st group), plus a Map
+directory and a Text dropped in PRTG's Map Designer for the test. The findings and planned fixes are in CLAUDE.md section 6
+(A and B). Measured how: the page's own elements read with JavaScript (`__mst`, sizes, scripts inside each object, bar hosts on
+the page); the object list's previews opened one by one with jQuery's mouseenter on each list entry. In the Map Designer the
+items' ids are the same as in View Map (`mapelement_<map>_<sub>`). Not measured yet: the gear in the Map Designer (point E),
+public links.
+
 ## Fence / line and Map directory with a gear (1.18.0, 2026-12-01)
 
 - **Same files, now with a gear**: `map-studio-fence.htm` and `map-studio-map-directory.htm` keep their names, category and
