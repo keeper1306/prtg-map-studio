@@ -1,6 +1,6 @@
 <!--Map Studio: Map Studio Gauge - style it with its gear-->
 
-<div class="map_object mssk map_table pgau_bandwidth_gauge <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="gauge" data-mst-src="/javascript/mapstudio/obj/ms-gauge-361f391a23.js" class="map_object mssk map_table pgau_bandwidth_gauge <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
 <#mapobject type="objectgrip" mode="<@editmode>">
 <#mapobject type="htmlbefore" subid="<@subid>">
 <#checkobjecttype objecttype="sensor" nicemessage="true" id="<@objectid>">
@@ -40,19 +40,19 @@
 .pgau_bandwidth_gauge .gauge .backgroundfill{fill:#FFFFFF;}
 .pgau_bandwidth_gauge .gauge text{fill:#5F6674 !important;}
 .pgau_bandwidth_gauge .channelsettings{display:none !important;}
-.pgau_bandwidth_gauge{background:#ffffff !important;color:#1d2433 !important;}
+.pgau_bandwidth_gauge{color:#2B3A55 !important;}
 .pgau_bandwidth_gauge [class*="prtg-plugin"]{position:relative;overflow:hidden !important;}
 .pgau_bandwidth_gauge [class*="prtg-plugin"] .centered{display:flex !important;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:6px 10px;max-width:none;margin:0 !important;}
 .pgau_bandwidth_gauge [class*="prtg-plugin"] .centered>div[style*="clear"]{display:none;}
 .pgau_bandwidth_gauge .achannel{float:none !important;margin:0 !important;position:relative !important;}
 .pgau_bandwidth_gauge .achannel.primary{width:214px !important;height:206px !important;}
-.pgau_bandwidth_gauge .achannel{background:transparent !important;border-bottom:0 !important;color:#1d2433 !important;}
+.pgau_bandwidth_gauge .achannel{background:transparent !important;border-bottom:0 !important;color:#2B3A55 !important;}
 .pgau_bandwidth_gauge .achannel:before{display:none !important;}
-.pgau_bandwidth_gauge .achannel .channelname,.pgau_bandwidth_gauge .achannel .channelvalue,.pgau_bandwidth_gauge .achannel .channelmessage,.pgau_bandwidth_gauge .achannel .channelsubname,.pgau_bandwidth_gauge .achannel>a{color:#1d2433 !important;}
+.pgau_bandwidth_gauge .achannel .channelname,.pgau_bandwidth_gauge .achannel .channelvalue,.pgau_bandwidth_gauge .achannel .channelmessage,.pgau_bandwidth_gauge .achannel .channelsubname,.pgau_bandwidth_gauge .achannel>a{color:#2B3A55 !important;}
 .pgau_bandwidth_gauge .achannel.primary .channelname,.pgau_bandwidth_gauge .achannel.primary .channelvalue,.pgau_bandwidth_gauge .achannel.primary .channelmessage,.pgau_bandwidth_gauge .achannel.primary .channelsubname{display:none !important;}
 .pgau_bandwidth_gauge .achannel.primary .channelgauge{float:none !important;position:absolute !important;left:50%;top:2px;transform:translateX(-50%);padding:0 !important;margin:0 !important;height:auto !important;}
 .pgau_bandwidth_gauge .gauge{overflow:visible;}
-.pgau_bandwidth_gauge .gauge .backgroundfill{fill:#ffffff !important;}
+.pgau_bandwidth_gauge .gauge .backgroundfill{fill:#FFFFFF !important;}
 .pgau_bandwidth_gauge .channelsettings{display:none !important;}
 </style>
   <div class="gbox">
@@ -101,7 +101,7 @@
 .mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .mssk .mst-cfg{display:none;}
 </style>
-<script src="/javascript/mapstudio/obj/ms-gauge-b51889b897.js"></script>
+<script src="/javascript/mapstudio/obj/ms-gauge-361f391a23.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["gauge"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>

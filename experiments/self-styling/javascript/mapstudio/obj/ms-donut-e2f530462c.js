@@ -989,11 +989,16 @@ function hex(v){
   }
   function reopen(){closeBar(true);if(R.openFn)R.openFn();else openBar();}
   /* where the object is on the top page */
-  function topRect(){
-    var r=liveRoot().getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
+  function topRect(el){
+    var r=(el||liveRoot()).getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
     try{while(w!==w.top&&(fe=w.frameElement)){var f=fe.getBoundingClientRect();x+=f.left+fe.clientLeft;y+=f.top+fe.clientTop;w=w.parent;}}catch(e){}
     return {left:x,top:y,right:x+r.width,bottom:y+r.height,width:r.width,height:r.height};
   }
+  /* where the object is shown: View Map, PRTG's Map Designer or its preview (a bar closes when its object is no longer where it
+     was opened: PRTG's Map Designer tab has an element with the same id) */
+  function placeOf(r){return (r.closest&&r.closest('#mapeditor'))?'designer':((r.closest&&r.closest('.previewloading'))?'preview':'map');}
+  /* the top of the map's own area: a bar is kept below PRTG's tabs */
+  function areaTop(){var p=liveRoot().offsetParent;return p?Math.max(8,topRect(p).top):8;}
   /* ED (Map Studio's Map designer): the same bar, docked in Map Studio's side panel (ED.host), editing ED.cfg; each change goes to
      ED.change. No Save menu (Map Studio's Push publishes), no outline, nothing drawn on a map. */
   var DOCKCSS='.bar{position:static;box-shadow:none;border:0;padding:0;width:auto;max-width:none;background:transparent}'+
@@ -1004,8 +1009,10 @@ function hex(v){
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
     var d=ED?ED.cfg:R.draft, pub=ED?false:isPublic(), view=TOPDOC.defaultView||window;
     if(!ED){liveRoot().classList.add('mst-open');if(!pub)selShow();}
-    var host=el('div');
-    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);}
+    /* one bar at a time: another object's bar closes (dropping what it did not save) */
+    if(!ED)[].forEach.call(TOPDOC.querySelectorAll('[data-mst-bar]'),function(h){if(h.__close)h.__close();else h.remove();});
+    var host=el('div'), where=ED?'':placeOf(liveRoot());
+    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);host.__close=function(){closeBar(false);applyLive(savedRaw());};}
     var sh=host.attachShadow({mode:'open'});
     var stl=el('style');stl.textContent=BCSS+(ED?DOCKCSS:'');sh.appendChild(stl);
     var bar=el('div','bar');sh.appendChild(bar);
@@ -1167,7 +1174,8 @@ function hex(v){
       if(!host.isConnected)return;
       var rt=topRect(), vw=view.innerWidth, vh=view.innerHeight, bw=bar.offsetWidth, bh=bar.offsetHeight, y, xx;
       var gb=document.getElementById(selId())?38:10;   /* leave the size label under the outline free */
-      if(rt.top-bh-10>=8)y=rt.top-bh-10;else if(rt.bottom+gb+bh<=vh-8)y=rt.bottom+gb;else y=Math.max(8,rt.top+8);
+      var at=areaTop();
+      if(rt.top-bh-10>=at)y=rt.top-bh-10;else if(rt.bottom+gb+bh<=vh-8)y=rt.bottom+gb;else y=Math.max(at,rt.top+8);
       xx=Math.min(Math.max(8,rt.left),Math.max(8,vw-bw-8));
       bar.style.left=Math.round(xx)+'px';bar.style.top=Math.round(y)+'px';
     }
@@ -1175,6 +1183,7 @@ function hex(v){
     var tick=setInterval(function(){
       if(!host.isConnected){clearInterval(tick);return;}
       if(!document.documentElement.contains(liveRoot())&&!R.apply){closeBar(true);return;}
+      if(placeOf(liveRoot())!==where){closeBar(false);return;}   /* another PRTG tab: closed, and not opened again by itself */
       if(!openPop)place();selPlace();
     },300);
     /* a click elsewhere or Escape closes an open menu: on the top page and on the map's own page (View Map shows the map in a frame) */
@@ -1283,6 +1292,33 @@ function hex(v){
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}
   R.apply=apply;R.openFn=openBar;
   apply(R.open&&R.draft?R.draft:savedRaw());
+  incompatNote();
+  if(typeof previewHeight!=='function')previewTall();
+  /* PRTG writes "Incompatible object type. This object only supports: Sensor." as plain text at the top of an object on the wrong
+     kind of target: it is hidden, and said again inside the object, in plain words */
+  function incompatNote(){
+    var i, n, t, m=null, k, e;
+    for(i=0;i< root.childNodes.length;i++){
+      n=root.childNodes[i];t=n.nodeType===3?n.nodeValue:((n.nodeType===1&&!n.querySelector('.mst-incompat'))?n.textContent:'');
+      if(t&&/Incompatible object type/i.test(t)&&t.length< 300){m=/supports:?\s*([A-Za-z ,]+)/i.exec(t)||[];break;}
+    }
+    if(!m||root.querySelector('.mst-incompat'))return;
+    k=String(m[1]||'another kind of object').trim().toLowerCase().replace(/probenode/g,'probe').split(/\s*,\s*/).filter(Boolean);
+    k=k.length>1?k.slice(0,-1).join(', ')+' or '+k[k.length-1]:k[0];
+    if(n.nodeType===3)n.nodeValue='';else n.style.display='none';
+    e=document.createElement('div');e.className='mst-incompat';
+    e.textContent='This '+NOUN+' shows '+(/^[aeiou]/.test(k)?'an ':'a ')+k+'. Choose one as its object in PRTG\u2019s Map Designer.';
+    e.style.cssText='position:absolute;left:8px;right:8px;bottom:8px;z-index:4;box-sizing:border-box;padding:8px 10px;border-radius:8px;'+
+      'background:#FFF7ED;color:#7C2D12;border:1px solid #FDBA74;font:12px/1.35 Roboto,"Segoe UI",Arial,sans-serif;text-align:left';
+    root.appendChild(e);
+  }
+  /* PRTG's preview gives an object a width but no height: objects without a drawing of their own height get their normal one */
+  function previewTall(){
+    if(!inPreview()||root.offsetHeight>=20)return;
+    var iw=parseInt(root.getAttribute('initialwidth'),10)||300, ih=parseInt(root.getAttribute('initialheight'),10)||200, pw;
+    if(root.offsetWidth< 20){pw=(root.parentNode&&root.parentNode.clientWidth)||iw;root.style.width=Math.min(iw,pw)+'px';}   /* the fence has no width of its own there either */
+    root.style.height=Math.round(ih*(root.offsetWidth||iw)/iw)+'px';
+  }
   if(typeof onMutate==='function'&&window.MutationObserver){
     var mq=false, mo=new MutationObserver(function(){
       if(mq)return;mq=true;
@@ -1300,3 +1336,23 @@ function hex(v){
   if(R.open&&!barHost())openBar();
   else if(R.open){root.classList.add('mst-open');if(!isPublic())selShow();}
 };
+/* PRTG's Map Designer adds a dropped object without its scripts: any Map Studio object on the page that has not started is
+   started here (its type and its code file are on its own element); once per page, whichever code file comes first */
+if(!window.__MSKW&&!/^chrome-extension:/.test(location.protocol)){window.__MSKW=1;(function(){
+  var asked={}, tm=null;
+  function scan(){
+    tm=null;
+    var L=document.querySelectorAll('[data-mst]'), i, r, k, s, e;
+    for(i=0;i<L.length;i++){
+      r=L[i];if(r.__mst||!r.id)continue;
+      k=r.getAttribute('data-mst');
+      if(window.__MSK&&window.__MSK[k]){try{window.__MSK[k](r.id);}catch(x){}continue;}
+      s=r.getAttribute('data-mst-src')||'';
+      if(asked[s]||!/^\/javascript\/mapstudio\/obj\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(s))continue;
+      asked[s]=1;e=document.createElement('script');e.src=s;e.onload=soon;document.head.appendChild(e);
+    }
+  }
+  function soon(){if(!tm)tm=setTimeout(scan,250);}
+  if(window.MutationObserver)new MutationObserver(soon).observe(document.documentElement,{childList:true,subtree:true});
+  soon();
+})();}
