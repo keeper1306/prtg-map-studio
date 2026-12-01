@@ -70,8 +70,8 @@ try{
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
     var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links','text','shape'];
     var t=document.createElement('button');t.className='btn ghost';t.type='button';t.id='showtpl';t.setAttribute('aria-expanded','false');
-    t.setAttribute('data-tip','Tables, graphs, gauges and the other objects that show live data from PRTG. One file each in PRTG; style each one here or with its gear on the map.');
-    t.textContent='PRTG objects';grid.insertBefore(t,ex||null);
+    t.setAttribute('data-tip','Tables, graphs, gauges, text, shapes and more. One file each in PRTG; style each one here or with its gear on the map.');
+    t.textContent='PRTG objects';grid.insertBefore(t,grid.firstChild);   /* 1.17.1: first, now that Text and Shape are among them */
     var h=document.createElement('div');h.className='addsub tplt';h.textContent='Double-click one to add it, or drag it onto the canvas. Its look is set below once it is on the canvas.';grid.appendChild(h);
     MSTPL.slice().sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost tplt';b.type='button';b.setAttribute('data-add','tpl:'+T.t);

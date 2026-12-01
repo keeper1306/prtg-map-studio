@@ -257,6 +257,14 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Old Label, Button, Banner and Shape tiles removed (1.17.1, 2026-12-01)
+
+- The owner chose to replace them with the Text and Shape objects ("Yes, replace them"). Only the four tiles in app.html went;
+  the code that draws and edits those pieces stays, so canvases, saved layouts and maps made with them keep working (a
+  Connector is still a line shape inside). PRTG objects is now the first Build tile, and PRTG Server Objects takes one cell, so
+  the Build tiles fit in two rows of four.
+- Tests: 26 pass. Not checked on the real PRTG (no change to what is sent to PRTG).
+
 ## Text and Shape as PRTG objects (1.17.0, 2026-12-01)
 
 The owner asked for Text and Shape as installed objects with a gear ("for consistency"), after a review of the Design tiles
