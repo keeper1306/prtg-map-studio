@@ -73,11 +73,13 @@ try{
     t.setAttribute('data-tip','Tables, graphs, gauges, text, shapes and more. One file each in PRTG; style each one here or with its gear on the map.');
     t.textContent='PRTG objects';grid.insertBefore(t,grid.firstChild);   /* 1.17.1: first, now that Text and Shape are among them */
     var h=document.createElement('div');h.className='addsub tplt';h.textContent='Double-click one to add it, or drag it onto the canvas. Its look is set below once it is on the canvas.';grid.appendChild(h);
-    MSTPL.slice().sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
+    MSTPL.filter(function(T){return !T.own;}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost tplt';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
       b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Change it here or with its gear on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
+    /* 1.18.0: the fence, line and map directory are PRTG objects with a gear too: their tiles join this group */
+    ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b){b.classList.add('tplt');grid.appendChild(b);}});
     function open(on){grid.classList.toggle('tplopen',on);t.classList.toggle('on',on);t.setAttribute('aria-expanded',on?'true':'false');}
     t.addEventListener('click',function(){open(!grid.classList.contains('tplopen'));});
     document.addEventListener('builditemadded',function(){open(false);});

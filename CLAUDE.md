@@ -190,8 +190,9 @@ everyone; frames hold items only when asked. Left out on purpose: the device gau
 classic sunburst, the camera tile, the Geo map's legend size. Map Studio opens on the Map designer; the Object builder stays as
 the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
 Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target); since 1.17.1 they replace the pasted-HTML Label,
-Button, Banner and Shape tiles (their code stays for older canvases). Offered, no answer yet: move Fence/Line and Map directory
-into the PRTG objects and give them a gear.
+Button, Banner and Shape tiles (their code stays for older canvases). Since 1.18.0 the fence/line and map directory files have a
+gear too (same file names; their settings stay in `msf-cfg`/`msd-cfg`, the shared code's `CFGCLS`; built by `tools/own.js`).
+Not objects: Frame (could be, like Text), Connector (PRTG's own link), Background (a map setting).
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
 

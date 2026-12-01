@@ -257,6 +257,31 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Fence / line and Map directory with a gear (1.18.0, 2026-12-01)
+
+- **Same files, now with a gear**: `map-studio-fence.htm` and `map-studio-map-directory.htm` keep their names, category and
+  markup. `tools/own.js` builds them with Map Studio's own code (the fence through kitrun; the map directory's block, from
+  `var MD_FILE=` to `var MDSAMPLE=`, is copied and run, as it sits outside PURE2), takes out their script and gives them the shared
+  gear code. Their settings stay in their own tag (`msf-cfg`, `msd-cfg`) in the shape their drawing reads, so Map Studio's
+  editors (the fence points on the canvas) and the gear read and write the same thing. The shared code got `CFGCLS` (the tag's
+  class; `mst-cfg` for the others), which changed every code file's name: Setup shows all as an older version until installed.
+- **Fence bar**: Line (width, pattern, smooth, posts, glow, white edge, tint), When it is down (which side breaks, words at the
+  break, own words, sparks, hide while up); the points stay in the Map designer. On View Map a fence lets clicks through, so its
+  gear shows only with the mouse over the top right corner of its box (CSS `pointer-events:auto` on the gear).
+- **Map directory bar**: Style (shown as, title, text size, mark this map, background), Colours (the four themes, accent), Maps
+  (group by, hide, what a click opens, new tab). The map list is asked again 150 ms after a change.
+- **Map designer**: their tiles moved into PRTG objects; their install buttons gave way to a note (Setup installs them); Review
+  also notices a fence or map directory restyled with the gear (settings compared whatever their key order) and takes the look
+  over (`DASHAPI.lookTake`). The index marks them `own`, so they are not added as docked-bar objects.
+- Tests: 27 pass (new: a fence restyled on the map is noticed and taken over, points kept). Harness: fence and mapdir ALL PASS
+  (the harness now knows each type's tag, and points at the fence's gear itself).
+- **Checked on the lab PRTG**: the Setup script replaced the two files (backups on the Desktop, `Claude outputs`, and in the
+  script's own backup folder) and installed every new code file, all read back identical; web build 10: Setup "All 15 objects
+  are installed in PRTG and up to date"; a fence (on a Ping sensor) and a map directory published to map 2231 (19 map links,
+  outline drawn); the fence's gear changed its width to 12 and saved it for everyone; Review warned and took it over, points
+  unchanged. They sit below the bottom edge of that test map (the offset used), so no picture was taken.
+- **Not checked**: the map directory's gear on the real map (only in the stand-in); the extension itself (web copy only).
+
 ## Old Label, Button, Banner and Shape tiles removed (1.17.1, 2026-12-01)
 
 - The owner chose to replace them with the Text and Shape objects ("Yes, replace them"). Only the four tiles in app.html went;

@@ -22,10 +22,11 @@
   var R=REG[KEY]||(REG[KEY]={open:false,draft:null,cache:{}});
   if(!R.cache)R.cache={};
 
-  /* the shared settings live in the item's HTML Before as <i class="mst-cfg" data-c="...">; this browser's own in localStorage.
+  /* the shared settings live in the item's HTML Before as <i class="mst-cfg" data-c="..."> (CFGCLS: Map Studio's fence and map
+     directory files keep theirs in msf-cfg and msd-cfg); this browser's own in localStorage.
      Both pass clean(), which keeps only known values: anything else is ignored */
   function readShared(){
-    var el=root.querySelector('.mst-cfg'), c;
+    var el=root.querySelector('.'+CFGCLS), c;
     if(!el)return {};
     try{c=JSON.parse(decodeURIComponent((el.getAttribute('data-c')||'').replace(/\s+/g,'')));}catch(e){return {};}
     return clean(c);

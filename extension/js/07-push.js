@@ -383,6 +383,8 @@ try{
   /* 1.16.0: an object with its own bar can be restyled on the map with its gear (Save for everyone writes its HTML Before). Before a
      push, each one pushed before is read back from PRTG (one call per item): when its look there is not what was pushed, the list says
      so, and the look can be taken over onto the canvas. Otherwise the last one to save wins. */
+  /* the same settings written in another key order (the gear and Map Studio write the fence and map directory keys differently) */
+  function tplCanon(v){if(Array.isArray(v))return '['+v.map(tplCanon).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(function(k){return JSON.stringify(k)+':'+tplCanon(v[k]);}).join(',')+'}';return JSON.stringify(v);}
   function reviewTpl(c,box){
     var rec=getRec(), list=c.items.filter(function(it){return it.subid&&DASHAPI.tplIs&&DASHAPI.tplIs(it.id)&&rec.items[it.id]&&rec.items[it.id].sent;});
     if(!list.length)return;
@@ -390,11 +392,11 @@ try{
     list.forEach(function(it){
       xeFetch(it.subid).then(function(b){
         var now=DASHAPI.tplCfgOf(b.before), was=DASHAPI.tplCfgOf(rec.items[it.id].sent.html);
-        if(JSON.stringify(now||{})===JSON.stringify(was||{})||!note.isConnected)return;
+        if(tplCanon(now||{})===tplCanon(was||{})||!note.isConnected)return;
         var p=document.createElement('p'), btn=document.createElement('button');
         p.textContent='\u201C'+it.name+'\u201D was restyled on the map in PRTG since it was last published. '+(it.status==='changed'?'Publishing now replaces that look with the one on the canvas. ':'Publishing leaves it as it is, because nothing changed here. ');
         btn.type='button';btn.className='btn ghost sm';btn.textContent='Use the look from the map';
-        btn.addEventListener('click',function(){if(DASHAPI.tplSet(it.id,now||{})){var r=getRec();var np=plan().filter(function(x){return x.id===it.id;})[0];if(np&&r.items[it.id]&&r.items[it.id].sent){r.items[it.id].sent.html=np.html;putRec(r);}review();}});
+        btn.addEventListener('click',function(){if(DASHAPI.lookTake(it.id,String(b.before||''))){var r=getRec();var np=plan().filter(function(x){return x.id===it.id;})[0];if(np&&r.items[it.id]&&r.items[it.id].sent){r.items[it.id].sent.html=np.html;putRec(r);}review();}});
         p.appendChild(document.createTextNode(' '));p.appendChild(btn);note.appendChild(p);note.hidden=false;
       },function(){});
     });

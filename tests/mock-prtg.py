@@ -30,6 +30,7 @@ CATALOGUE = {
     "Gauges": [{"name": "Gauge A", "value": "a.htm"}, {"name": "Gauge B", "value": "b.htm"}],
     "Custom HTML": [{"name": "Custom HTML element", "value": "x_ownhtmlonly.htm"}],
     "Map Studio": [{"name": "Map Studio Graph - style it with its gear", "value": "map-studio-object-graph.htm"}],
+    "Industrial": [{"name": "Map Studio Fence - drawn in the Map designer", "value": "map-studio-fence.htm"}],
 }
 TYPES = {'.html': 'text/html', '.js': 'application/javascript', '.png': 'image/png', '.json': 'application/json'}
 
