@@ -8,6 +8,8 @@ const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 const LEGACY={table:{pfx:'mst.',noun:'table'}};
+/* the object file's name in PRTG (1.16.0: final names; the test maps on the lab PRTG keep the old map-studio-zz-<type>-self-styling.htm) */
+const fileOf=t=>'map-studio-object-'+t+'.htm';
 
 function prelude(pfx,noun){
   return '(function(){\n  var root=document.getElementById("__ITEMID__");\n  if(!root||root.__mst)return;\n  root.__mst=1;\n'+
@@ -143,7 +145,7 @@ function buildKit(t){
     });
   }
   /* the file: Map Studio's own, with its scripts replaced by this one, and its CSS marked so the script can rewrite it */
-  let file=base.replace(/^<!--[^\n]*-->/,'<!--Map Studio Tests: Map Studio '+T.title+' - restyle it on the map (test)-->');
+  let file=base.replace(/^<!--[^\n]*-->/,'<!--Map Studio: Map Studio '+T.title+' - style it with its gear-->');
   file=file.replace(/<div class="map_object /,'<div class="map_object mssk ');
   file=file.replace(/<style>/g,'<style class="mss-css">');
   file=file.replace(/\n?<script>[\s\S]*?<\/script>\n?/g,'\n');
@@ -189,7 +191,7 @@ function extIndex(){
 const want=process.argv.slice(2).length?process.argv.slice(2):Object.keys(LEGACY).concat(fs.readdirSync(path.join(DIR,'types')).filter(d=>fs.existsSync(path.join(DIR,'types',d,'type.js'))));
 for(const t of want){
   const file=LEGACY[t]?buildLegacy(t):buildKit(t);
-  const name='map-studio-zz-'+t+'-self-styling.htm';
+  const name=fileOf(t);
   const c=check(name,file);
   fs.writeFileSync(path.join(DIR,name),file);
   extWrite(t,name,file);

@@ -81,6 +81,9 @@ try{
     function open(on){grid.classList.toggle('tplopen',on);t.classList.toggle('on',on);t.setAttribute('aria-expanded',on?'true':'false');}
     t.addEventListener('click',function(){open(!grid.classList.contains('tplopen'));});
     document.addEventListener('builditemadded',function(){open(false);});
+    var touched=false;t.addEventListener('click',function(){touched=true;});
+    document.addEventListener('dashselect',function(){var s=null;try{s=DASHAPI.selected();}catch(e){}if(s)open(false);else if(!touched)open(true);});
+    open(true);
   })();
   /* the same line icons the Objects tab uses, on the Build buttons */
   (function(){

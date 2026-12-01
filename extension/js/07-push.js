@@ -265,12 +265,12 @@ try{
     if(typeof swSync==='function')swSync();
     var lp=ready?lastPush():null, n=lp?undoCount(lp):0;
     $('pushundo').disabled=!lp||S.busy;
-    var undoLabel='Undo last push';
-    if(lp){var unit=addsOnly(lp)?(n===1?'item':'items'):(n===1?'change':'changes');undoLabel='Undo last push ('+n+' '+unit+')';}
+    var undoLabel='Undo last publish';
+    if(lp){var unit=addsOnly(lp)?(n===1?'item':'items'):(n===1?'change':'changes');undoLabel='Undo last publish ('+n+' '+unit+')';}
     $('pushundo').textContent=undoLabel;
     var rec=ready&&hasRec();
     $('pushforget').hidden=!rec;$('pushforgetnote').hidden=!rec;$('pushforget').disabled=S.busy;
-    if(!S.forgetArm)$('pushforget').textContent='Forget what was pushed';
+    if(!S.forgetArm)$('pushforget').textContent='Forget what was published';
     $('pushgo').disabled=S.busy||!S.reviewed;
     if(typeof tsSync==='function')tsSync();
   }
@@ -330,7 +330,7 @@ try{
       if(c.nMissing&&!c.removed.length&&!c.nSame)say('Nothing can be pushed yet.'+skip+' Copy the file into PRTG\u2019s mapobjects folder, then switch PRTG off and on again.','err');
       else say(c.removed.length?('The map matches the Map designer apart from the removed '+(c.removed.length===1?'item. It is':'items. They are')+' still on the map: tick the box below to delete '+(c.removed.length===1?'it':'them')+'.'):(c.nSame?'The map already matches the Dashboard.':'Nothing to push.'),'');
     }else{
-      $('pushgo').textContent='Push '+n+((c.nChanged||rm||c.nSame)?(n===1?' change':' changes'):(n===1?' item':' items'))+' to PRTG';
+      $('pushgo').textContent='Publish '+n+((c.nChanged||rm||c.nSame)?(n===1?' change':' changes'):(n===1?' item':' items'))+' to PRTG';
       $('pushgo').hidden=false;S.reviewed=sig(c,!!rm);
       say('Check the list, then push.'+skip,'');
     }
@@ -392,7 +392,7 @@ try{
         var now=DASHAPI.tplCfgOf(b.before), was=DASHAPI.tplCfgOf(rec.items[it.id].sent.html);
         if(JSON.stringify(now||{})===JSON.stringify(was||{})||!note.isConnected)return;
         var p=document.createElement('p'), btn=document.createElement('button');
-        p.textContent='\u201C'+it.name+'\u201D was restyled on the map in PRTG since the last push. '+(it.status==='changed'?'Pushing now replaces that look with the one on the canvas. ':'Push leaves it as it is, because nothing changed here. ');
+        p.textContent='\u201C'+it.name+'\u201D was restyled on the map in PRTG since it was last published. '+(it.status==='changed'?'Publishing now replaces that look with the one on the canvas. ':'Publishing leaves it as it is, because nothing changed here. ');
         btn.type='button';btn.className='btn ghost sm';btn.textContent='Use the look from the map';
         btn.addEventListener('click',function(){if(DASHAPI.tplSet(it.id,now||{})){var r=getRec();var np=plan().filter(function(x){return x.id===it.id;})[0];if(np&&r.items[it.id]&&r.items[it.id].sent){r.items[it.id].sent.html=np.html;putRec(r);}review();}});
         p.appendChild(document.createTextNode(' '));p.appendChild(btn);note.appendChild(p);note.hidden=false;
@@ -3622,6 +3622,16 @@ try{
     sel=DASHAPI.selected();
     if(!sel||sel.type!=='prtgobj')return;
     applyTarget(sel.id,r,false);
+    if(PICK.back===sel.id){PICK.back=null;var fs=$('objfs');if(fs&&!fs.classList.contains('folded'))$('showexisting').click();}   /* 1.16.0: chosen from the object's own Data row: back to its options */
+  }
+  /* 1.16.0: the Data row of a PRTG object opens PRTG's device tree for it, on the kind of object it takes */
+  function pickTarget(id,kinds){
+    var fs=$('objfs');
+    PICK.mode='item';PICK.sel=id;PICK.back=id;
+    if($('tgttype'))$('tgttype').value=(kinds&&kinds.length===1&&kinds[0]==='s')?'sensors':'devices';
+    if(fs&&fs.classList.contains('folded'))$('showexisting').click();
+    pickerSync();
+    try{$('tgtbox').scrollIntoView({block:'start'});}catch(e){}
   }
   function isTgtDrag(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'application/x-prtg-target')>=0;}
   function dtClear(){[].forEach.call(document.querySelectorAll('.dtarget'),function(x){x.classList.remove('dtarget');});}
@@ -3899,7 +3909,7 @@ try{
       }).catch(function(err){if(err&&err.status===401)authNeeded();$('tsmsg').textContent='Could not read PRTG\u2019s object list: '+((err&&err.message)||'no answer')+'.';});
     });
   }
-  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor};
+  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget};
   updateButtons();
   storageGet(function(items){
     if(items.pm_lastServer){$('pushserver').value=items.pm_lastServer;$('pushserver').dispatchEvent(new Event('input'));}

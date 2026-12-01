@@ -2741,6 +2741,16 @@ try{
   function tplEnd(){if(TPLED.api){try{TPLED.api.destroy();}catch(e){}}clearTimeout(TPLED.timer);TPLED.api=null;TPLED.host=null;TPLED.id=null;TPLED.t='';TPLED.last='';}
   function tplForm(it){
     var T=tplOf(it.p.tpl), out=[], box=el_('div','tplbar');
+    /* Data first: what it shows, and the kind of PRTG object it takes (1.16.0) */
+    if(T.kinds.length){
+      var KW={s:'a sensor',d:'a device',g:'a group',p:'a probe'}, dr=el_('div','tpldata'), dt=el_('div','tpldt'), tg=it.p.target||{}, db=el_('button','btn ghost sm','Choose\u2026');
+      dt.appendChild(el_('b',null,'Data: '));dt.appendChild(document.createTextNode(tg.name||(tg.id?'PRTG object '+tg.id:'none chosen yet')));
+      if(it.p.targetDefault)dt.appendChild(el_('span','tplnote',' (a stand-in: choose the real one)'));
+      dt.appendChild(el_('span','tplnote',' \u00B7 works on '+T.kinds.map(function(k){return KW[k];}).join(', ').replace(/, ([^,]*)$/,' or $1')));
+      db.type='button';db.disabled=!(window.PUSHAPI&&PUSHAPI.pickTarget&&PUSHAPI.state&&PUSHAPI.state.maps);db.title=db.disabled?'Connect to PRTG first':'Choose it in PRTG\u2019s device tree';
+      db.addEventListener('click',function(){PUSHAPI.pickTarget(it.id,T.kinds);});
+      dr.appendChild(dt);dr.appendChild(db);out.push(dr);
+    }
     out.push(box);
     if(TPLED.id===it.id&&TPLED.t===T.t&&TPLED.host){
       box.appendChild(TPLED.host);
@@ -2767,7 +2777,7 @@ try{
     pg.appendChild(pc);pg.appendChild(el_('span',null,'Show the gear on public links too (visitors change only their own screen)'));
     pc.addEventListener('change',function(){var c=JSON.parse(JSON.stringify(it.p.cfg||{}));if(pc.checked)c.publicGear=true;else delete c.publicGear;it.p.cfg=c;TPLED.last=JSON.stringify(c);if(TPLED.api)TPLED.api.set(c);tplSync(it);refreshItem(it);commit();});
     out.push(pg);
-    out.push(el_('p','note pst','The same bar as the gear opens on the map in PRTG. What you choose here goes to PRTG with Push, in this item’s HTML Before; a look saved on the map with the gear comes back here with Review. Every '+T.title.toLowerCase()+' uses one file in PRTG, '+T.file+'.'));
+    out.push(el_('p','note pst','The same bar as the gear opens on the map in PRTG. What you choose here goes to PRTG with Publish, in this item’s HTML Before; a look saved on the map with the gear comes back here with Review. Every '+T.title.toLowerCase()+' uses one file in PRTG, '+T.file+'.'));
     return acc(T.title,out,true);
   }
   /* the settings of a map directory */
@@ -3796,7 +3806,16 @@ try{
     DASHAPI.select=function(id){if(!byId(id))return;D.sel=id;updateSel();buildList();buildForm();};
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};
-    DASHAPI.add=function(type){addItem(type);};
+    DASHAPI.add=function(type){
+      var cells, used={}, k;
+      if(/^tpl:/.test(type)&&D.layout&&!FREE){   /* 1.16.0: a PRTG object goes into the first free cell, as objects from PRTG's list do */
+        cells=layCells();if(layHasBanner(layT()))used[0]=1;
+        layItems().forEach(function(x){var c=layCellOf(cells,x);if(c>=0)used[c]=1;});
+        for(k=0;k<cells.length;k++)if(!used[k])break;
+        if(k<cells.length){addItem(type,{at:{x:Math.round(cells[k].x+cells[k].w/2),y:Math.round(cells[k].y+cells[k].h/2)}});return;}
+      }
+      addItem(type);
+    };
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
     DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):''});});return out;};
     /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */

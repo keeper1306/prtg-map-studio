@@ -53,7 +53,7 @@ module.exports={
     if(file.indexOf(at)<0)throw new Error('links: no htmlbefore line');
     file=file.replace(at,at+m[0]);
     if(file.indexOf('<span>Drop anywhere on the map</span>')<0)throw new Error('links: chip text not found');
-    file=file.replace('<span>Drop anywhere on the map</span>','<span>Link style (test): change it in View Map</span>');
+    file=file.replace('<span>Drop anywhere on the map</span>','<span>Link style: change it in View Map</span>');
     /* on the map: nothing to see; over its spot, a thin dashed outline and the gear */
     return file.replace(/\s*$/,'\n')+'<style>\n.mssk.map_links:hover,.mssk.map_links.mst-open{outline:1px dashed rgba(95,102,116,.55);outline-offset:-1px;border-radius:6px;}\n'+
       '#mapeditor .mssk.map_links:hover{outline:none;}\n</style>\n';
