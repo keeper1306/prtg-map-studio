@@ -1,6 +1,9 @@
 # Self-styling objects (experiment)
 
-Test objects, **not part of Map Studio**. The extension does not load or build anything from this folder.
+The sources of the objects with their own bar. Test objects until 1.16.0. `tools/build.js` also copies every object file and code
+file into `extension/templates/` with an index (`index.js`, `window.MSTPL`): Map Studio's Map designer adds these objects and
+shows each one's own bar in its side panel, by running the code file with a second argument (`__MSK[type](null, ED)`, see
+`openBar(ED)` in `common/bar.js`: the bar docked in `ED.host`, no Save menu, each change sent to `ED.change`).
 
 Each one is a PRTG map object file (`map-studio-zz-<type>-self-styling.htm`, category "Map Studio Tests" in PRTG's Map Designer)
 with a small gear on the map. The gear opens a floating bar like Map Studio's, right on the map:

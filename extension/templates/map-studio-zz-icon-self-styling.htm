@@ -1,0 +1,48 @@
+<!--Map Studio Tests: Map Studio Icon - restyle it on the map (test)-->
+<div class="map_object mssk pst_obj pst_status_dot <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="40" initialheight="40" style="<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+  <#mapobject type="objectgrip" mode="<@editmode>">
+  <#mapobject type="htmlbefore" subid="<@subid>">
+  <#checkobjecttype objecttype="sensor,device,group,probenode" nicemessage="true" id="<@objectid>">
+  <#objectproperty type="nodename" id="<@objectid>" var="nodename">
+<style class="mss-css">
+.pst_status_dot{font-family:Roboto,Segoe UI,Arial,sans-serif;font-size:13px;color:#383B47;--c:#878787;--cl:#bdbdbd;--cd:#585858;--g:rgba(135,135,135,0.6);--fg:#0B1220;--t:#ececec;--tb:#c9c9c9;--ci:#878787;}
+.pst_status_dot .pst{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;height:100%;text-decoration:none;color:inherit;}
+.pst_status_dot .pst.pst-t{justify-content:flex-start;}
+.pst_status_dot .pst-ic{display:block;flex:0 1 auto;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible;}
+.pst_status_dot .pst.pst-t .pst-ic{flex:0 0 auto;width:auto;height:100%;aspect-ratio:48/48;}
+.pst_status_dot .pst-b{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25;}
+.pst_status_dot .pst-n{font-weight:600;color:#383B47;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pst_status_dot .pst-w{color:#5F6674;font-size:.86em;white-space:nowrap;}
+.pst_status_dot .pst-w::after{content:"Unknown";}
+.pst_status_dot .ic-fill{fill:var(--c);}
+.pst_status_dot.map_objectstate_sensg,.pst_status_dot.map_objectstate_hasgreen{--c:#B8C419;--cl:#d8df81;--cd:#787f10;--g:rgba(184,196,25,0.6);--fg:#0B1220;--t:#f4f6da;--tb:#dfe498;--ci:#858d2b;}
+.pst_status_dot.map_objectstate_sensg .pst-w::after,.pst_status_dot.map_objectstate_hasgreen .pst-w::after{content:"Up";}
+.pst_status_dot.map_objectstate_sensx,.pst_status_dot.map_objectstate_hasblack{--c:#878787;--cl:#bdbdbd;--cd:#585858;--g:rgba(135,135,135,0.6);--fg:#0B1220;--t:#ececec;--tb:#c9c9c9;--ci:#878787;}
+.pst_status_dot.map_objectstate_sensx .pst-w::after,.pst_status_dot.map_objectstate_hasblack .pst-w::after{content:"Unknown";}
+.pst_status_dot.map_objectstate_sensb,.pst_status_dot.map_objectstate_hasblue{--c:#4d82c2;--cl:#9dbadd;--cd:#32557e;--g:rgba(77,130,194,0.6);--fg:#0B1220;--t:#e3ebf5;--tb:#afc7e4;--ci:#4d82c2;}
+.pst_status_dot.map_objectstate_sensb .pst-w::after,.pst_status_dot.map_objectstate_hasblue .pst-w::after{content:"Paused";}
+.pst_status_dot.map_objectstate_sensp,.pst_status_dot.map_objectstate_hasorange{--c:#F59C00;--cl:#fac973;--cd:#9f6500;--g:rgba(245,156,0,0.6);--fg:#0B1220;--t:#fdefd6;--tb:#fbd28c;--ci:#a9751c;}
+.pst_status_dot.map_objectstate_sensp .pst-w::after,.pst_status_dot.map_objectstate_hasorange .pst-w::after{content:"Unusual";}
+.pst_status_dot.map_objectstate_sensy,.pst_status_dot.map_objectstate_hasyellow{--c:#F5C500;--cl:#fadf73;--cd:#9f8000;--g:rgba(245,197,0,0.6);--fg:#0B1220;--t:#fdf6d6;--tb:#fbe58c;--ci:#978024;}
+.pst_status_dot.map_objectstate_sensy .pst-w::after,.pst_status_dot.map_objectstate_hasyellow .pst-w::after{content:"Warning";}
+.pst_status_dot.map_objectstate_senso,.pst_status_dot.map_objectstate_hasack{--c:#ed5d66;--cl:#f5a6ab;--cd:#9a3c42;--g:rgba(237,93,102,0.6);--fg:#0B1220;--t:#fce5e7;--tb:#f7b6ba;--ci:#db5a63;}
+.pst_status_dot.map_objectstate_senso .pst-w::after,.pst_status_dot.map_objectstate_hasack .pst-w::after{content:"Down (Acknowledged)";}
+.pst_status_dot.map_objectstate_sensr,.pst_status_dot.map_objectstate_sensq,.pst_status_dot.map_objectstate_hasred,.pst_status_dot.map_objectstate_haspartialred{--c:#E30613;--cl:#f0767d;--cd:#94040c;--g:rgba(227,6,19,0.6);--fg:#FFFFFF;--t:#fbd7d9;--tb:#f28f95;--ci:#E30613;}
+.pst_status_dot.map_objectstate_sensr .pst-w::after,.pst_status_dot.map_objectstate_sensq .pst-w::after,.pst_status_dot.map_objectstate_hasred .pst-w::after,.pst_status_dot.map_objectstate_haspartialred .pst-w::after{content:"Down";}
+</style>
+  <a class="pst" href="/<#if value="@nodename" is="sensor" then="sensor" else="device" varexpand="value">.htm?id=<@objectid>" title="<#objectproperty name="name" show="text" id="<@objectid>">">
+    <svg class="pst-ic" viewBox="0 0 48 48" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle class="ic-fill" cx="24" cy="24" r="21"/></svg>
+  </a>
+  <#mapobject type="htmlafter" subid="<@subid>">
+</div>
+<style>
+.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
+.mssk .mst-gear{background:#FFFFFF;color:#1F3864;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.mssk:hover .mst-gear,.mssk .mst-gear:focus,.mssk.mst-open .mst-gear{opacity:1;}
+.mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.mssk .mst-cfg{display:none;}
+</style>
+<script src="/javascript/mapstudio/obj/ms-icon-cd49083ddf.js"></script>
+<script>
+(function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["icon"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
+</script>

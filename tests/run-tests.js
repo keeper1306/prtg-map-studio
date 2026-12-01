@@ -221,6 +221,47 @@ async function waitForServer() {
       { updBefore, updPill, updWin, updSkipped, updAgain, updOff, ghAsked });
     await page.unroute('https://raw.githubusercontent.com/**');
 
+    /* 1.16.0: an object with its own bar. Its tile adds it; the bar docked in the side panel changes its look; Push sends the look in
+       HTML Before; Review warns when the look was changed on the map since, and can take it over; a copied map brings its look back */
+    await start();
+    const tplTiles = await page.evaluate(() => [].map.call(document.querySelectorAll('#dashpanel .addgrid [data-add^="tpl:"]'), (b) => b.getAttribute('data-add')));
+    await page.evaluate(() => DASHAPI.add('tpl:graph'));
+    await page.waitForFunction(() => { const h = document.querySelector('#dform .tplhost > div'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.bar .t')); }, null, { timeout: 10000 });
+    const tplPick = await page.evaluate(() => {
+      const sr = document.querySelector('#dform .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (x) => /^Looks/.test(x.textContent)).click();
+      const lk = sr.querySelectorAll('.looks .lk')[2]; lk.click();
+      return { look: lk.getAttribute('data-v'), menus: [].map.call(sr.querySelectorAll('.r button.t'), (x) => x.textContent.replace(/\s*▾$/, '')) };
+    });
+    await page.waitForTimeout(400);
+    const tplItem = await page.evaluate(() => DASHAPI.pushItems()[0]);
+    const tplCfg = await page.evaluate((h) => DASHAPI.tplCfgOf(h), tplItem.html);
+    check('object with its own bar: tile, docked bar, look kept in HTML Before', tplTiles.length === 11 && tplCfg && tplCfg.look === tplPick.look &&
+      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && tplItem.object.value === 'map-studio-zz-graph-self-styling.htm', { tplTiles, tplPick, tplCfg, tplItem });
+    r = await push();
+    s = await state();
+    const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;
+    check('object with its own bar: Push sends its look', /Added 1 item/.test(r.msg) && JSON.stringify(await page.evaluate((h) => DASHAPI.tplCfgOf(h), tplSent || '')) === JSON.stringify(tplCfg), { r, items: s.items });
+    /* the gear on the map saved another look (PRTG keeps HTML Before with single quotes) */
+    const mapCfg = { look: tplPick.look, showTitle: false };
+    s.items[tplSub].html = "<i class='mst-cfg' data-c='" + encodeURIComponent(JSON.stringify(mapCfg)) + "'></i>";
+    await mock('/__reset?next=20&items=' + encodeURIComponent(JSON.stringify(s.items)));
+    await page.evaluate(() => PUSHAPI.review());
+    await page.waitForFunction(() => { const n = document.getElementById('pushtplwarn'); return n && !n.hidden; }, null, { timeout: 10000 }).catch(() => {});
+    const tplWarn = await page.evaluate(() => { const n = document.getElementById('pushtplwarn'); return n ? { hidden: n.hidden, text: n.textContent } : null; });
+    await page.evaluate(() => { const b = document.querySelector('#pushtplwarn button'); if (b) b.click(); });
+    await page.waitForTimeout(300);
+    const tplAfter = await page.evaluate(() => ({ cfg: DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html), go: document.getElementById('pushgo').hidden, msg: document.getElementById('pushstatus').textContent }));
+    check('object with its own bar: Review warns about a look saved on the map and takes it over', tplWarn && !tplWarn.hidden && /restyled on the map/.test(tplWarn.text) &&
+      JSON.stringify(tplAfter.cfg) === JSON.stringify(mapCfg) && tplAfter.go, { tplWarn, tplAfter });
+    const tplCopy = await page.evaluate(() => {
+      const ids = DASHAPI.addCopies([{ x: 10, y: 10, w: 300, h: 200, z: 5, cat: 'Map Studio Tests', name: 'Map Studio Graph', value: 'map-studio-zz-graph-self-styling.htm', target: { id: 3001, name: 'Sensor' },
+        before: "<i class='mst-cfg' data-c='" + encodeURIComponent(JSON.stringify({ look: 'Dark', kind: 'bars' })) + "'></i>" }]);
+      const m = JSON.parse(DASHAPI.layoutText()), it = m.items.filter((x) => x.id === ids[0])[0];
+      return it && it.p;
+    });
+    check('object with its own bar: a copied map brings its look back', tplCopy && tplCopy.tpl === 'graph' && tplCopy.cfg && tplCopy.cfg.kind === 'bars', tplCopy);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

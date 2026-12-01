@@ -29,6 +29,7 @@ lock = threading.Lock()
 CATALOGUE = {
     "Gauges": [{"name": "Gauge A", "value": "a.htm"}, {"name": "Gauge B", "value": "b.htm"}],
     "Custom HTML": [{"name": "Custom HTML element", "value": "x_ownhtmlonly.htm"}],
+    "Map Studio Tests": [{"name": "Map Studio Graph - restyle it on the map (test)", "value": "map-studio-zz-graph-self-styling.htm"}],
 }
 TYPES = {'.html': 'text/html', '.js': 'application/javascript', '.png': 'image/png', '.json': 'application/json'}
 
@@ -170,8 +171,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send(404, 'no such item')
                 for k in ('left', 'top', 'width', 'height'):
                     store[sub][k] = q.get(k)
-                if store is not state['items']:
-                    store[sub]['html'] = q.get('htmlbefore_', '')
+                store[sub]['html'] = q.get('htmlbefore_', '')
                 return self.send(200, 'ok')
             if path == '/api/deletesubobject.htm':
                 if mode.get('delfail'):

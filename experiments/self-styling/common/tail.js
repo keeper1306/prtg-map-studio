@@ -1,4 +1,6 @@
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's Map Designer or its hover preview) ---------- */
+  /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
+  if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}
   R.apply=apply;R.openFn=openBar;
   apply(R.open&&R.draft?R.draft:savedRaw());
   if(typeof onMutate==='function'&&window.MutationObserver){

@@ -376,7 +376,27 @@ try{
       box.appendChild(lab);
     }
     reviewKinds(p,box);
+    reviewTpl(c,box);
     refreshGo();
+  }
+  /* 1.16.0: an object with its own bar can be restyled on the map with its gear (Save for everyone writes its HTML Before). Before a
+     push, each one pushed before is read back from PRTG (one call per item): when its look there is not what was pushed, the list says
+     so, and the look can be taken over onto the canvas. Otherwise the last one to save wins. */
+  function reviewTpl(c,box){
+    var rec=getRec(), list=c.items.filter(function(it){return it.subid&&DASHAPI.tplIs&&DASHAPI.tplIs(it.id)&&rec.items[it.id]&&rec.items[it.id].sent;});
+    if(!list.length)return;
+    var note=document.createElement('div');note.className='note pst warn';note.hidden=true;note.id='pushtplwarn';box.appendChild(note);
+    list.forEach(function(it){
+      xeFetch(it.subid).then(function(b){
+        var now=DASHAPI.tplCfgOf(b.before), was=DASHAPI.tplCfgOf(rec.items[it.id].sent.html);
+        if(JSON.stringify(now||{})===JSON.stringify(was||{})||!note.isConnected)return;
+        var p=document.createElement('p'), btn=document.createElement('button');
+        p.textContent='\u201C'+it.name+'\u201D was restyled on the map in PRTG since the last push. '+(it.status==='changed'?'Pushing now replaces that look with the one on the canvas. ':'Push leaves it as it is, because nothing changed here. ');
+        btn.type='button';btn.className='btn ghost sm';btn.textContent='Use the look from the map';
+        btn.addEventListener('click',function(){if(DASHAPI.tplSet(it.id,now||{})){var r=getRec();var np=plan().filter(function(x){return x.id===it.id;})[0];if(np&&r.items[it.id]&&r.items[it.id].sent){r.items[it.id].sent.html=np.html;putRec(r);}review();}});
+        p.appendChild(document.createTextNode(' '));p.appendChild(btn);note.appendChild(p);note.hidden=false;
+      },function(){});
+    });
   }
   /* 1.15.6: ask PRTG whether each object can show on its target (one small preview request per object and target, cached), and warn
      under the list when PRTG says it cannot. A warning, not a block: the push still goes ahead if asked. */
@@ -2758,6 +2778,9 @@ try{
       +'if(document.readyState==="complete")later();else window.addEventListener("load",later);'
       +'})();<\/script>';
   }
+  /* 1.16.0: an object with its own bar reads its look from HTML Before, which PRTG puts first inside the object; a preview has none,
+     so the item's settings go there */
+  function pvCfg(inner,tag){if(!tag)return inner;return String(inner).replace(/<div\b[^>]*\bclass="[^"]*\bmap_object\b[^"]*"[^>]*>/,function(m){return m+tag;});}
   function pvNeedsLibs(ent){return /data-plugin=/.test((ent&&ent.inner)||'');}
   function pvDoc(ent,o){
     var origin=(base()||pageOrigin()||''), box=(o.mode!=='content'), w=box?o.w:1400, h=box?o.h:900,
@@ -2766,7 +2789,7 @@ try{
       +'<style>html,body,#mapshow,#mapshow .view,#mapview{margin:0;padding:0;background:transparent!important;box-shadow:none!important;border:0!important}html,body{overflow:hidden}'
       +'#pvhost .map_object{position:absolute!important;left:'+PAD+'px!important;top:'+PAD+'px!important;margin:0!important;'+size+'}</style>'
       +(pvNeedsLibs(ent)?(EX.libs||''):'')
-      +'</head><body id="mainbody" data-theme="0" class="language_en"><div id="mapshow"><div class="view" style="position:static;overflow:visible"><div id="mapview" style="position:relative;width:'+(w+2*PAD)+'px;height:'+(h+2*PAD)+'px;overflow:visible"><div id="pvhost">'+ent.inner+'</div></div></div></div>'
+      +'</head><body id="mainbody" data-theme="0" class="language_en"><div id="mapshow"><div class="view" style="position:static;overflow:visible"><div id="mapview" style="position:relative;width:'+(w+2*PAD)+'px;height:'+(h+2*PAD)+'px;overflow:visible"><div id="pvhost">'+pvCfg(ent.inner,o.cfg)+'</div></div></div></div>'
       +(pvNeedsLibs(ent)?pvGaugeFallback()+pvInitScript('pvhost'):'')+pvStatusScript(o.id)+'</body></html>';
   }
   /* Neither this page nor the sandbox frame can read inside a preview (both are opaque-origin), so the
@@ -2909,8 +2932,8 @@ try{
         w.appendChild(f);L.appendChild(w);
       }
       f=w.firstChild;
-      if(w.getAttribute('data-key')!==key){
-        w.setAttribute('data-key',key);
+      if(w.getAttribute('data-key')!==key+(o.cfg||'')){
+        w.setAttribute('data-key',key+(o.cfg||''));
         if(pvNeedsLibs(ent)&&EX.libsFor!==(base()||pageOrigin()||'')&&!PV.libWait){
           PV.libWait=exLibs().then(function(){PV.libWait=null;[].forEach.call(pvLayer().querySelectorAll('.dprevitem'),function(x){x.removeAttribute('data-key');});pvSync();},function(){PV.libWait=null;});
         }
@@ -2965,8 +2988,9 @@ try{
   /* 1.15.7: every kind of object a file can be put on, best first (device, group, probe, then sensor; a sensor first when only a
      sensor will do), so a new object can be bound to a default it really supports */
   function kindsOf(e){
-    var ov=kindStore()[e.value], code, m, ts, out=[], lk;
+    var ov=kindStore()[e.value], code, m, ts, out=[], lk, tp=(window.MSTPL||[]).filter(function(x){return x.file===e.value;})[0];
     if(ov==='p'||ov==='g'||ov==='d'||ov==='s')return [ov];
+    if(tp)return tp.kinds.length?tp.kinds.slice():['d','g','p'];
     code=libCodeFor(e);
     if(code){
       m=/<#checkobjecttype[^>]*objecttype="([^"]*)"/.exec(code);
@@ -3791,7 +3815,7 @@ try{
   }
   (function(){var b=$('fbopen');if(b)b.addEventListener('click',fbOpen);})();
 
-  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview};
+  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor};
   updateButtons();
   storageGet(function(items){
     if(items.pm_lastServer){$('pushserver').value=items.pm_lastServer;$('pushserver').dispatchEvent(new Event('input'));}

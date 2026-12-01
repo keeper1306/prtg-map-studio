@@ -790,6 +790,25 @@ try{
       if(S&&S.maps&&S.maps.length)f.snap=S.maps.map(function(m){return {id:parseInt(m.objid,10)||0,name:String(m.name||'')};});
       it.p.before=OBJAPI.mapdir.before(f);
     }
+    /* 1.16.0: the objects with their own bar (extension/templates/, made by experiments/self-styling/tools/build.js). PRTG has one
+       file per kind of object; each item keeps its look and options in its HTML Before (<i class="mst-cfg" data-c="...">), which the
+       file's code reads on the map. Here they are changed with the same bar the gear opens on the map, docked in the side panel. */
+    function tplOf(t){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].t===t)return L[i];return null;}
+    function tplByFile(f){var L=window.MSTPL||[], i;for(i=0;i<L.length;i++)if(L[i].file===f)return L[i];return null;}
+    function isTpl(it){return !!(it&&it.type==='prtgobj'&&it.p&&it.p.tpl&&tplOf(it.p.tpl));}
+    var TPLRE=/<i\s+class=["']mst-cfg["'][^>]*>\s*<\/i>\n?/i;
+    /* the settings in an HTML Before (PRTG gives it back with single quotes); null when there are none */
+    function tplCfgOf(h){
+      var m=/class=["']mst-cfg["'][^>]*data-c=(["'])([^"']*)\1/.exec(String(h||'')), c;if(!m)return null;
+      try{c=JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return null;}
+      return (c&&typeof c==='object'&&!Array.isArray(c))?c:null;
+    }
+    /* as the file's own Save for everyone writes it (common/save.js, cfgTag): lines of 200, the settings first, the rest kept */
+    function tplTag(c){var s=encodeURIComponent(JSON.stringify(c||{})), o=[], i;for(i=0;i<s.length;i+=200)o.push(s.slice(i,i+200));return '<i class="mst-cfg" data-c="'+o.join('\n')+'"></i>';}
+    function tplSync(it){
+      var rest=String(it.p.before||'').replace(TPLRE,'').replace(/^\s+/,''), has=Object.keys(it.p.cfg||{}).length>0;
+      it.p.before=(has?tplTag(it.p.cfg):'')+(has&&rest?'\n':'')+rest;
+    }
     function fenceAbs(it){return it.p.fence.pts.map(function(p){return [it.x+p[0]/100*it.w,it.y+p[1]/100*it.h];});}
     /* the box hugs the points with room for the posts and the glow; the points are then written again in % of the new box */
     function fenceSetAbs(it,A){
@@ -2705,6 +2724,52 @@ try{
     var ib=el_('button','btn ghost');ib.type='button';ib.textContent='Download the install script';ib.addEventListener('click',function(){OBJAPI.fence.installScript();});out.push(ib);
     return acc(f.kind==='line'?'Line':'Fence',out,true);
   }
+  /* the settings of an object with its own bar: the bar itself, run from the object's own code file (templates/obj/), docked here.
+     It stays the same element while the same item is selected, so open menus stay open when the panel is drawn again. */
+  var TPLED={id:null,t:'',host:null,api:null,last:'',timer:null,load:{}};
+  function tplLoad(T){
+    if(window.__MSK&&window.__MSK[T.t])return Promise.resolve();
+    if(TPLED.load[T.t])return TPLED.load[T.t];
+    return (TPLED.load[T.t]=new Promise(function(ok,no){
+      var ix=document.querySelector('script[src*="templates/index.js"]'), s=document.createElement('script');   /* next to the index (the web copy serves it from elsewhere) */
+      s.src=(ix?ix.getAttribute('src').replace(/index\.js(\?.*)?$/,''):'templates/')+T.code;
+      s.onload=function(){if(window.__MSK&&window.__MSK[T.t])ok();else no(new Error('its code did not start'));};
+      s.onerror=function(){delete TPLED.load[T.t];no(new Error('its code file is missing'));};
+      document.head.appendChild(s);
+    }));
+  }
+  function tplEnd(){if(TPLED.api){try{TPLED.api.destroy();}catch(e){}}clearTimeout(TPLED.timer);TPLED.api=null;TPLED.host=null;TPLED.id=null;TPLED.t='';TPLED.last='';}
+  function tplForm(it){
+    var T=tplOf(it.p.tpl), out=[], box=el_('div','tplbar');
+    out.push(box);
+    if(TPLED.id===it.id&&TPLED.t===T.t&&TPLED.host){
+      box.appendChild(TPLED.host);
+      if(TPLED.api&&JSON.stringify(it.p.cfg||{})!==TPLED.last){TPLED.api.set(it.p.cfg||{});TPLED.last=JSON.stringify(it.p.cfg||{});}   /* Undo, or PRTG's look taken over */
+    }else{
+      tplEnd();
+      var host=el_('div','tplhost');box.appendChild(host);
+      TPLED.id=it.id;TPLED.t=T.t;TPLED.host=host;TPLED.last=JSON.stringify(it.p.cfg||{});
+      host.appendChild(el_('p','note pst','Loading the '+T.title.toLowerCase()+'’s options…'));
+      tplLoad(T).then(function(){
+        if(TPLED.host!==host)return;
+        host.textContent='';
+        TPLED.api=window.__MSK[T.t](null,{root:document.createElement('div'),host:host,cfg:JSON.parse(JSON.stringify(it.p.cfg||{})),
+          size:function(){var x=byId(TPLED.id);return x?{w:Math.round(x.w),h:Math.round(x.h)}:{w:400,h:300};},
+          change:function(c){
+            var x=byId(TPLED.id);if(!x||!isTpl(x))return;
+            x.p.cfg=c;TPLED.last=JSON.stringify(c);tplSync(x);
+            clearTimeout(TPLED.timer);TPLED.timer=setTimeout(function(){var y=byId(TPLED.id);if(y){refreshItem(y);buildList();}commit();},250);   /* the canvas follows a moment later (a slider sends many changes) */
+          }});
+        if(!TPLED.api)host.appendChild(el_('p','note pst err','The options could not be shown.'));
+      },function(err){if(TPLED.host===host){host.textContent='';host.appendChild(el_('p','note pst err','The options could not be loaded: '+err.message+'.'));}});
+    }
+    var pg=el_('label','dfld inline'), pc=el_('input');pc.type='checkbox';pc.checked=!!(it.p.cfg&&it.p.cfg.publicGear);
+    pg.appendChild(pc);pg.appendChild(el_('span',null,'Show the gear on public links too (visitors change only their own screen)'));
+    pc.addEventListener('change',function(){var c=JSON.parse(JSON.stringify(it.p.cfg||{}));if(pc.checked)c.publicGear=true;else delete c.publicGear;it.p.cfg=c;TPLED.last=JSON.stringify(c);if(TPLED.api)TPLED.api.set(c);tplSync(it);refreshItem(it);commit();});
+    out.push(pg);
+    out.push(el_('p','note pst','The same bar as the gear opens on the map in PRTG. What you choose here goes to PRTG with Push, in this item’s HTML Before; a look saved on the map with the gear comes back here with Review. Every '+T.title.toLowerCase()+' uses one file in PRTG, '+T.file+'.'));
+    return acc(T.title,out,true);
+  }
   /* the settings of a map directory */
   function mapdirForm(it){
     var f=it.p.mapdir, out=[];
@@ -3045,6 +3110,7 @@ try{
     formEl.innerHTML='';INL.geo=null;STD.geo=null;STD.code=null;
     codeEl=null;
     var it=byId(D.sel);
+    if(TPLED.id!==null&&!(it&&it.id===TPLED.id&&isTpl(it)))tplEnd();   /* another item: the docked bar goes */
       if(window.SECAPI)SECAPI.note('Selected',it?itemName(it):'nothing selected');
     if(!it){formEl.appendChild(el_('p','note pst','Click an item on the canvas to change how it looks.'));inlSync();return;}
     if(it.type==='frame'&&it.p.mapBg){
@@ -3064,6 +3130,7 @@ try{
         var on=el_('p','note pst');on.textContent='Object file: '+it.p.cat+': '+it.p.name;formEl.appendChild(on);
         if(isFence(it))formEl.appendChild(fenceForm(it));
         if(isMapDir(it))formEl.appendChild(mapdirForm(it));
+        if(isTpl(it))formEl.appendChild(tplForm(it));
         var tw=el_('div','dfld');tw.appendChild(el_('label',null,'Target (PRTG object ID)'));
         var ti=el_('input');ti.type='number';ti.min='0';ti.value=String((it.p.target&&it.p.target.id)||0);ti.id='dtgtid';
         ti.addEventListener('input',function(){var v=parseInt(ti.value,10)||0;it.p.target={id:v,name:(it.p.target&&v===it.p.target.id)?it.p.target.name:''};it.p.targetDefault=false;refreshItem(it);});
@@ -3077,7 +3144,7 @@ try{
         sw.appendChild(ss);formEl.appendChild(sw);
         var tn=el_('p','note pst');tn.id='dtgtname';tn.textContent=((it.p.target&&it.p.target.name)?('Showing: '+it.p.target.name):((it.p.target&&it.p.target.id)?'Showing the PRTG object with this ID.':'No target chosen yet.'))+(it.p.targetDefault?' This is the preview default: choose the real one under Objects already in PRTG.':'')+(it.p.was?' On the copied map it showed: '+it.p.was+'.':'');formEl.appendChild(tn);
         var ts=el_('p','note pst');ts.id='dtgtstat';ts.setAttribute('data-id',String(it.id));ts.style.cssText='word-break:break-all;user-select:text';ts.textContent=DASHAPI.pvstatText?DASHAPI.pvstatText(it.id):'';formEl.appendChild(ts);
-        formEl.appendChild(el_('p','note','The object\u2019s look comes from its file in PRTG, so there is nothing to paste. Choose what it shows under Objects already in PRTG, or type its ID. 0 means none.'));
+        if(!isTpl(it))formEl.appendChild(el_('p','note','The object\u2019s look comes from its file in PRTG, so there is nothing to paste. Choose what it shows under Objects already in PRTG, or type its ID. 0 means none.'));
         if(isMapDir(it)){[tw,sw,tn,ts,formEl.lastChild].forEach(function(x){if(x&&x.parentNode)x.parentNode.removeChild(x);});}   /* a map directory shows no PRTG object */
       }else if(it.type==='frame'){
       if(!it.p.shape)formEl.appendChild(mk(it,'Move contents with this frame','group','check'));
@@ -3151,6 +3218,13 @@ try{
       else if(type==='chip'){it.p=newChipP();}
         else if(type==='fence'||type==='fline'){it.type='prtgobj';it.w=300;it.h=220;it.p={cat:OBJAPI.fence.cat,name:OBJAPI.fence.name,value:OBJAPI.fence.file,target:{id:0,name:''},fence:OBJAPI.fence.newItem(type==='fline'?'line':'fence')};fenceSync(it);}
         else if(type==='mapdir'){it.type='prtgobj';it.w=560;it.h=300;it.p={cat:OBJAPI.mapdir.cat,name:OBJAPI.mapdir.name,value:OBJAPI.mapdir.file,target:{id:0,name:''},mapdir:OBJAPI.mapdir.newItem()};mapdirSync(it);}
+        else if(/^tpl:/.test(type)){   /* one of the objects with their own bar, on the default target of a kind it takes */
+          var T=tplOf(type.slice(4)), tg;if(!T){D.nextId--;return;}
+          it.type='prtgobj';it.w=Math.min(T.w||320,D.w);it.h=Math.min(T.h||220,D.h);
+          it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:{},before:''};
+          tg=(T.kinds.length&&window.PUSHAPI&&PUSHAPI.bindFor)?PUSHAPI.bindFor(T.kinds):null;
+          if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=true;}
+        }
         else if(type==='prtgobj'){it.w=(extra&&extra.w)||320;it.h=(extra&&extra.h)||200;it.p={cat:extra.cat,name:extra.name,value:extra.value,target:extra.target?{id:parseInt(extra.target.id,10)||0,name:extra.target.name||''}:{id:0,name:''}};if(extra.target)it.p.targetDefault=true;}   /* a default target, until you choose the real one */
       else{it.state=defaultState(type);}
       var siblings=0;
@@ -3712,6 +3786,7 @@ try{
         if(e.sizing)it.p.sizing=e.sizing;
         if(window.OBJAPI&&OBJAPI.fence&&e.value===OBJAPI.fence.file){var fz=OBJAPI.fence.fromBefore(e.before);if(fz)it.p.fence=fz;}   /* a fence drawn here before: its outline comes back from HTML Before */
         if(window.OBJAPI&&OBJAPI.mapdir&&e.value===OBJAPI.mapdir.file){var mz=OBJAPI.mapdir.fromBefore(e.before);if(mz)it.p.mapdir=mz;}
+        var tz=tplByFile(e.value);if(tz){it.p.tpl=tz.t;it.p.cfg=tplCfgOf(e.before)||{};}   /* its look comes back from HTML Before */
         it.ord=layerOf(it)*100000+(++D.ordSeq);
         D.items.push(it);ids.push(it.id);
       });
@@ -3723,7 +3798,11 @@ try{
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};
     DASHAPI.add=function(type){addItem(type);};
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
-    DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it)});});return out;};
+    DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):''});});return out;};
+    /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */
+    DASHAPI.tplCfgOf=tplCfgOf;
+    DASHAPI.tplIs=function(id){return isTpl(byId(id));};
+    DASHAPI.tplSet=function(id,c){var it=byId(id);if(!isTpl(it))return false;it.p.cfg=(c&&typeof c==='object')?JSON.parse(JSON.stringify(c)):{};tplSync(it);refreshItem(it);if(D.sel===id)buildForm();commit();return true;};
     DASHAPI.setNatural=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='content')return;w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(it.w===w&&it.h===h)return;it.w=w;it.h=h;var n=nodeOf(id);if(n){n.style.width=w+'px';n.style.height=h+'px';}var gf={};gf[id]=1;glueFollowers(gf);updateSel();buildList();if(D.sel===id)buildForm();};
     DASHAPI.applyInitial=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='box'||!(it.w===320&&it.h===200))return false;it.w=w;it.h=h;renderAll();var gf2={};gf2[id]=1;glueFollowers(gf2);return true;};   /* the size the object file itself asks for, if you have not changed the default */
     DASHAPI.rerender=function(){renderAll();};
