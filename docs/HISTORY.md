@@ -257,6 +257,20 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The gear in PRTG's Map Designer (1.20.0, 2026-12-01)
+
+- Measured first on map 2292 (see CLAUDE.md section 6, E): moving sends `top,left` only; the Properties panel's Save sends all
+  fields and wiped a look saved after the item was selected.
+- Built: the gear shows in the designer (`tail.js`); no size outline there (`bar.js`, `tail.js`); after Save for everyone the
+  panel's HTML Before is brought up to date (`designerPanel` in `save.js`); the gear is above PRTG's `.map_object_overlay`
+  (z-index 99999 on every designer item) at 100000 (`kit.css`, the table's `style.css`).
+- Checked on the lab PRTG: Graph selected in the designer, its gear opened the bar (item neither moved nor deselected), Executive
+  dark saved for everyone, the panel showed the new HTML Before, the panel's Save (layer retyped) kept the look; then put back as
+  it was. After installing, 11 of the 18 gears on map 2292 were the top element at their spot; the other 7 were off screen, under
+  the Properties panel or under other items of that test map. Stand-in: all 15 ALL PASS (the harness now expects the gear in the
+  designer); Map Studio's tests 27 pass.
+- Not checked: two browsers on the same item at once (last save wins).
+
 ## One standard bar and the 13 looks on every object (1.19.0, 2026-12-01)
 
 - As in the mockup the owner approved: see CLAUDE.md section 6, D. Kit objects were already in this order.

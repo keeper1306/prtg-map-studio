@@ -181,7 +181,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**Next (owner's list, 2026-12-01): A, B and D done (1.18.1, 1.19.0); E (gear in the Map Designer) to do.** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
+**Owner's list of 2026-12-01: all done (A, B 1.18.1, D 1.19.0, E 1.20.0).** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
 - A. Measured (done, 2026-12-01; test map 2292 "Map Studio test - all objects (safe to delete)", all 15 objects; notes in
   `docs/HISTORY.md`, "PRTG objects measured in PRTG"). What fails and why:
   (1) an object newly dropped in PRTG's Map Designer arrives without its scripts (0 scripts in it, `__mst` never set), so it shows
@@ -207,13 +207,12 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   old styles gone, Fixed | Flexible = Fit. Map directory: a look writes its colours into the settings, and Map Studio's own
   editor keeps them (`f.colors`, `f.look` in 09). Fence: a look sets only the words' font (colours are the sensor's state), kept by
   Map Studio too. Table: Title after its own menus. Left as they are: Geo map and Link style (no looks in Map Studio).
-- E. Gear in PRTG's Map Designer: measured 2026-12-01 (map 2292, item 7), not built. Moving an item sends only `top,left`
-  (`editmapobject`), so a look saved with the gear stays. The Properties panel reads the item when it is selected and its Save
-  button sends every field it shows, HTML Before included: a look saved with the gear after the item was selected was wiped by
-  Save (`prob_htmlbefore` is the panel's field). Plan if the owner agrees: show the gear in the designer; after Save for everyone
-  write the new HTML Before into `#prob_htmlbefore` when the panel shows that item (same page); no size outline there (PRTG
-  has its own); the gear's mousedown does not start PRTG's drag. Left: someone else with the same item selected in another
-  browser can still overwrite it (last save wins, the owner's rule).
+- E. Done in 1.20.0: the gear shows in PRTG's Map Designer (not in its preview). Measured before: moving an item sends only
+  `top,left`; the Properties panel's Save sends every field, HTML Before included, from the copy it read when the item was selected.
+  So after Save for everyone in the designer, `designerPanel` (save.js) writes the new HTML Before into `#prob_htmlbefore` when
+  the panel shows that item (matched by `prob_top`/`prob_left`); checked: the panel's Save then keeps the look. PRTG lays
+  `.map_object_overlay` (z-index 99999) over every designer item, so the gear is at z-index 100000. No size outline there.
+  Left: someone else with the same item selected in another browser can still overwrite it (last save wins).
 
 **Done in 1.16.0: one object per type** (approved 2026-12-01). The PRTG objects (`map-studio-object-<type>.htm`, sources in
 `experiments/self-styling/`, copied into `extension/templates/` by `tools/build.js`, which must be run again after changing the
@@ -248,8 +247,7 @@ HTML Before (`editmapobject`) or in this browser; public links get the gear only
 item. The new types carry Map Studio's own builder code (copied from 09-objects.js at build time, checked byte for byte), so
 `tools/build.js` must be run again after a change to those builders. All eleven checked on the lab PRTG (map 2254, notes in
 `docs/HISTORY.md`, "Self-styling test objects" and "Self-styling Geo map and Link style"); not checked: public links on the
-real PRTG, the new UI. Still open: the gear in PRTG's Map Designer (off on purpose; risk: the designer may send back its old copy
-of HTML Before), moving the item. Each item keys its CSS on its own id (`scopeCss` in `common/kit.js`), so two copies of one
+real PRTG, the new UI. Since 1.20.0 the gear also shows in PRTG's Map Designer (see E above). Still open: moving the item. Each item keys its CSS on its own id (`scopeCss` in `common/kit.js`), so two copies of one
 file on a map keep their own looks.
 
 Offered, no answer yet:

@@ -1733,6 +1733,14 @@ function hex(v){
     return '<i class="'+CFGCLS+'"'+(CFGCLS==='mst-cfg'?'':' style="display:none"')+' data-c="'+parts.join('\n')+'"></i>';
   }
   var CFGRE=new RegExp('<i\\s+class=["\']'+CFGCLS+'["\'][^>]*>\\s*<\\/i>','i');
+  /* 1.20.0: PRTG's Map Designer reads an item into its Properties panel when it is selected, and the panel's Save sends all of it
+     back, HTML Before included (measured on 26.4): when the panel shows this item, its HTML Before is brought up to date */
+  function designerPanel(sz,j){
+    if(!inDesigner()||!sz)return;
+    var d=document, hb=d.getElementById('prob_htmlbefore'), t=d.getElementById('prob_top'), l=d.getElementById('prob_left');
+    if(!hb||!t||!l||parseInt(t.value,10)!==sz.t||parseInt(l.value,10)!==sz.l)return;
+    hb.value=String(j.htmlbefore||'').replace(/&apos;/g,'"');
+  }
   function saveShared(c){
     if(!MAP||!SUB)return Promise.reject(new Error('Could not tell which map and item this is'));
     var q='id='+encodeURIComponent(MAP)+'&subid='+encodeURIComponent(SUB)+'&type=objectproperties', SZ=null;
@@ -1756,6 +1764,7 @@ function hex(v){
       if(String(j.htmlbefore||'').indexOf(CFGCLS)< 0)throw new Error('PRTG did not keep the new look');
       if(SZ&&(parseInt(j.width,10)!==SZ.w||parseInt(j.height,10)!==SZ.h))throw new Error('PRTG did not keep the new size');
       sizeSaved();
+      designerPanel(SZ,j);
       var el=root.querySelector('.'+CFGCLS);
       if(!el){el=document.createElement('i');el.className=CFGCLS;el.style.display='none';root.insertBefore(el,root.firstChild);}
       el.setAttribute('data-c',packed(c));
@@ -1917,7 +1926,7 @@ function hex(v){
     if(!ED&&barHost())return;
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
     var d=ED?ED.cfg:R.draft, pub=ED?false:isPublic(), view=TOPDOC.defaultView||window;
-    if(!ED){liveRoot().classList.add('mst-open');if(!pub)selShow();}
+    if(!ED){liveRoot().classList.add('mst-open');if(!pub&&!inDesigner())selShow();}   /* PRTG's Map Designer has its own size handles */
     /* one bar at a time: another object's bar closes (dropping what it did not save) */
     if(!ED)[].forEach.call(TOPDOC.querySelectorAll('[data-mst-bar]'),function(h){if(h.__close)h.__close();else h.remove();});
     var host=el('div'), where=ED?'':placeOf(liveRoot());
@@ -2233,7 +2242,7 @@ function hex(v){
       pfText(U,e3,'Stale after (minutes; blank = 3 sensor scans)','stale','',6);pfText(U,e3,'Age from a channel','ageCh','',60);
     },'shotsw');
   }
-  /* ---------- start: draw with the saved settings, then the gear (not in PRTG's Map Designer or its hover preview) ---------- */
+  /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */
   /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}
   R.apply=apply;R.openFn=openBar;
@@ -2272,7 +2281,7 @@ function hex(v){
     });
     mo.observe(root,{childList:true,subtree:true});
   }
-  if(inPreview()||inDesigner())return;
+  if(inPreview())return;   /* 1.20.0: the gear shows in PRTG's Map Designer too (not in its preview) */
   if(isPublic()&&!readShared().publicGear)return;
   var g=el('button','mst-gear',GEAR,document);g.type='button';g.title='Change how this '+NOUN+' looks';g.setAttribute('aria-label','Change how this '+NOUN+' looks');
   ['mousedown','dblclick'].forEach(function(ev){g.addEventListener(ev,function(e){e.stopPropagation();});});
@@ -2280,7 +2289,7 @@ function hex(v){
   root.appendChild(g);
   if(R.open&&R.size)sizeApply();
   if(R.open&&!barHost())openBar();
-  else if(R.open){root.classList.add('mst-open');if(!isPublic())selShow();}
+  else if(R.open){root.classList.add('mst-open');if(!isPublic()&&!inDesigner())selShow();}
 };
 /* PRTG's Map Designer adds a dropped object without its scripts: any Map Studio object on the page that has not started is
    started here (its type and its code file are on its own element); once per page, whichever code file comes first */

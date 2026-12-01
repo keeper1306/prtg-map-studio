@@ -228,7 +228,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   reset();mode='designer';
   await p.goto('http://prtg.test/controls/mapdesigner.htm?id=2252');await p.waitForTimeout(600);
   const sz=await S();
-  check('Map Designer: drawn, no gear',sz&&!sz.gear&&errs.length===0,{sz,errs});
+  check('Map Designer: drawn, with the gear (1.20.0)',sz&&sz.gear&&errs.length===0,{sz,errs});
   if(TYPE==='links')check('Map Designer: the Link style shows its picture ('+sz.chip+')',sz.chip&&sz.chip!=='none',sz.chip);
   mode='preview';
   await p.goto('http://prtg.test/controls/maponly.htm?id=2252');await p.waitForTimeout(600);

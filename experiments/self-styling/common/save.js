@@ -42,6 +42,14 @@
     return '<i class="'+CFGCLS+'"'+(CFGCLS==='mst-cfg'?'':' style="display:none"')+' data-c="'+parts.join('\n')+'"></i>';
   }
   var CFGRE=new RegExp('<i\\s+class=["\']'+CFGCLS+'["\'][^>]*>\\s*<\\/i>','i');
+  /* 1.20.0: PRTG's Map Designer reads an item into its Properties panel when it is selected, and the panel's Save sends all of it
+     back, HTML Before included (measured on 26.4): when the panel shows this item, its HTML Before is brought up to date */
+  function designerPanel(sz,j){
+    if(!inDesigner()||!sz)return;
+    var d=document, hb=d.getElementById('prob_htmlbefore'), t=d.getElementById('prob_top'), l=d.getElementById('prob_left');
+    if(!hb||!t||!l||parseInt(t.value,10)!==sz.t||parseInt(l.value,10)!==sz.l)return;
+    hb.value=String(j.htmlbefore||'').replace(/&apos;/g,'"');
+  }
   function saveShared(c){
     if(!MAP||!SUB)return Promise.reject(new Error('Could not tell which map and item this is'));
     var q='id='+encodeURIComponent(MAP)+'&subid='+encodeURIComponent(SUB)+'&type=objectproperties', SZ=null;
@@ -65,6 +73,7 @@
       if(String(j.htmlbefore||'').indexOf(CFGCLS)<0)throw new Error('PRTG did not keep the new look');
       if(SZ&&(parseInt(j.width,10)!==SZ.w||parseInt(j.height,10)!==SZ.h))throw new Error('PRTG did not keep the new size');
       sizeSaved();
+      designerPanel(SZ,j);
       var el=root.querySelector('.'+CFGCLS);
       if(!el){el=document.createElement('i');el.className=CFGCLS;el.style.display='none';root.insertBefore(el,root.firstChild);}
       el.setAttribute('data-c',packed(c));
