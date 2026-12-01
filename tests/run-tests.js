@@ -211,7 +211,7 @@ async function waitForServer() {
     const updSmall = await page.evaluate((cv) => { const p = cv.split('.'); const v = p[0] + '.' + p[1] + '.' + (Number(p[2]) + 1);
       localStorage.setItem('prtgMapTool.update', JSON.stringify({ at: Date.now(), v, notes: [{ v, t: 'A fix.' }], more: 0 })); MSUPD.paint();
       const hid = document.getElementById('updbtn').hidden; MSUPD.open(); const t = document.getElementById('updttl').textContent;
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return { hid, t, v, big: MSUPD.big('1.16.0', cv) && MSUPD.big('2.0.0', cv) && !MSUPD.big(v, cv) }; }, curVer);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return { hid, t, v, big: MSUPD.big(p[0] + '.' + (Number(p[1]) + 1) + '.0', cv) && MSUPD.big((Number(p[0]) + 1) + '.0.0', cv) && !MSUPD.big(v, cv) }; }, curVer);   /* the next middle and first numbers, whatever this version is */
     check('new version notice: a fix is not announced, a new middle number is',
       updSmall.hid && updSmall.t.indexOf(updSmall.v + ' is available') > -1 && updSmall.big, updSmall);
     check('new version notice: button, what changed, direct download, skip, switch off',
@@ -237,8 +237,11 @@ async function waitForServer() {
     await page.waitForTimeout(400);
     const tplItem = await page.evaluate(() => DASHAPI.pushItems()[0]);
     const tplCfg = await page.evaluate((h) => DASHAPI.tplCfgOf(h), tplItem.html);
+    const tplUi = await page.evaluate(() => ({ dash: document.getElementById('mDash').classList.contains('on'), first: document.querySelector('#modebar .tabs button').id,
+      data: (document.querySelector('#dform .tpldata') || {}).textContent || '', step: (document.getElementById('dtabs') || {}).textContent || '' }));
+    check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Data: .+works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('object with its own bar: tile, docked bar, look kept in HTML Before', tplTiles.length === 11 && tplCfg && tplCfg.look === tplPick.look &&
-      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && tplItem.object.value === 'map-studio-zz-graph-self-styling.htm', { tplTiles, tplPick, tplCfg, tplItem });
+      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem });
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;
@@ -256,7 +259,7 @@ async function waitForServer() {
     check('object with its own bar: Review warns about a look saved on the map and takes it over', tplWarn && !tplWarn.hidden && /restyled on the map/.test(tplWarn.text) &&
       JSON.stringify(tplAfter.cfg) === JSON.stringify(mapCfg) && tplAfter.go, { tplWarn, tplAfter });
     const tplCopy = await page.evaluate(() => {
-      const ids = DASHAPI.addCopies([{ x: 10, y: 10, w: 300, h: 200, z: 5, cat: 'Map Studio Tests', name: 'Map Studio Graph', value: 'map-studio-zz-graph-self-styling.htm', target: { id: 3001, name: 'Sensor' },
+      const ids = DASHAPI.addCopies([{ x: 10, y: 10, w: 300, h: 200, z: 5, cat: 'Map Studio', name: 'Map Studio Graph', value: 'map-studio-object-graph.htm', target: { id: 3001, name: 'Sensor' },
         before: "<i class='mst-cfg' data-c='" + encodeURIComponent(JSON.stringify({ look: 'Dark', kind: 'bars' })) + "'></i>" }]);
       const m = JSON.parse(DASHAPI.layoutText()), it = m.items.filter((x) => x.id === ids[0])[0];
       return it && it.p;

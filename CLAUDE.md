@@ -181,26 +181,16 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**In progress: one template per object (approved 2026-12-01, "Ejecutá tus ideas").** Map Studio stops making a file per
-combination of options: one file per object type (the self-styling objects), installed once, each map item keeping its look in
-its HTML Before, editable on the PRTG map (gear) and in Map Studio's Map designer. Owner's decisions: last save wins, with a
-warning before publishing when PRTG changed since the map was opened; PRTG's own rights decide who may Save for everyone; frames
-hold items only when asked. Order and state:
-1. Phase 0, PRTG 26.4 checked and measured: done (1.15.9; `docs/HISTORY.md`).
-2. Code in shared files under `webroot\javascript\mapstudio\obj\`: done for the test objects.
-3. Phase 1, fill the gaps: Graph covers every kind it draws itself (done). Left out on purpose: the device gauge (PRTG plugin
-   and tags differ per object type; gauges are for sensors since 1.8.1), PRTG's own picture graph, icons and classic sunburst
-   (PRTG's own files), the camera tile (its address would sit in HTML Before), the Geo map's legend size (a PRTG tag value).
-4. Phase 2, edit these objects in Map Studio's Map designer: done on `connectors`, not released (version still 1.15.9). The side
-   panel shows the object's own bar (its code file run with `ED`, see `common/bar.js`); Map Studio carries the templates in
-   `extension/templates/` (written by `tools/build.js`, run it again after changing the shared code or a builder); Push writes
-   `mst-cfg` into HTML Before; Review warns about a look saved with the gear and can take it over. Pushed to `connectors` only,
-   not to `main` (the ZIP users download), until 1.16.0. Lab test build of the web copy: build 4.
-5. Phase 3, Setup: done on `connectors`, not released. A box in the Map step says which objects are installed and up to date
-   (PRTG's preview names the code file an object loads) and gives one install script for all of them (code files first).
-   Lab test build of the web copy: build 5.
-6. Phase 4, the interface (one screen: Add, canvas, the selected object's options; Publish changes; ideas from the owner's
-   ChatGPT review saved on the VM's Desktop in `gui-review-2026-11-30`), then one release, 1.16.0.
+**Done in 1.16.0: one object per type** (approved 2026-12-01). The PRTG objects (`map-studio-object-<type>.htm`, sources in
+`experiments/self-styling/`, copied into `extension/templates/` by `tools/build.js`, which must be run again after changing the
+shared code or a builder) are added in the Map designer, styled with their own bar docked in the side panel, published with
+their look in HTML Before (`mst-cfg`); Review warns about a look saved with the gear; Setup (Map step) says what is installed and
+makes one install script. Owner's decisions: last save wins, with that warning; PRTG's own rights decide who may Save for
+everyone; frames hold items only when asked. Left out on purpose: the device gauge, PRTG's own picture graph, icons and
+classic sunburst, the camera tile, the Geo map's legend size. Map Studio opens on the Map designer; the Object builder stays as
+the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
+Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
+on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
 
 Agreed order of the OT plan (ask before starting each):
 1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.

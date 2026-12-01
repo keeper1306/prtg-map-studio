@@ -3,7 +3,7 @@
 const fs=require('fs'), path=require('path');
 const REPO=path.join(__dirname,'..','..','..');
 const {chromium}=require(path.join(REPO,'tests','node_modules','playwright'));
-const TYPE=process.argv[2], FILE=path.join(__dirname,'..','map-studio-zz-'+TYPE+'-self-styling.htm');
+const TYPE=process.argv[2], FILE=path.join(__dirname,'..','map-studio-object-'+TYPE+'.htm');
 const SHOTS=process.env.SHOTS||'';
 const raw=fs.readFileSync(FILE,'utf8');
 const results=[];

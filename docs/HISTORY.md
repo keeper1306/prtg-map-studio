@@ -257,7 +257,36 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
-## One template per object, phase 3: Setup (connectors, 2026-12-01, not released)
+## One object per type: phase 4 and release (1.16.0, 2026-12-01)
+
+The release of "one template per object" (phases 2 and 3 below are part of it). Phase 4 took the parts of ChatGPT's interface
+proposal (`gui-review-2026-11-30` on the VM's Desktop) with the most effect for the least risk; the full one-screen rebuild was
+left out.
+- **Opens on the Map designer** (11-start.js `DASHAPI.enter()`); its tab comes first; the Object builder is second, with a tooltip
+  saying it is the advanced way (one file per combination). It still runs at start: the frame editor in the designer uses it.
+- **PRTG objects first in Design**: their tiles are open while nothing is selected and fold away once something is (the Build
+  tiles stay in view while the settings scroll, so they are kept short); the PRTG objects tile reopens them.
+- **A new object goes into the first free cell** of the layout (`DASHAPI.add` for `tpl:` types, as `addObject` already did).
+- **Data row** on top of a PRTG object's options: what it shows (marked when it is the stand-in default), what kind of PRTG object
+  it takes, and Choose..., which opens PRTG's device tree on the right kind (`PUSHAPI.pickTarget`); Use as target then goes back
+  to the object's options.
+- **"Push" reads "Publish"** on screen (the step, the section, its buttons, the Review warning). The code, the tests and these notes
+  keep the word push.
+- **Final names in PRTG**: `map-studio-object-<type>.htm`, category "Map Studio", name "Map Studio <Title> - style it with its
+  gear" (`fileOf` in tools/build.js). The test files `map-studio-zz-<type>-self-styling.htm` stay installed on the lab PRTG for
+  maps 2254 and 2231 and are no longer built; their code files are the same.
+- Tests: 26 pass (1 new for the start screen, Data row and Publish; the update notice test no longer assumes a version below
+  1.16). Harness (table, graph, links) all pass.
+- **Checked on the lab PRTG**: the Setup install script, run on the lab VM, created the 11 new object files and left the 11 code
+  files (already there) unchanged, all read back identical. Web copy build 6 (1.16.0): opens on the Map designer, Setup says all
+  11 up to date, a Table added with a double-click shows live data, its Data row's Choose... opens the device tree with "Use as
+  target for" it.
+- **Not checked on the real PRTG**: the extension itself (only the web copy, same code); a Publish of the final-name objects (the
+  test names were published in phase 2, same code); public links; PRTG's new UI; the old Object builder flows beyond the tests.
+- Left for later (from ChatGPT's list): an edit mode that shows every gear on the PRTG map, a visible way to the Link style,
+  search in the objects, one screen without steps.
+
+## One template per object, phase 3: Setup (released in 1.16.0, 2026-12-01)
 
 - **Setup box** in the Map designer's Map step ("Map Studio's objects in PRTG", 07 `tsCheck`/`tsRender`, markup in app.html):
   for each of the 11 objects it says Up to date, Older version (install again), Not installed, or Installed (version not checked).
@@ -281,7 +310,7 @@ Also offered, not done: machine state in the floating bar (only the side panel h
 - **Not checked**: the script installing for real on a PRTG without the files (the stand-in test checks its content only), the
   ZIP copied by hand, the extension itself (only the web copy).
 
-## One template per object, phase 2: the objects in Map Studio's Map designer (connectors, 2026-12-01, not released)
+## One template per object, phase 2: the objects in Map Studio's Map designer (released in 1.16.0, 2026-12-01)
 
 Part of the change approved on 2026-12-01 ("Ejecutá tus ideas"); released together as 1.16.0 at the end. Version still 1.15.9.
 

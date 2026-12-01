@@ -29,7 +29,7 @@ lock = threading.Lock()
 CATALOGUE = {
     "Gauges": [{"name": "Gauge A", "value": "a.htm"}, {"name": "Gauge B", "value": "b.htm"}],
     "Custom HTML": [{"name": "Custom HTML element", "value": "x_ownhtmlonly.htm"}],
-    "Map Studio Tests": [{"name": "Map Studio Graph - restyle it on the map (test)", "value": "map-studio-zz-graph-self-styling.htm"}],
+    "Map Studio": [{"name": "Map Studio Graph - style it with its gear", "value": "map-studio-object-graph.htm"}],
 }
 TYPES = {'.html': 'text/html', '.js': 'application/javascript', '.png': 'image/png', '.json': 'application/json'}
 
