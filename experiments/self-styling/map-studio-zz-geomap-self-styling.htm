@@ -575,13 +575,20 @@ function hex(v){
     });
     return out;
   }
+  /* Map Studio's CSS is keyed on the file's own class (pgm_..., pdn_..., the same for every copy of the file), so with two copies on
+     one map the one that ran last restyled both. Each copy keys it on its own item too: "#<its id>.pdn_..." */
+  function scopeCss(css,cls){
+    var id='#'+((window.CSS&&CSS.escape)?CSS.escape(root.id):String(root.id).replace(/[^\w-]/g,'\\$&'));
+    cls.forEach(function(k){if(/^p[a-z]+_\w+$/.test(k))css=css.replace(new RegExp('\\.'+k+'(?![\\w-])','g'),id+'.'+k);});
+    return css;
+  }
   var KL={css:null,cls:BASECLS.slice(),jobs:null};
   function kitApply(m){
     var t, p, st, r=root;
     try{t=flexAppend(BUILD(m));}catch(e){if(window.console)console.warn('Map Studio test object:',e);return;}
     p=partsOf(t);
     st=r.querySelector('style.mss-css');
-    var css=p.css.join('\n');
+    var css=scopeCss(p.css.join('\n'),p.cls);
     if(st&&css!==KL.css){st.textContent=css;KL.css=css;}
     p.links.forEach(loadFontHref);
     /* classes: what the new file has and the last one had not, and the other way round (PRTG's own classes stay) */
