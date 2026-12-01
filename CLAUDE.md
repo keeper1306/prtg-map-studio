@@ -181,6 +181,23 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
+**Next, waiting for the owner's go (list given 2026-12-01; nothing started).** Make every PRTG object work well in PRTG itself;
+Map Studio waits meanwhile. Plan, in this order (A first: measure on the lab PRTG before changing anything):
+- A. Reproduce each point below for all 15 objects in PRTG's Map Designer, its hover preview (the object list's "Preview:"), and
+  View Map; note what fails and why.
+- B. Low risk: (1) opening a gear closes any other object's bar; (2) the bar after switching between PRTG's Map Designer and View
+  Map tabs (it reopens from the registry on `window.top`, `R.open`); (3) drawing in the Map Designer before the item is resized
+  (guess: the script draws while the item still has no size; Map directory shows its stand-in box); (4) PRTG's "Incompatible
+  object type" message (from `checkobjecttype nicemessage`) shown in our own place and style; (5) the hover preview: on a target
+  of the wrong kind (Root), draw with sample data instead of an empty card.
+- C. Gauge looks broken: compare each look on a real sensor with Map Studio's own file for that look.
+- D. One standard set of looks: the same Looks menu (Map Studio's 13 looks) and the same bar order on every object, Text and Map
+  directory included (Map directory: map the looks onto its colours, as `OBJAPI.mapLooks` does). Status colours stay PRTG's;
+  the Fence/Line colours are status colours, so a look changes only its words. Show the owner a mockup first.
+- E. Gear in PRTG's Map Designer (off on purpose until now). Risk: the designer keeps its own copy of the item and may write the
+  old HTML Before back when the item is moved, undoing a look saved with the gear; a click on the gear may start a drag. Measure
+  how the designer saves first; if needed, reload the item in the designer after Save. Ask the owner if it cannot be made safe.
+
 **Done in 1.16.0: one object per type** (approved 2026-12-01). The PRTG objects (`map-studio-object-<type>.htm`, sources in
 `experiments/self-styling/`, copied into `extension/templates/` by `tools/build.js`, which must be run again after changing the
 shared code or a builder) are added in the Map designer, styled with their own bar docked in the side panel, published with
