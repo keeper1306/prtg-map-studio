@@ -197,8 +197,8 @@ item. The new types carry Map Studio's own builder code (copied from 09-objects.
 `tools/build.js` must be run again after a change to those builders. All eleven checked on the lab PRTG (map 2254, notes in
 `docs/HISTORY.md`, "Self-styling test objects" and "Self-styling Geo map and Link style"); not checked: public links on the
 real PRTG, the new UI. Still open: the gear in PRTG's Map Designer (off on purpose; risk: the designer may send back its old copy
-of HTML Before), moving the item, and two items from the same file on one map sharing one look (the CSS is keyed on the file's
-class, not the item; fixing it changes `common/kit.js`, so all eleven files).
+of HTML Before), moving the item. Each item keys its CSS on its own id (`scopeCss` in `common/kit.js`), so two copies of one
+file on a map keep their own looks.
 
 Offered, no answer yet:
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),

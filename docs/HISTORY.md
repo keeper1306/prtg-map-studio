@@ -313,11 +313,18 @@ Also offered, not done: machine state in the floating bar (only the side panel h
   both drawn, no gear; the Geo map in its saved look; the Link style's picture shows the saved line and its text; PRTG's lines
   stay as they are there. Hover preview (PRTG's own request and insert, reproduced from `_Prtg.Maps.js`): Geo map 213 x 176, one
   marker, no gear; Link style shows its picture, no gear, draws nothing on the designer's lines.
-- Found, not fixed (every kit type, the earlier nine included): two items from the same file on one map share one look. The CSS
-  each item writes is keyed on the file's class, the same for every copy, so the copy that runs last wins for all of them
-  (stand-in: two Geo maps saved as pin 180 % and circle 60 % both showed the circle; two donuts, Midnight and Minimal, both
-  Minimal). It also shows in the designer's hover preview, which takes the canvas copy's saved look. Fix would be to key the CSS
-  on the item (its id) too; it changes the shared `kit.js`, so all eleven files.
+- Found, then fixed at the owner's request (every kit type, the earlier nine included): two items from the same file on one map
+  shared one look. The CSS each item writes was keyed on the file's class, the same for every copy, so the copy that ran last won
+  for all of them (stand-in: two Geo maps saved as pin 180 % and circle 60 % both showed the circle; two donuts, Midnight and
+  Minimal, both Minimal); the designer's hover preview took the canvas copy's saved look too. Now `kitApply` passes the CSS through
+  `scopeCss` (`common/kit.js`): every Map Studio object class in it (`p<letters>_...`, e.g. `pgm_map_studio_geo_map`) becomes
+  `#<item id>.<class>`. Table and graph were already per item (CSS variables on the item, `[data-mst=...]`) and are unchanged.
+- Checked: one item per type, old build against new, every element's computed style (21 properties) for the default and two
+  settings each, all 11 types: identical. Two copies with different looks side by side: each keeps its own (all 10 types that
+  draw in the item). Stand-in harness: all 11 ALL PASS. Lab PRTG (the 9 changed files reinstalled, backups in
+  `Desktop\Claude outputs\mapobjects-backup-2026-11-30`): item 16, a second Geo map in the default look, next to item 14 (saved
+  pin): View Map and Map Designer each show their own; the hover preview shows the default (its item id is
+  `mapelement_2254_-999999`); every kit item's CSS starts with `#mapelement_2254_<n>.`; no console errors.
 - Not checked: public links on the real PRTG, the new UI, a hover with the real mouse.
 
 ## Self-styling test objects, every type (experiments/self-styling, 2026-11-26, no extension change)
