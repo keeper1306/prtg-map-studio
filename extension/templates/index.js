@@ -7,8 +7,10 @@ window.MSTPL=[
   {"t":"icon","file":"map-studio-object-icon.htm","cat":"Map Studio","name":"Map Studio Icon - style it with its gear","title":"Icon","code":"obj/ms-icon-cd49083ddf.js","kinds":["d","g","p","s"],"w":40,"h":40},
   {"t":"ind","file":"map-studio-object-ind.htm","cat":"Map Studio","name":"Map Studio Industrial - style it with its gear","title":"Industrial","code":"obj/ms-ind-4b1ad7dcf3.js","kinds":["s"],"w":280,"h":230},
   {"t":"links","file":"map-studio-object-links.htm","cat":"Map Studio","name":"Map Studio Link style - style it with its gear","title":"Link style","code":"obj/ms-links-a490cfebf8.js","kinds":[],"w":48,"h":48},
+  {"t":"shape","file":"map-studio-object-shape.htm","cat":"Map Studio","name":"Map Studio Shape - style it with its gear","title":"Shape","code":"obj/ms-shape-8d45dc23c8.js","kinds":[],"w":200,"h":110},
   {"t":"status","file":"map-studio-object-status.htm","cat":"Map Studio","name":"Map Studio Status counts - style it with its gear","title":"Status counts","code":"obj/ms-status-dbbde58251.js","kinds":["d","g","p","s"],"w":420,"h":200},
   {"t":"sunburst","file":"map-studio-object-sunburst.htm","cat":"Map Studio","name":"Map Studio Sunburst - style it with its gear","title":"Sunburst","code":"obj/ms-sunburst-8025138d27.js","kinds":["g","p"],"w":420,"h":440},
   {"t":"table","file":"map-studio-object-table.htm","cat":"Map Studio","name":"Map Studio Table - style it with its gear","title":"Table","code":"obj/ms-table-08ed70740d.js","kinds":["d","g","p","s"],"w":1100,"h":598},
+  {"t":"text","file":"map-studio-object-text.htm","cat":"Map Studio","name":"Map Studio Text - style it with its gear","title":"Text","code":"obj/ms-text-4f275eeb7a.js","kinds":[],"w":320,"h":80},
   {"t":"tile","file":"map-studio-object-tile.htm","cat":"Map Studio","name":"Map Studio Tile - style it with its gear","title":"Tile","code":"obj/ms-tile-0b0561d0f6.js","kinds":["s"],"w":260,"h":170}
 ];

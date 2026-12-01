@@ -1,0 +1,6 @@
+.msh{min-width:4px;min-height:4px;}
+.msh .msh-b{display:block;position:relative;width:100%;height:100%;}
+.msh .msh-def{position:absolute;left:0;top:0;right:0;bottom:0;background:#007DB8;border-radius:8px;}
+.msh .msh-svg{position:absolute;left:0;top:0;display:block;overflow:visible;}
+.msh .msh-t{position:absolute;display:flex;box-sizing:border-box;white-space:pre-line;line-height:1.25;overflow:hidden;font:600 16px Roboto,"Segoe UI",Arial,sans-serif;color:#FFFFFF;}
+.msh .mst-cfg{display:none !important;}

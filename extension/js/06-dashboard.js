@@ -3156,6 +3156,7 @@ try{
         var ts=el_('p','note pst');ts.id='dtgtstat';ts.setAttribute('data-id',String(it.id));ts.style.cssText='word-break:break-all;user-select:text';ts.textContent=DASHAPI.pvstatText?DASHAPI.pvstatText(it.id):'';formEl.appendChild(ts);
         if(!isTpl(it))formEl.appendChild(el_('p','note','The object\u2019s look comes from its file in PRTG, so there is nothing to paste. Choose what it shows under Objects already in PRTG, or type its ID. 0 means none.'));
         if(isMapDir(it)){[tw,sw,tn,ts,formEl.lastChild].forEach(function(x){if(x&&x.parentNode)x.parentNode.removeChild(x);});}   /* a map directory shows no PRTG object */
+        if(isTpl(it)&&!tplOf(it.p.tpl).kinds.length){[tw,tn,ts].forEach(function(x){if(x&&x.parentNode)x.parentNode.removeChild(x);});}   /* 1.17.0: Text, Shape and the Link style read no PRTG data */
       }else if(it.type==='frame'){
       if(!it.p.shape)formEl.appendChild(mk(it,'Move contents with this frame','group','check'));
     }else if(it.type==='tile'){

@@ -240,7 +240,7 @@ async function waitForServer() {
     const tplUi = await page.evaluate(() => ({ dash: document.getElementById('mDash').classList.contains('on'), first: document.querySelector('#modebar .tabs button').id,
       data: (document.querySelector('#dform .tpldata') || {}).textContent || '', step: (document.getElementById('dtabs') || {}).textContent || '' }));
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Data: .+works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
-    check('object with its own bar: tile, docked bar, look kept in HTML Before', tplTiles.length === 11 && tplCfg && tplCfg.look === tplPick.look &&
+    check('object with its own bar: tile, docked bar, look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem });
     r = await push();
     s = await state();
@@ -277,13 +277,13 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^1 up to date, 10 not installed/.test(ts1.sum) && ts1.rows.length === 11 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^1 up to date, 12 not installed/.test(ts1.sum) && ts1.rows.length === 13 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
     const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
-    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 22 &&
-      keys.slice(0, 11).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(11).every((k) => /\.htm$/.test(k)) &&
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 26 &&
+      keys.slice(0, 13).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(13).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);

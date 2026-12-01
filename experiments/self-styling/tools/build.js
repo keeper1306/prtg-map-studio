@@ -7,7 +7,19 @@ const DIR=path.join(__dirname,'..');
 const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
-const LEGACY={table:{pfx:'mst.',noun:'table'}};
+/* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
+const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode}};
+/* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
+   (from "var SHAPES=" to "var SHF=", which use nothing else) and checked to run on their own */
+function shapeCode(){
+  const src=fs.readFileSync(path.join(DIR,'..','..','extension','js','06-dashboard.js'),'utf8');
+  const a=src.indexOf('  var SHAPES=['), b=src.indexOf('  var SHF=',a), e=src.indexOf('\n',b);
+  if(a<0||b<0)throw new Error('shape: the shape code was not found in 06-dashboard.js');
+  const code=src.slice(a,e+1);
+  const t=new Function(code+'return [SHAPES,SHPCAT,DIRKINDS,shapeGeom("b_arrow",120,60,{dir:"right",radius:4}),shapeGeom("f_hex",100,60,{})];')();
+  if(!t[0].length||!t[1].length||!/^M/.test(t[3].d)||!/^M/.test(t[4].d))throw new Error('shape: the copied shape code does not run on its own');
+  return '  /* ---- Map Studio\'s shape code, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n'+code;
+}
 /* the object file's name in PRTG (1.16.0: final names; the test maps on the lab PRTG keep the old map-studio-zz-<type>-self-styling.htm) */
 const fileOf=t=>'map-studio-object-'+t+'.htm';
 
@@ -95,12 +107,13 @@ function buildLegacy(t){
   const L=LEGACY[t];
   const lookTxt='{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
   let head=read('types/'+t+'/head.js').replace('__LOOKS__',()=>lookTxt).replace('__LOOKNAMES__',()=>JSON.stringify(LOOKS13.names));
+  if(L.pre)head=head.replace('  /*__PRE__*/\n',()=>L.pre());
   let js=prelude(L.pfx,L.noun)+(t==='graph'?read('types/graph/graphRuntime.js')+'\n':'')+head+common('core','save','sizer','bar')+
     read('types/'+t+'/menus.js')+(fs.existsSync(path.join(DIR,'types',t,'extra.js'))?read('types/'+t+'/extra.js'):'')+common('tail');
   js=finish(js);
   const mk=read('types/'+t+'/markup.html');
   if(mk.indexOf('<script>\n${js}</script>\n')<0)throw new Error(t+': markup.html has no script place');
-  return mk.replace('${css}',()=>read('types/'+t+'/style.css')).replace('<script>\n${js}</script>\n',()=>external(t,js));
+  return mk.replace('${css}',()=>read('types/'+t+'/style.css')+(L.kitcss?read('common/kit.css'):'')).replace('<script>\n${js}</script>\n',()=>external(t,js));
 }
 
 /* ---------- the new types: Map Studio's own file, made restylable ---------- */
@@ -178,7 +191,7 @@ function extIndex(){
     let ks=ot?ot[1].split(',').map(k=>KINDS[k.trim()]).filter(Boolean):['s','d','g','p'];
     if(!(ks.length===1&&ks[0]==='s'))ks=['d','g','p','s'].filter(k=>ks.includes(k));
     if(!ot&&src[2]==='graph')ks=['s','d','g','p'];   /* a sensor's history first */
-    if(src[2]==='links')ks=[];                        /* the Link style shows no PRTG object */
+    if(['links','text','shape'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text and Shape show no PRTG object */
     out.push({t:src[2],file:f,cat:head[1].trim(),name:head[2].trim(),title:(/^Map Studio (.+?) - /.exec(head[2])||[,src[2]])[1],
       code:'obj/'+src[1],kinds:ks,w:sz?+sz[1]:0,h:sz?+sz[2]:0});
   });
