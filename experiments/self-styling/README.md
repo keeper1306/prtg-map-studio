@@ -8,13 +8,16 @@ shows each one's own bar in its side panel, by running the code file with a seco
 Each one is a PRTG map object file (`map-studio-object-<type>.htm`, category "Map Studio" in PRTG's Map Designer; before 1.16.0 the test names `map-studio-zz-<type>-self-styling.htm`, "Map Studio Tests")
 with a small gear on the map. The gear opens a floating bar like Map Studio's, right on the map:
 
-- **Save for everyone** writes the choices into the map item's HTML Before (`<i class="mst-cfg" data-c="...">`, through PRTG's
-  own `editmapobject` call); **Only on this browser** keeps them in this browser.
+- **Every change is saved for everyone by itself** (since 1.21.0), a second after the last change: the choices go into the map
+  item's HTML Before (`<i class="mst-cfg" data-c="...">`, through PRTG's own `editmapobject` call). The bar says Saving… / Saved /
+  Not saved; **Undo** goes back to how the object was when the bar was opened. There is no Save menu any more.
+- **After PRTG's refresh** (View Map loads the map's page again) the new page takes the bar over, with the menu that was open,
+  and makes a save that was waiting (`takeOver` in `common/tail.js`).
 - Every saved choice is checked against the known values before it is used; anything else is ignored.
-- **Public links** get the gear only when the shared setting allows it, and then can change only their own screen.
-- **The size outline** (8 handles) changes the item's size, which is saved with Save for everyone.
+- **Public links** get the gear only when the bar's **Public links** switch is on, and then can change only their own screen.
+- **The size outline** (8 handles) changes the item's size, which is saved like any other change.
 - **Fixed | Flexible:** Flexible grows and shrinks with the box, and the title keeps its size.
-- **No gear in the Map Designer** or its hover preview.
+- **The gear shows in PRTG's Map Designer** (since 1.20.0), not in its hover preview.
 - **Without a script**, PRTG still draws the object (its default look).
 - Every line is under 900 characters, and the files are ASCII only.
 
@@ -42,9 +45,9 @@ may still point to one). The caller waits up to 10 s for the code file.
     the mouse over its spot it shows a thin dashed outline and the gear. Its settings change every line on the map.
 - `common/`: what every object shares:
   - `core.js`: which item it is, saved settings, checks;
-  - `save.js`: Save for everyone;
+  - `save.js`: saving into the map item;
   - `sizer.js`: the size outline;
-  - `bar.js`: the bar, the Save menu and Fixed | Flexible;
+  - `bar.js`: the bar, saving by itself, Undo, Public links and Fixed | Flexible;
   - `tail.js`: start and gear;
   - `kit.js` and `kitbar.js`: running Map Studio's builder on the map, and the Looks, Colors and Title menus.
 - `tools/`:
@@ -54,7 +57,7 @@ may still point to one). The caller waits up to 10 s for the code file.
   - `compare.js` checks that the copied code builds byte for byte the files Map Studio itself builds. It uses the real
     extension in a test browser.
   - `harness.js` is the stand-in check: a fake PRTG map page with sample data.
-  - `install.ps1` copies built files into `webroot\mapobjects` on the lab VM, keeping a copy of what it replaces and comparing
+  - `install.ps1` copies built files into `webroot\mapobjects` on the lab VM (types as names: `table`, `fence`, `mapdir`, ...), keeping a copy of what it replaces and comparing
     the written file byte for byte.
 
 How a Map Studio type works on the map: the object file is Map Studio's own file for the default settings. A change in the bar

@@ -33,8 +33,10 @@
   }
   function readLocal(){try{var v=localStorage.getItem(KEY);return v?clean(JSON.parse(v)):null;}catch(e){return null;}}
   function writeLocal(c){try{if(c)localStorage.setItem(KEY,JSON.stringify(clean(c)));else localStorage.removeItem(KEY);return true;}catch(e){return false;}}
-  /* what this screen shows: the shared settings, then this browser's own (its public-link choice never overrides the shared one) */
-  function savedRaw(){var s=readShared(), l=readLocal();if(l){delete l.publicGear;}return mix(s,l);}
+  /* what this screen shows: the shared settings, and on a public link this browser's own on top (its public-link choice never
+     overrides the shared one). 1.21.0: signed in, every change is saved for everyone, so an older "only on this browser" look is
+     no longer shown */
+  function savedRaw(){var s=readShared(), l=isPublic()?readLocal():null;if(l){delete l.publicGear;}return mix(s,l);}
   function cssStr(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\r\n]+/g,' ')+'"';}
   function fontStack(f){return '"'+f+'","Segoe UI",Roboto,Arial,sans-serif';}
   function loadFont(f){

@@ -174,12 +174,36 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   tag (1.15.8, Industrial lines). PRTG removes a space after `<` when it serves a file, so turn the comparison round (`b>a`).
   Check with `experiments/self-styling/tools/jqsim.js`. In the hover preview PRTG's box is 233 wide and at most 200 high.
 - Another session may have released meanwhile (1.15.4 was taken twice): `git fetch` before bumping.
+- PRTG's View Map (26.4) loads the map's page again every 30 to 60 s, the new page first, the old one removed a moment later: the
+  old page's timers, calls and the buttons of a bar it put on the top page stop working. A new run takes over once the old page
+  has no window (`takeOver` in `common/tail.js`, 1.21.0). Anything that runs on after a click must expect this.
 - Undone on purpose, don't redo unasked: the Any gauge as default (1.5.111, owner said it "messed up"
   something, never said what - ask first), gauges on probes/groups (1.7.0/1.8.0), forcing the PRTG UI
   colour set, Looks for tiles and traffic lights (mockup rejected), graph toplists (1.8.5).
 - Rewriting git history to remove old internal details was offered and declined (it breaks every clone).
 
 ## 6. Pending work
+
+**Owner's second list of 2026-12-01** (planned in five steps, each its own release tested on the lab PRTG; ask before starting each
+of steps 2 to 5). The owner accepted all suggested answers:
+1. Done in 1.21.0: the gear bar saves every change for everyone by itself (1 s after the last change), no Save menu, Undo (back
+   to when the bar was opened), Public links a switch of its own; visitors of a public link change only their own screen.
+   Start over and "Only on this browser" are gone (offer Start over back if the owner misses it).
+2. Map Studio's Design step like the owner's screenshot: tiles for the 15 objects (Fence and Line two tiles), Background and a new
+   Native PRTG Objects tile; Frame, Connector and the PRTG Server Objects section removed; the device tree always shown under the
+   tiles (search; drag an entry onto an object, or select the object and click the entry); an object's gear on the canvas opens
+   the same floating bar as in PRTG, and the left side shows no settings. Decided: Layouts stop drawing frames around cells;
+   canvases saved earlier still show and push their old frames and connectors (like Label and Button in 1.17.1). Without the
+   Connector, lines between objects are drawn in PRTG's Map Designer and styled by the Link style.
+3. Native PRTG Objects: PRTG's own object files only (not the older Object builder files), in PRTG's categories; they get their
+   device from the tree and have only their device and size (no gear).
+4. Link style: text in the middle of each line (No text, Pill, Filled, Text only, as Map Studio's connector labels), each line
+   its own text, set by clicking the line with the Link style's bar open. First measure how a PRTG line can be recognised (by the
+   two items it joins): today the Link style sees only each line's ends.
+5. Background as an object: invisible on the map like Link style, its bar sets the map's own background in PRTG (colour, the
+   looks' backgrounds, a picture; the full picture editor later) through the Map settings form Map Studio uses since 1.5.93. Only
+   for someone signed in who may change map settings; not on public links. First measure on a new throwaway map (deleted
+   afterwards) whether this works from inside the map and whether PRTG shows a new picture without reloading.
 
 **Owner's list of 2026-12-01: all done (A, B 1.18.1, D 1.19.0, E 1.20.0).** Make every PRTG object work well in PRTG itself; Map Studio waits meanwhile.
 - A. Measured (done, 2026-12-01; test map 2292 "Map Studio test - all objects (safe to delete)", all 15 objects; notes in

@@ -594,8 +594,10 @@ function hex(v){
   }
   function readLocal(){try{var v=localStorage.getItem(KEY);return v?clean(JSON.parse(v)):null;}catch(e){return null;}}
   function writeLocal(c){try{if(c)localStorage.setItem(KEY,JSON.stringify(clean(c)));else localStorage.removeItem(KEY);return true;}catch(e){return false;}}
-  /* what this screen shows: the shared settings, then this browser's own (its public-link choice never overrides the shared one) */
-  function savedRaw(){var s=readShared(), l=readLocal();if(l){delete l.publicGear;}return mix(s,l);}
+  /* what this screen shows: the shared settings, and on a public link this browser's own on top (its public-link choice never
+     overrides the shared one). 1.21.0: signed in, every change is saved for everyone, so an older "only on this browser" look is
+     no longer shown */
+  function savedRaw(){var s=readShared(), l=isPublic()?readLocal():null;if(l){delete l.publicGear;}return mix(s,l);}
   function cssStr(s){return '"'+String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/[\r\n]+/g,' ')+'"';}
   function fontStack(f){return '"'+f+'","Segoe UI",Roboto,Arial,sans-serif';}
   function loadFont(f){
@@ -931,7 +933,7 @@ function hex(v){
   }
 
 
-  /* ---------- the floating bar (built like Map Studio's): shared frame, Save menu and placement; each type adds its own menus ---------- */
+  /* ---------- the floating bar (built like Map Studio's): shared frame, saving and placement; each type adds its own menus ---------- */
   var GEAR="<svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3.2\"\x2f><path d=\"M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z\"\x2f></svg>";
   var BCSS=[
     ":host{all:initial}",
@@ -940,8 +942,9 @@ function hex(v){
     "button,select,input{font:inherit}",
     ".t{height:28px;padding:0 9px;border:1px solid transparent;border-radius:7px;background:transparent;color:#1d2433;cursor:pointer;white-space:nowrap}",
     ".t:hover{background:#F2F6FA;color:#007DB8}.t.on,.t.open{background:#E6F3FA;border-color:#9BD0E8;color:#007DB8}",
-    ".t i{font-style:normal;font-size:10px}.t.save{font-weight:600}",
-    ".t.save.dirty::after{content:\"\";display:inline-block;width:7px;height:7px;border-radius:50%;background:#E8590C;margin-left:6px;vertical-align:middle}",
+    ".t i{font-style:normal;font-size:10px}",
+    ".t:disabled{opacity:.45;cursor:default;background:transparent;color:#1d2433}",
+    ".st{padding:0 6px;font-size:11.5px;color:#6c7183;white-space:nowrap}.st.ok{color:#1E7B34}.st.err{color:#B42318;cursor:pointer}",
     ".t.x{font-size:18px;padding:0 8px;color:#5F6674}",
     ".sep{width:1px;height:20px;background:#DDE1E8;margin:0 4px}",
     ".lab{display:inline-flex;align-items:center;gap:4px}.lab>b{font-size:10.5px;font-weight:500;color:#6c7183}",
@@ -993,10 +996,9 @@ function hex(v){
   function applyLive(c){if(R.apply)R.apply(c);else apply(c);}
   function closeBar(keepDraft){
     var h=barHost();if(h){if(h.__stop)h.__stop();h.remove();}
-    R.open=false;if(!keepDraft){R.draft=null;sizeRevert();}selRemove();
+    R.open=false;R.undo=null;if(!keepDraft){R.draft=null;sizeRevert();}selRemove();
     var r=liveRoot();if(r)r.classList.remove('mst-open');
   }
-  function reopen(){closeBar(true);if(R.openFn)R.openFn();else openBar();}
   /* where the object is on the top page */
   function topRect(el){
     var r=(el||liveRoot()).getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
@@ -1018,10 +1020,10 @@ function hex(v){
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
     var d=ED?ED.cfg:R.draft, pub=ED?false:isPublic(), view=TOPDOC.defaultView||window;
     if(!ED){liveRoot().classList.add('mst-open');if(!pub&&!inDesigner())selShow();}   /* PRTG's Map Designer has its own size handles */
-    /* one bar at a time: another object's bar closes (dropping what it did not save) */
+    /* one bar at a time: another object's bar closes (saving what it has not saved yet) */
     if(!ED)[].forEach.call(TOPDOC.querySelectorAll('[data-mst-bar]'),function(h){if(h.__close)h.__close();else h.remove();});
-    var host=el('div'), where=ED?'':placeOf(liveRoot());
-    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);host.__close=function(){closeBar(false);applyLive(savedRaw());};}
+    var host=el('div'), where=ED?'':placeOf(liveRoot());if(!ED)R.where=where;
+    if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);}
     var sh=host.attachShadow({mode:'open'});
     var stl=el('style');stl.textContent=BCSS+(ED?DOCKCSS:'');sh.appendChild(stl);
     var bar=el('div','bar');sh.appendChild(bar);
@@ -1053,10 +1055,10 @@ function hex(v){
     }
 
     /* ---- menus ---- */
-    var openPop=null;
-    function closePops(){if(openPop){openPop.hidden=true;openPop.__btn.classList.remove('open');openPop=null;}}
+    var openPop=null, menuBtns=[];
+    function closePops(){if(openPop){openPop.hidden=true;openPop.__btn.classList.remove('open');openPop=null;}if(!ED)R.menu=null;}
     function menu(row,text,build,cls){
-      var m=el('span','m'), b=el('button','t'+(cls?' '+cls:''),esc(text)+' <i>\u25be</i>'), pop=el('div','pop');
+      var m=el('span','m'), b=el('button','t'+(cls?' '+cls:''),esc(text)+' <i>\u25be</i>'), pop=el('div','pop'), mi=menuBtns.length;menuBtns.push(b);
       b.type='button';pop.hidden=true;pop.__btn=b;m.appendChild(b);m.appendChild(pop);row.appendChild(m);
       var built=false;
       b.addEventListener('click',function(e){
@@ -1064,7 +1066,7 @@ function hex(v){
         if(openPop===pop){closePops();return;}
         closePops();
         if(!built){build(pop);built=true;sync();}
-        pop.hidden=false;b.classList.add('open');openPop=pop;if(!ED)placePop(pop,b);
+        pop.hidden=false;b.classList.add('open');openPop=pop;if(!ED){placePop(pop,b);R.menu=mi+1;}
       });
       return b;
     }
@@ -1124,54 +1126,97 @@ function hex(v){
     var U={d:d,E:E,sync:sync,change:change,syncs:syncs,r1:r1,r2:r2,host:host,view:view,pub:pub,sep:sep,lab:lab,numBox:numBox,toggle:toggle,sel:sel,
       menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg};
 
-    /* ---- row 1: the type's menus, then Save and close ---- */
+    /* ---- row 1: the type's menus, then Undo, Public links, what was saved, and close ----
+       1.21.0: there is no Save menu. Every change is saved for everyone by itself (in the item's HTML Before), once the changes
+       have paused for SAVEMS: one call to PRTG per pause, not one per step of a slider or a drag. On a public link nothing can be
+       saved in PRTG, so a visitor's changes are kept on their own screen (this browser) only. Undo goes back to how the object
+       was when the bar was opened, and saves that. */
     barMenus(U);
-    var saveBtn=null;
-    if(!ED){sep(r1);saveBtn=menu(r1,'Save',function(pop){
-      var b1=el('button','b pri','Save for everyone'), b2=el('button','b',pub?'Only on this screen':'Only on this browser'), b3=el('button','b','Start over');
-      [b1,b2,b3].forEach(function(b){b.type='button';});
-      if(!pub)pop.appendChild(b1);pop.appendChild(b2);pop.appendChild(b3);
-      note(pop,pub?'Only your screen changes. The shared look stays as it was saved in PRTG.':
-        '\u201cSave for everyone\u201d stores the look in this map item in PRTG. \u201cOnly on this browser\u201d keeps it just for you.');
-      if(readLocal()){var fg=el('button','mini','Forget this browser\u2019s own look');fg.type='button';pop.appendChild(fg);
-        fg.addEventListener('click',function(){writeLocal(null);R.draft=readShared();applyLive(R.draft);reopen();});}
-      if(!pub){
-        pop.appendChild(el('div','ph','Public links'));
-        pfCheck(pop,'Show the gear on public links','publicGear');
-        note(pop,'Visitors of a public link can then change only their own screen. Nobody can change the shared look without signing in to PRTG.');
+    var stEl=null, undoBtn=null, SAVEMS=1000;
+    if(!ED){
+      sep(r1);
+      if(!R.undo){   /* the bar is opened (not drawn again after PRTG's refresh): Undo goes back to this, and this is what is saved */
+        R.undo={c:clean(d),size:R.size0?mix(R.size0):null};
+        if(!R.saving&&!R.saveT)R.savedSig=sig(savedRaw());
       }
-      var msg=el('div','msg');msg.setAttribute('aria-live','polite');pop.appendChild(msg);
-      function say(t,k){msg.textContent=t;msg.className='msg'+(k?' '+k:'');}
-      b3.addEventListener('click',function(){R.draft={};applyLive(R.draft);reopen();});
-      b2.addEventListener('click',function(){
-        var mine=clean(d);delete mine.publicGear;
-        if(writeLocal(mine)){say('Saved on this '+(pub?'screen':'browser')+' only.'+(sizeDirty()?' A new size is kept only with \u201cSave for everyone\u201d.':''),'ok');R.savedSig=sig(d);dirtyShow();}
-        else say('This browser would not keep it (storage is full or blocked).','err');
+      undoBtn=el('button','t','Undo');undoBtn.type='button';undoBtn.title='Back to how it was when you opened this bar';r1.appendChild(undoBtn);
+      undoBtn.addEventListener('click',function(){
+        var u=R.undo;if(!u)return;
+        Object.keys(d).forEach(function(k){delete d[k];});Object.keys(u.c).forEach(function(k){d[k]=u.c[k];});
+        if(u.size&&R.size){R.size=mix(u.size);sizeApply();selPlace();}
+        closePops();change();sync();
       });
-      b1.addEventListener('click',function(){
-        b1.disabled=true;say('Saving in PRTG\u2026');
-        saveShared(d).then(function(){
-          var hadLocal=!!readLocal();writeLocal(null);R.savedSig=sig(d);dirtyShow();
-          say('Saved for everyone. Other screens show it after PRTG\u2019s next refresh (about 30 s).'+(hadLocal?' This browser\u2019s own look was cleared.':''),'ok');
-          b1.disabled=false;
-        },function(err){
-          b1.disabled=false;
-          var t=String(err&&err.message||err);
-          if(err&&(err.status===401||err.status===403))t='PRTG did not allow it: your account may not have permission to edit this map. Use \u201cOnly on this browser\u201d instead.';
-          say('Not saved: '+t,'err');
-        });
-      });
-    },'save');
-    var x=el('button','t x','\u00d7');x.type='button';x.title='Close (changes not saved are dropped)';r1.appendChild(x);
-    x.addEventListener('click',function(){closeBar(false);applyLive(savedRaw());});}
+      if(!pub)toggle(r1,'Public links','publicGear','Show the gear on public links of this map too. Visitors can then change only their own screen; nobody can change the shared look without signing in to PRTG.');
+      stEl=el('span','st');stEl.setAttribute('aria-live','polite');r1.appendChild(stEl);
+      stEl.addEventListener('click',function(){if(R.err){R.err=null;saveNow();}});   /* after a refusal: try again */
+      var x=el('button','t x','\u00d7');x.type='button';x.title='Close';r1.appendChild(x);
+      x.addEventListener('click',function(){doneBar();});
+      host.__close=doneBar;
+    }
 
     /* ---- row 2: the type's quick settings ---- */
     barQuick(U);
 
     function sig(c){return JSON.stringify(clean(c));}
     if(!ED&&R.savedSig==null)R.savedSig=sig(savedRaw());
-    if(!ED)R.onSize=function(){dirtyShow();};
-    function dirtyShow(){if(!saveBtn)return;var dirty=sig(d)!==R.savedSig||sizeDirty();saveBtn.classList.toggle('dirty',dirty);saveBtn.title=dirty?'Changes not saved yet':'';}
+    if(!ED)R.onSize=function(){queueSave();};
+    function sizeSame(a,b){return (!a&&!b)||!!(a&&b&&a.l===b.l&&a.t===b.t&&a.w===b.w&&a.h===b.h);}
+    function unsaved(){return sig(d)!==R.savedSig||sizeDirty();}
+    /* what the bar says about saving; Undo is available once something changed since the bar was opened */
+    function stShow(){
+      if(!stEl)return;
+      var u=R.undo, cur=R.size||R.size0;undoBtn.disabled=!u||(sig(d)===sig(u.c)&&!(u.size&&cur&&!sizeSame(cur,u.size)));
+      var t, k='';
+      if(pub){t='Only on your screen';stEl.title='Visitors of a public link change only their own screen.';}
+      else if(R.err){t='Not saved';k='err';stEl.title=R.err+' Click to try again.';}
+      else if(R.saving||R.saveT){t='Saving\u2026';stEl.title='';}
+      else if(unsaved()){t='Not saved';k='err';stEl.title='';}
+      else{t='Saved';k='ok';stEl.title='Saved for everyone. Other screens show it after PRTG\u2019s next refresh (about 30 s).';}
+      stEl.textContent=t;stEl.className='st'+(k?' '+k:'');
+    }
+    function dirtyShow(){if(!ED)queueSave();}
+    function queueSave(){
+      if(ED)return;
+      clearTimeout(R.saveT);R.saveT=null;
+      if(pub){var mine=clean(d);delete mine.publicGear;writeLocal(mine);stShow();return;}
+      if(!unsaved()&&!R.saving){R.err=null;stShow();return;}
+      R.saveT=setTimeout(saveNow,SAVEMS);stShow();
+    }
+    /* saves what the bar shows; the promise says whether PRTG kept it (true) or refused (false) */
+    function saveNow(){
+      clearTimeout(R.saveT);R.saveT=null;
+      if(pub)return Promise.resolve(true);
+      if(R.saving){R.again=true;return R.saving;}
+      if(!unsaved()){stShow();return Promise.resolve(true);}
+      var c=clean(d), sent=sig(d), s1=R.size?mix(R.size):null;R.err=null;
+      R.saving=saveShared(c).then(function(){
+        R.saving=null;R.savedSig=sent;
+        if(s1&&!sizeSame(R.size,s1))R.size0=s1;   /* dragged again while saving: that size is still to be saved */
+        if(readLocal())writeLocal(null);   /* an older "only on this browser" look would hide the shared one */
+        if(R.again||unsaved()){R.again=false;return saveNow();}
+        stShow();return true;
+      },function(err){
+        R.saving=null;R.again=false;
+        var t=String(err&&err.message||err);
+        if(err&&(err.status===401||err.status===403))t='PRTG did not allow it: your account may not change this map. The change shows only on this screen until the bar is closed.';
+        R.err=t;stShow();return false;
+      });
+      stShow();
+      return R.saving;
+    }
+    /* closing: what is not saved yet is saved now, and the object keeps showing it; if PRTG refuses, the object goes back to
+       what PRTG has */
+    function doneBar(){
+      if(pub){queueSave();closeBar(true);R.draft=null;R.size=null;R.size0=null;applyLive(savedRaw());return;}
+      if(R.err&&unsaved()){closeBar(false);R.err=null;applyLive(savedRaw());return;}
+      if(!R.saveT&&!R.saving&&!unsaved()){closeBar(false);applyLive(savedRaw());return;}
+      closeBar(true);
+      saveNow().then(function(ok){
+        if(R.open)return;   /* opened again meanwhile */
+        R.draft=null;R.err=null;if(ok){R.size=null;R.size0=null;}else sizeRevert();
+        applyLive(savedRaw());
+      });
+    }
     sync();
     /* docked in Map Studio: it hands back what Map Studio needs; the settings can be replaced from outside (Undo, another item) */
     if(ED)return {clean:clean,tag:cfgTag,sync:sync,
@@ -1189,10 +1234,11 @@ function hex(v){
       bar.style.left=Math.round(xx)+'px';bar.style.top=Math.round(y)+'px';
     }
     place();
+    if(R.menu&&menuBtns[R.menu-1])menuBtns[R.menu-1].click();   /* taken over after PRTG's refresh: the menu that was open */
     var tick=setInterval(function(){
       if(!host.isConnected){clearInterval(tick);return;}
       if(!document.documentElement.contains(liveRoot())&&!R.apply){closeBar(true);return;}
-      if(placeOf(liveRoot())!==where){closeBar(false);return;}   /* another PRTG tab: closed, and not opened again by itself */
+      if(placeOf(liveRoot())!==where){doneBar();return;}   /* another PRTG tab: closed (what is not saved yet is saved), and not opened again by itself */
       if(!openPop)place();selPlace();
     },300);
     /* a click elsewhere or Escape closes an open menu: on the top page and on the map's own page (View Map shows the map in a frame) */
@@ -1300,7 +1346,33 @@ function hex(v){
   /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}
   R.apply=apply;R.openFn=openBar;
-  apply(R.open&&R.draft?R.draft:savedRaw());
+  /* 1.21.0: PRTG's View Map loads the map's page again about every 30 to 60 s (measured on 26.4): it loads the new page first and
+     removes the old one a moment later. With the old page go its timers and calls to PRTG, and the bar it left on the top page no
+     longer answers clicks. So the new run takes over once the old page is gone: an open bar is opened again (with its menu), and a
+     save that was waiting or under way is made again. A page still showing (View Map while PRTG's Map Designer tab runs) is left
+     alone. */
+  var oldDoc=(R.doc&&R.doc!==document&&!inPreview())?R.doc:null;
+  if(!inPreview())R.doc=document;
+  function docGone(dc){try{return !dc.defaultView;}catch(e){return true;}}
+  function takeOver(late){
+    var busy=!!(R.saving||R.saveT), oh=barHost();R.saving=null;R.saveT=null;R.again=false;
+    if(oh){try{if(oh.__stop)oh.__stop();}catch(e){}oh.remove();}
+    if(R.open&&R.where&&placeOf(root)!==R.where){R.open=false;R.undo=null;R.menu=null;root.classList.remove('mst-open');selRemove();}
+    if(R.open){if(late)openBar();return;}   /* not late: opened below, after the gear */
+    if(busy&&R.draft){
+      var pend=R.draft;
+      R.saving=saveShared(pend).then(function(){R.saving=null;R.draft=null;R.size=null;R.size0=null;R.savedSig=null;apply(savedRaw());return true;},
+        function(){R.saving=null;R.draft=null;sizeRevert();apply(savedRaw());return false;});
+    }
+  }
+  if(oldDoc&&(R.open||R.saving||R.saveT)){
+    if(docGone(oldDoc))takeOver(false);
+    else{var tries=0, iv=setInterval(function(){
+      if(!document.documentElement.contains(root)||R.doc!==document||++tries>60){clearInterval(iv);return;}
+      if(docGone(oldDoc)){clearInterval(iv);takeOver(true);}
+    },500);}
+  }
+  apply(R.draft||savedRaw());   /* the bar's settings while it is open, or while closing still saves them */
   incompatNote();
   if(typeof previewHeight!=='function')previewTall();
   /* PRTG writes "Incompatible object type. This object only supports: Sensor." as plain text at the top of an object on the wrong
@@ -1339,7 +1411,7 @@ function hex(v){
   if(isPublic()&&!readShared().publicGear)return;
   var g=el('button','mst-gear',GEAR,document);g.type='button';g.title='Change how this '+NOUN+' looks';g.setAttribute('aria-label','Change how this '+NOUN+' looks');
   ['mousedown','dblclick'].forEach(function(ev){g.addEventListener(ev,function(e){e.stopPropagation();});});
-  g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(barHost()){closeBar(false);apply(savedRaw());}else openBar();});
+  g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var h=barHost();if(h){if(h.__close)h.__close();else{closeBar(false);apply(savedRaw());}}else openBar();});
   root.appendChild(g);
   if(R.open&&R.size)sizeApply();
   if(R.open&&!barHost())openBar();

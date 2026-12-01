@@ -257,6 +257,36 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The gear bar saves by itself (1.21.0, 2026-12-01)
+
+- Step 1 of the owner's second list of 2026-12-01 (see CLAUDE.md section 6). All in the objects' shared code (`common/bar.js`,
+  `common/tail.js`, `common/core.js`, `tools/barcss.js`); Map Studio's extension code is unchanged apart from the version and the
+  templates. Every code file has a new name, so Setup asks to install again.
+- The Save menu is gone. Every change is saved for everyone by itself, `SAVEMS` (1 s) after the last change (`queueSave`,
+  `saveNow`; one save at a time, a change during a save is saved after it). The bar says Saving… / Saved / Not saved (click to try
+  again; a refusal says the account may not change the map). Undo (`R.undo`) goes back to the settings and size the object had when
+  the bar was opened, and saves that. Public links is a switch of its own in the bar (hidden on a public link). × closes; what is
+  not saved yet is saved then (`doneBar`), and if PRTG refuses, the object goes back to what PRTG has. Gone with the menu: Start
+  over and Only on this browser. Signed in, an older look kept only in this browser is no longer shown (`savedRaw` reads this
+  browser's own only on a public link); on a public link a visitor's changes are kept in their browser, nothing is sent.
+- Measured on the lab PRTG 26.4 (classic View Map, map 2292): View Map loads the map's page again every 30 to 60 s, the new page
+  first, the old one removed a moment later. The bar left on the top page then no longer answers clicks, and a save waiting on a
+  timer is lost (the bar stayed on Saving…). So the 1.18.1 note "a bar left open survives PRTG's refresh" held only for what was
+  seen, not for the buttons. Fixed: each run remembers its page (`R.doc`); a new run takes over once the old page has no window
+  (`takeOver` in `tail.js`, checked every 0.5 s for up to 30 s): the old bar is removed and opened again with the menu that was
+  open (`R.menu`), and a waiting save is made again. A page still alive (View Map while the Map Designer tab runs) is left alone,
+  and a bar whose object is now elsewhere (`R.where`) is closed.
+- Checked on the lab PRTG (map 2292, after installing with `tools/install.ps1`, which now also takes `fence` and `mapdir`; all 30
+  files read back identical): Graph in View Map: two looks picked quickly sent one save, PRTG kept the second; Public links on sent
+  one save (`publicGear:true`); Undo sent one save and went back; a drag of the size handle sent one save (420 x 339 stored);
+  after PRTG loaded the page again, a new bar with the Looks menu open, and a look picked there was saved. Gauge in the Map
+  Designer: one save, PRTG kept it, the Properties panel's HTML Before was brought up to date, the outline stays off there. Both
+  items then put back as they were (empty HTML Before, 360 x 300 and 300 x 220). Stand-in: all 15 ALL PASS (new checks: saving by
+  itself and how many saves, Public links, Undo, closing sends nothing new, the page loaded again with a save waiting, open and
+  just closed; the last two fail with the takeover switched off). Map Studio's tests 27 pass; `compare.js` all identical.
+- Not checked on the real PRTG: a save cut off by PRTG's refresh (only in the stand-in), public links, the new UI, two people on
+  one item at once (last save wins).
+
 ## The gear in PRTG's Map Designer (1.20.0, 2026-12-01)
 
 - Measured first on map 2292 (see CLAUDE.md section 6, E): moving sends `top,left` only; the Properties panel's Save sends all

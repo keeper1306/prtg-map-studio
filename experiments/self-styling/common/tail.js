@@ -2,7 +2,33 @@
   /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}
   R.apply=apply;R.openFn=openBar;
-  apply(R.open&&R.draft?R.draft:savedRaw());
+  /* 1.21.0: PRTG's View Map loads the map's page again about every 30 to 60 s (measured on 26.4): it loads the new page first and
+     removes the old one a moment later. With the old page go its timers and calls to PRTG, and the bar it left on the top page no
+     longer answers clicks. So the new run takes over once the old page is gone: an open bar is opened again (with its menu), and a
+     save that was waiting or under way is made again. A page still showing (View Map while PRTG's Map Designer tab runs) is left
+     alone. */
+  var oldDoc=(R.doc&&R.doc!==document&&!inPreview())?R.doc:null;
+  if(!inPreview())R.doc=document;
+  function docGone(dc){try{return !dc.defaultView;}catch(e){return true;}}
+  function takeOver(late){
+    var busy=!!(R.saving||R.saveT), oh=barHost();R.saving=null;R.saveT=null;R.again=false;
+    if(oh){try{if(oh.__stop)oh.__stop();}catch(e){}oh.remove();}
+    if(R.open&&R.where&&placeOf(root)!==R.where){R.open=false;R.undo=null;R.menu=null;root.classList.remove('mst-open');selRemove();}
+    if(R.open){if(late)openBar();return;}   /* not late: opened below, after the gear */
+    if(busy&&R.draft){
+      var pend=R.draft;
+      R.saving=saveShared(pend).then(function(){R.saving=null;R.draft=null;R.size=null;R.size0=null;R.savedSig=null;apply(savedRaw());return true;},
+        function(){R.saving=null;R.draft=null;sizeRevert();apply(savedRaw());return false;});
+    }
+  }
+  if(oldDoc&&(R.open||R.saving||R.saveT)){
+    if(docGone(oldDoc))takeOver(false);
+    else{var tries=0, iv=setInterval(function(){
+      if(!document.documentElement.contains(root)||R.doc!==document||++tries>60){clearInterval(iv);return;}
+      if(docGone(oldDoc)){clearInterval(iv);takeOver(true);}
+    },500);}
+  }
+  apply(R.draft||savedRaw());   /* the bar's settings while it is open, or while closing still saves them */
   incompatNote();
   if(typeof previewHeight!=='function')previewTall();
   /* PRTG writes "Incompatible object type. This object only supports: Sensor." as plain text at the top of an object on the wrong
@@ -41,7 +67,7 @@
   if(isPublic()&&!readShared().publicGear)return;
   var g=el('button','mst-gear',GEAR,document);g.type='button';g.title='Change how this '+NOUN+' looks';g.setAttribute('aria-label','Change how this '+NOUN+' looks');
   ['mousedown','dblclick'].forEach(function(ev){g.addEventListener(ev,function(e){e.stopPropagation();});});
-  g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(barHost()){closeBar(false);apply(savedRaw());}else openBar();});
+  g.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var h=barHost();if(h){if(h.__close)h.__close();else{closeBar(false);apply(savedRaw());}}else openBar();});
   root.appendChild(g);
   if(R.open&&R.size)sizeApply();
   if(R.open&&!barHost())openBar();
