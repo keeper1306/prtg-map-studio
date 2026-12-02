@@ -257,6 +257,29 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Dashboard light and Dashboard dark looks (1.28.0, 2026-12-02)
+
+- The owner asked for a look matching the dashboard mockups (1.26.0), if none was similar, for every object type. Measured from the
+  mockup pictures (colours sampled in Chromium): light: page #F1F1F3, header #050F33, cards white with a border about #D7D8DC, no
+  shadow, headings #5E5D62 (small, not bold-looking), numbers near #050F33, table text #2B2B33, row lines #E7E7E9, bars #007DB8
+  (PRTG blue), tracks #E5E6EA; dark (wallboards): page #0E1122, cards #050F33, headings #CAE2FA, values white, units #CCE0FB, PRTG
+  cyan #00ADEF. The closest looks were PRTG new UI (navy 16 px headings, soft shadow, #0F67FF) and Brand navy (#0A1742 cards, Inter,
+  #8C9AC2 headings): not the same, and the mockups use a light and a dark style, so two looks were added.
+- `LOOKS` and `LOOKORDER` (09-objects.js): 'Dashboard light' and 'Dashboard dark' after Brand navy. The builder-based objects take them
+  from there; the hand-written ones (Table, Text, Shape, Map directory, Fence) from `types/looks13.json`, whose two new entries were
+  made by a converter from `lookOf` that reproduces the 13 existing entries exactly (field map: bg=cardBg, ts=titleStyle,
+  tfg=titleColor for a bar title else titleText, hs/hbg/hfg/caps=head*, cellx=cellX, zebra=zebraBg when the look sets one). Their
+  page colours were added to the map background presets (`BGPRE` in 07-push.js) and to `BGSOLID` (06-dashboard.js), which Map
+  Studio's Background panel and the Background object's Color menu offer. Geo map and Link style still have no Looks menu (as
+  decided in 1.19.0); their code carries the list but shows no look.
+- Every object's code file changed (the look list is in each); the kit copies match Map Studio's own files for the default, all 15
+  looks and the variants (compare all identical, 17 files per type), jqsim no script broken, every object's harness ALL PASS, Map
+  Studio's tests 34 pass.
+- Lab PRTG: all 16 objects installed (32 files, read back identical). Map 2292: the table (item 1) set to Dashboard dark and the
+  status counts (item 6) to Dashboard light from their gear bars (both bars list 15 looks, the new two last): navy card with light
+  headings, and white card with a thin border and a small grey heading; both items written back, read back identical (empty HTML
+  Before). Not checked: the other types' new looks on the real PRTG (stand-in only), the new UI.
+
 ## A Graph's bars on Map Studio's canvas (1.27.1, 2026-12-02)
 
 - Found in 1.27.0, fixed at the owner's request: a Graph set to Bars drew nothing on Map Studio's canvas (with old settings too).

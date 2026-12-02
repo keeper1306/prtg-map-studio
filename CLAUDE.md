@@ -227,7 +227,7 @@ of steps 2 to 5). The owner accepted all suggested answers:
   on a target of the wrong kind (each type's runtime would need it).
 - C. (merged into B6.)
 - D. Done in 1.19.0: one bar order on every object (Looks, Colors, the object's own menu, Title where there is one; below
-  Font, Text, Title, Corners, Fixed | Flexible). Text, Shape, Map directory and Fence carry Map Studio's 13 looks (`__LOOKS__` from
+  Font, Text, Title, Corners, Fixed | Flexible). Text, Shape, Map directory and Fence carry Map Studio's looks (15 since 1.28.0; `__LOOKS__` from
   types/looks13.json, `common/looks.js`); an object with no look chosen keeps its old colours. Text: kinds in its Text menu, the 12
   old styles gone, Fixed | Flexible = Fit. Map directory: a look writes its colours into the settings, and Map Studio's own
   editor keeps them (`f.colors`, `f.look` in 09). Fence: a look sets only the words' font (colours are the sensor's state), kept by
@@ -281,7 +281,8 @@ Offered, no answer yet:
   sensors on one time axis; maybe later a machine state
   timeline and bars inside table cells; a look matching the mockups. Advised against: event list, phone alarm cards, header pickers.
   Done from that list: the tile grid in Status counts (1.26.0, the owner's choice: in Status counts, not a new object), the Tile
-  target line and top-N Graph bars (1.27.0).
+  target line and top-N Graph bars (1.27.0), the mockups' looks Dashboard light and Dashboard dark (1.28.0). Correction: a chart of
+  several sensors exists (Graph "All in one chart"); missing there only two units in one chart and a forecast.
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),
   decide about the camera tile's http:// address.
 - Build the six "PRTG update test maps" in PRTG and record a "before" list of files with hashes.
