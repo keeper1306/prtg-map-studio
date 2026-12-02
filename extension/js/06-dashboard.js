@@ -1997,6 +1997,12 @@ try{
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
     return w;
   }
+  function tmplBlock(pop){
+    var g=el_('div','ly-g'), t=el_('div','gp-l'), grid=el_('div','ly-grid ly-tmpl');
+    t.textContent='Templates for scenarios';g.appendChild(t);
+    TEMPLATES.forEach(function(T){grid.appendChild(tmplCard(T));});
+    g.appendChild(grid);pop.appendChild(g);
+  }
   function tmplApply(T){
     if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
     D.items=[];D.sel=null;
@@ -2030,15 +2036,15 @@ try{
     box=el_('div','ly-cur tmpl-list');h=el_('div','gp-l');box.appendChild(h);
     ul=el_('ul','tmpl-ul');box.appendChild(ul);
     L.forEach(function(it){
-      var li=document.createElement('li'), b=document.createElement('button'), tg=it.p.target||{}, std=!!it.p.targetDefault||!tg.id;
+      var li=document.createElement('li'), b=document.createElement('button'), tg=it.p.target||{}, root=String(tg.id)==='0', std=!root&&(!!it.p.targetDefault||!tg.id);   /* 1.29.1: Root (all of PRTG) is a real choice, not a stand-in */
       if(std)todo++;if(it.p.tpl)need[it.p.tpl]=1;
       b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
       b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
-      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):('shows '+(tg.name||('PRTG object '+tg.id)));
+      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):root?'shows all of PRTG (a click, then a group, narrows it)':('shows '+(tg.name||('PRTG object '+tg.id)));
       b.addEventListener('click',function(){select(it.id);showTree();layPopBuild();});
       li.appendChild(b);ul.appendChild(li);
     });
-    h.textContent=todo?('Choose what each object shows ('+todo+' of '+L.length+' still on a stand-in)'):'Every object shows what you chose';
+    h.textContent=todo?('Choose a sensor for '+todo+' of '+L.length+' objects'):'Every object shows real data';
     st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
     if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
     var nt=el_('p','gp-note');
@@ -2393,6 +2399,7 @@ try{
     pop.innerHTML='';
     if(LY.view==='build'){lbBuild(pop);return;}
     tmplChecklist(pop);
+    tmplBlock(pop);   /* 1.29.1: the templates come first, before the looks and the layouts */
     if(D.layout)pop.appendChild(layCurBox());
     else{var lb0=el_('div','ly-cur');layLooksInto(lb0);pop.appendChild(lb0);}   /* 1.29.0: one look for the whole map, also without a layout */
     var nb=document.createElement('button');nb.type='button';nb.className='ly-new';nb.textContent='+ Build my own layout';
@@ -2416,7 +2423,6 @@ try{
       else{var e=el_('p','gp-note');e.textContent=empty;g.appendChild(e);}
       box.appendChild(g);
     }
-    group('Templates for scenarios',TEMPLATES.filter(function(T){return hit(T.name)||hit(T.about);}).map(function(T){return tmplCard(T);}));
     group('My layouts',mine.filter(function(o){return hit(o.name);}).map(function(o){
       var T=lyT(o), on=!!(L&&L.custom&&L.custom[0]===o.name);
       return lyCard(T,on,function(){layApply(-1,lyT(o));layPopBuild();},true,function(){
@@ -2429,7 +2435,7 @@ try{
     LYGROUPS.forEach(function(G){
       var cards=[];
       G[1].forEach(function(n){var i;for(i=0;i<LAYOUTS.length;i++)if(LAYOUTS[i][0]===n)break;if(i>=LAYOUTS.length)return;used[i]=1;if(!hit(n))return;cards.push(lyCard(LAYOUTS[i],!!(L&&!L.custom&&L.id===i),(function(k){return function(){layApply(k);layPopBuild();};})(i)));});
-      if(G[2]&&G[2].last){lastG.push([G[0],cards]);return;}
+      if(G[2]&&G[2].last){if(q)lastG.push([G[0],cards]);return;}   /* 1.29.1: the internal test maps show only when searched for */
       group(G[0],cards);
     });
     var rest=[];LAYOUTS.forEach(function(T,i){if(used[i]||!hit(T[0]))return;rest.push(lyCard(T,!!(L&&!L.custom&&L.id===i),function(){layApply(i);layPopBuild();}));});
@@ -3855,7 +3861,7 @@ try{
   /* Clean the canvas: every item goes in one step, after a second click; Undo brings them back. Items already pushed stay on the PRTG map until a push is told to remove them. */
   (function(){
     var b=document.getElementById('dclean'), armed=null;
-    function disarm(){clearTimeout(armed);armed=null;b.classList.remove('armed');b.setAttribute('data-tip','Clean the canvas: remove every item (Undo brings them back)');}
+    function disarm(){clearTimeout(armed);armed=null;b.classList.remove('armed');b.setAttribute('data-tip','Remove every item from the canvas: click twice (Undo brings them back)');}
     b.addEventListener('click',function(){
       var n=D.items.length;
       if(!n){disarm();toast('The canvas is already empty');return;}

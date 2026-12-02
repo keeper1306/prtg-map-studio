@@ -257,6 +257,36 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Quick fixes from the UI assessment (1.29.1, 2026-12-02)
+
+The owner asked for Claude's quick fixes (items 1 to 6 of `CLAUDE-UI-ASSESSMENT-1.29.0.md`, in `gui-review-2026-12-02` on the
+Desktop) before ChatGPT's second review. What changed:
+- Header text: "Design PRTG maps: add objects, style them, publish" (the old one described Custom HTML labels and buttons).
+- The canvas's object bar (`#dfbar`, on `body`) is hidden by CSS while the Object builder is open (`body:not(.dash)`); the
+  selection stays, so the bar is back on return.
+- Layouts panel: `tmplBlock` puts Templates for scenarios right after the template checklist, before the looks and layouts,
+  two to a row with full names (`.ly-tmpl`); they are no longer in the searchable list. The group "PRTG update test maps"
+  shows only while searching. The sideways scroll came from each layout button's SVG picture (its scroll width was ~236 px
+  in a 148 px button, although every rect fits the viewBox); `overflow:hidden` on `.ly-t` ended it (panel 311/311 px).
+- Template checklist: an object on Root (`target.id` 0) is a real choice ("shows all of PRTG"), not a to-do; the heading reads
+  "Choose a sensor for N of M objects" or "Every object shows real data".
+- A loaded map's item names: `exLabel` (07) drops the category when the name starts with it and the " - style it with its
+  gear" ending, so "Map Studio Table".
+- Names: the Map step's link is "Take this map off the canvas" (it unloads the map; nothing changes in PRTG); the toolbar's
+  button is "Remove every item from the canvas" (two clicks, as before, with its toast).
+- Publish: Left offset, Top offset and First z-index are under a folded "More options" (`#pushmore`); ids unchanged.
+
+Checked: 36 tests (new: templates first, no sideways scroll, test maps hidden, Root not counted). A throwaway Playwright run
+loaded a map, applied a template, selected an object and switched to the Object builder: no errors, bar hidden and back.
+On the lab PRTG, web copies 28 and 29 (29 after the scroll fix; PRTG keeps the first copy of a file): header, item names on
+map 2292 ("#1 Map Studio Table"), the Layouts panel order and full names, the checklist (5 on Root, 1 stand-in), the bar
+over the Object builder, More options folded. Chrome stopped answering once after loading map 2292 and then applying the
+NOC wallboard in a second Map Studio tab; the same steps in Playwright took a few seconds, and Chrome had 3 GB in use with
+under 900 MB free on the VM, so it looked like memory, not a loop (not proven). Not checked: the Chrome extension itself
+(same code), PRTG's Map Designer (nothing there changed). Left from the assessment: 7 to 14 (Publish target after a
+template, a Look button in the toolbar, an empty-canvas start, calm stand-ins, grouped tiles, empty objects on a loaded
+map, the page width, the Object builder as a menu).
+
 ## Templates for scenarios (1.29.0, 2026-12-02)
 
 - The owner asked for templates built from Map Studio's objects, after the dashboard mockups (1.26.0): Map Studio checks that the

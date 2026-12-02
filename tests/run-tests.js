@@ -434,16 +434,24 @@ async function waitForServer() {
       const a = read();
       const rows = DASHAPI.objectLayout().filter((o) => o.rows === 500).length;   /* the alarms table asks PRTG for more rows on the canvas */
       const list = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent);
+      /* 1.29.1: templates before the looks; Root is not a to-do; the internal test maps hidden unless searched for */
+      const first = !!(grp() && document.querySelector('#dlaypop .ly-looks') && (grp().compareDocumentPosition(document.querySelector('#dlaypop .ly-looks')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      const todo = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i.todo span'), (x) => x.textContent);
+      const head = document.querySelector('#dlaypop .tmpl-list .gp-l').textContent;
+      const pp = document.getElementById('dlaypop').parentNode, noSide = pp.scrollWidth <= pp.clientWidth + 1;
+      const testMaps = [].some.call(document.querySelectorAll('#dlaypop .ly-g .gp-l'), (x) => /PRTG update test maps/.test(x.textContent));
       const lk = [].find.call(document.querySelectorAll('#dlaypop .ly-looks .ly-t'), (b) => b.getAttribute('data-look') === 'Dashboard light'); if (lk) lk.click();
       await wait(600);
       const b = read();
       DASHAPI.setCanvasSize(1280, 1024); await wait(400);
       const c = read();
-      return { names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
+      return { noSide, first, todo, head, testMaps, names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
     });
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
       tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
+    check('1.29.1: Layouts panel: templates come first, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
+      tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {

@@ -1049,15 +1049,15 @@ try{
   function exUnloadReset(){
     var b=$('exunload');
     if(S.unloadArm){clearTimeout(S.unloadArm);S.unloadArm=null;}
-    if(b){b.classList.remove('armed');b.textContent='Clear the canvas';b.hidden=true;}
+    if(b){b.classList.remove('armed');b.textContent='Take this map off the canvas';b.hidden=true;}
   }
   function exUnload(){
     var b=$('exunload'), n=0;
     try{n=Object.keys(XE.stage||{}).length;}catch(e){n=0;}
     if(n&&!S.unloadArm){
-      S.unloadArm=setTimeout(function(){S.unloadArm=null;b.classList.remove('armed');b.textContent='Clear the canvas';},4000);
+      S.unloadArm=setTimeout(function(){S.unloadArm=null;b.classList.remove('armed');b.textContent='Take this map off the canvas';},4000);
       b.classList.add('armed');
-      b.textContent='Click again to clear — '+n+(n===1?' pending change':' pending changes')+' will be discarded';
+      b.textContent='Click again to take it off — '+n+(n===1?' pending change':' pending changes')+' will be discarded';
       return;
     }
     exClear();
@@ -1881,7 +1881,11 @@ try{
     if(!t)return 'object '+it.target;
     return t.type+' \u201C'+t.name+'\u201D'+(t.where?' ('+t.where+')':'');
   }
-  function exLabel(it){return (it.cat||it.name)?(it.cat+(it.name?': '+it.name:'')):it.cls.replace(/\bmap_object\b/,'').trim()||'Item';}
+  function exLabel(it){   /* 1.29.1: "Map Studio Table", not "Map Studio: Map Studio Table - style it with its gear" */
+    var n=String(it.name||'').replace(/\s+-\s+style it with its gear$/i,'');
+    if(it.cat&&n.indexOf(it.cat)===0)return n;
+    return (it.cat||n)?(it.cat+(n?': '+n:'')):it.cls.replace(/\bmap_object\b/,'').trim()||'Item';
+  }
   /* an item drawn the way PRTG draws it: its own markup on PRTG's stylesheet, in a frame that cannot reach this page */
   /* MV3 forbids inline <script> inside a plain srcdoc iframe on this page.
      preview-sandbox.html is a manifest 'sandbox' page (relaxed CSP) that we
