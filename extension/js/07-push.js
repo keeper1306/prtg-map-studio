@@ -715,7 +715,8 @@ try{
     deleteMapMsg('');swSync();
   });
   function objNoteText(){
-    return S.catalog?('PRTG lists '+S.catalog.length+(S.catalog.length===1?' object file.':' object files.')+' Pick one and add it to the canvas, then choose what it shows. Files you make in the Object builder appear here once they are in PRTG\u2019s mapobjects folder.'):'Connect to PRTG (step 1) to load the objects PRTG has. Files you make in the Object builder appear here once they are in PRTG\u2019s mapobjects folder.';
+    var n=S.catalog?S.catalog.filter(function(c){return prtgOwn(c);}).length:0;
+    return S.catalog?('PRTG has '+n+(n===1?' object of its own.':' objects of its own.')+' Pick one and add it to the canvas, then click its device in the device tree.'):'Connect to PRTG (step 1) to load PRTG\u2019s own objects.';
   }
   /* read only the list of object files again; the login, the maps and what is selected stay as they are */
   /* objects saved in Your objects that this PRTG server does not list: usually installed on a different PRTG core server */
@@ -3105,6 +3106,13 @@ try{
   function isMS(c){return /^map-studio[-_]/i.test(String(c.value||''))||/^map\s*studio\b/i.test(String(c.name||''));}
   function objLabel(c){var n=String(c.name||'');return isMS(c)?(n.replace(/^map\s*studio\s*[-–—:]?\s*/i,'')||n):n;}
   function msAny(){return !!(S.catalog&&S.catalog.some(isMS));}
+  /* 1.23.0: Native PRTG Objects lists PRTG's own files only: not Map Studio's objects (their own tiles) and not the files made with
+     the Object builder (named map-studio-..., or kept in Your objects in this browser) */
+  function prtgOwn(c,mine){
+    if(/map[-_\s]*studio/i.test(String(c.value||'')+' '+String(c.name||'')))return false;
+    if(!mine){mine={};var lib=libLoad();Object.keys(lib).forEach(function(f){mine[keyOf(lib[f].cat,lib[f].name)]=f;});}
+    return !mine[keyOf(c.cat,c.name)];
+  }
   /* One drawing at a time. Each entry is a plain row; PRTG draws only the object you pick, in the single
      pane below. A drawing is two nested documents that parse PRTG's whole stylesheet and run PRTG's own
      scripts, so a gridful of them held tens of live documents open at once and brought the machine down.
@@ -3186,7 +3194,7 @@ try{
   }
   function renderObjList(){
     var box=$('objlist'), q=String($('objsearch').value||'').trim().toLowerCase(), lib=libLoad(), mine={}, n=$('objmine'),
-        top=box.scrollTop, cats=[], by={}, on=!!S.catalog, chips=$('chiprow'), msb=$('msonly'), msOnly=!!OBJG.ms, missing;
+        top=box.scrollTop, cats=[], by={}, on=!!S.catalog, chips=$('chiprow'), msb=$('msonly'), msOnly=false;
     if(TILE.src!==S.catalog){
       TILE.src=S.catalog;TILE.el={};TILE.of={};TILE.cats={};
       box.innerHTML='';
@@ -3198,11 +3206,9 @@ try{
     $('objchips').classList.toggle('off',!on);
     defShow();
     if(!on){n.hidden=true;chips.innerHTML='';msb.hidden=true;pvPaneShow();return;}
-    msb.hidden=!msAny();
-    if(msb.hidden&&msOnly){msOnly=false;OBJG.ms=false;objGroupsSave();}
-    $('objmsonly').checked=msOnly;
+    msb.hidden=true;$('objmsonly').checked=false;   /* 1.23.0: nothing built with Map Studio is listed here any more */
     S.catalog.forEach(function(c){
-      if(msOnly&&!isMS(c))return;
+      if(!prtgOwn(c,mine))return;
       if(!by[c.cat]){by[c.cat]=[];cats.push(c.cat);}
       by[c.cat].push(c);
     });
@@ -3235,7 +3241,7 @@ try{
       blk.querySelector('.ocaption').hidden=!q;      /* while searching, each group says which category it is */
       [].forEach.call(blk.querySelectorAll('.objrow'),function(el){
         var c=TILE.of[el.getAttribute('data-value')], vis;
-        vis=!!c&&(!msOnly||isMS(c))&&(q?((c.cat+': '+c.name).toLowerCase().indexOf(q)>=0):(cat===OBJG.cat));
+        vis=!!c&&prtgOwn(c,mine)&&(q?((c.cat+': '+c.name).toLowerCase().indexOf(q)>=0):(cat===OBJG.cat));
         el.hidden=!vis;
         if(vis){any=true;objShown.push({c:c,el:el});}
       });
@@ -3243,16 +3249,11 @@ try{
       if(any)objPrime(cat);
     });
     if(OBJSEL&&!objShown.some(function(x){return x.c.value===OBJSEL;}))OBJSEL='';
-    box.querySelector('.objnone').textContent=!S.catalog.length?'PRTG lists no object files':(q?'No object matches':(msOnly?'Nothing here was built with Map Studio':'This category is empty'));
+    box.querySelector('.objnone').textContent=!cats.length?'PRTG lists no objects of its own':(q?'No object matches':'This category is empty');
     box.querySelector('.objnone').hidden=!!objShown.length;
     box.querySelector('.ohint').textContent=q?(objShown.length+' match'+(objShown.length===1?'':'es')+' in every category.')
       :(objShown.length?(OBJG.cat+' · '+objShown.length+' object'+(objShown.length===1?'':'s')+'.'):'');
-    missing=Object.keys(lib).filter(function(f){return !S.catalog.some(function(c){return keyOf(c.cat,c.name)===keyOf(lib[f].cat,lib[f].name);});});
-    if(missing.length){
-      n.hidden=false;n.className='note pst err';
-      n.textContent='Not in PRTG yet: '+missing.map(function(f){return f+' ('+lib[f].cat+': '+lib[f].name+')';}).join(', ')+'. Copy '+(missing.length===1?'the file':'the files')+' into PRTG’s mapobjects folder (Download ZIP in the Object builder tab gives you a zip), then press \u201CRefresh object list\u201D under Native PRTG Objects.';
-    }else if(Object.keys(lib).length){n.hidden=false;n.className='note pst ok';n.textContent='Every object you designed here is in PRTG’s list.';}
-    else n.hidden=true;
+    n.hidden=true;   /* 1.23.0: the Object builder's files are not listed here, so neither is whether they are in PRTG */
     box.scrollTop=top;
     chipTop();
     objSelect(OBJSEL,false);
@@ -3917,7 +3918,8 @@ try{
       }).catch(function(err){if(err&&err.status===401)authNeeded();$('tsmsg').textContent='Could not read PRTG\u2019s object list: '+((err&&err.message)||'no answer')+'.';});
     });
   }
-  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget};
+  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
+    kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
   updateButtons();
   storageGet(function(items){
     if(items.pm_lastServer){$('pushserver').value=items.pm_lastServer;$('pushserver').dispatchEvent(new Event('input'));}

@@ -213,7 +213,7 @@ try{
     var of2=document.getElementById('objfs'), obt=document.getElementById('showexisting'), fromCv=false;
     /* the list of Native PRTG Objects and the selected item's settings never show together: opening the list hides the settings,
        and picking an item on the canvas closes the list. 1.22.0: an object changed with its own bar on the canvas has nothing here */
-    function sync(){var s=null;try{s=window.DASHAPI&&DASHAPI.selected&&DASHAPI.selected();}catch(e){}sf.hidden=!s||!!(of2&&!of2.classList.contains('folded'))||!!(s&&DASHAPI.gearItem&&DASHAPI.gearItem(s.id));}
+    function sync(){var s=null;try{s=window.DASHAPI&&DASHAPI.selected&&DASHAPI.selected();}catch(e){}sf.hidden=!s||!!(of2&&!of2.classList.contains('folded'))||!!(s&&(DASHAPI.barOnly||DASHAPI.gearItem)&&(DASHAPI.barOnly||DASHAPI.gearItem)(s.id));}
     function closeList(){if(of2&&!of2.classList.contains('folded')){of2.classList.add('folded');if(obt){obt.classList.remove('on');obt.setAttribute('aria-expanded','false');}}}
     var cvw=document.getElementById('dwrap');
     if(cvw)cvw.addEventListener('mousedown',function(){fromCv=true;setTimeout(function(){fromCv=false;},400);},true);

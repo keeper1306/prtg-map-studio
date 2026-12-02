@@ -257,6 +257,28 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Native PRTG Objects: PRTG's own files, Device and Size (1.23.0, 2026-12-01)
+
+- Step 3 of the owner's second list (CLAUDE.md section 6). The list behind the Native PRTG Objects tile shows PRTG's own object
+  files only: `prtgOwn` in `07-push.js` leaves out every entry whose file or name says Map Studio (`map[-_\s]*studio`, which also
+  catches a stray "AyerMap Studio" file on the lab PRTG) and the files kept in Your objects in this browser. The categories are
+  PRTG's own (the keys of PRTG's object list); a category left empty disappears. The "Built with Map Studio only" switch and the
+  "Not in PRTG yet" note about Object builder files are gone from this list (`S.catalog` itself is unchanged, so Review's missing
+  file check and older canvases still see every file). Measured on the lab PRTG: on PRTG 26.4 every stock file starts with a BOM
+  and the Map Studio files don't; not used, the name rule is enough.
+- The bar of such an object on the canvas (`natBar`/`natSync` in `06-dashboard.js`, inside `fbarBuild`): Device (what it shows,
+  which kinds it works on from `PUSHAPI.kindsFor`, Show the device tree; the button turns amber while it shows a stand-in), Size
+  (Automatic / I set the size / As big as PRTG draws it, Width and Height), then Layer, Duplicate, Delete. No link and no text
+  settings. `DASHAPI.barOnly` hides the side panel for every PRTG object (older Object builder files on old canvases included).
+  The Data menu of Map Studio's own objects now says the tree is beside the canvas (`kindWords`, `showTree` shared).
+- Checked on the lab PRTG with web copy build 18 (= 1.23.0): 786 files in PRTG's list, 83 of them Map Studio's; the list showed
+  703 in 17 of PRTG's categories (Default Icons A/B, Icons A/B/C and their Static, Status Icons, Cluster, Data Tables, Device Tree
+  Views, Status Donuts, Geo Maps, Graphs, Shapes, Top 10 Lists); searching "studio" found nothing. Status Icons: Traffic light
+  added with Add to canvas: bar Device | Size | Layer | Duplicate | Delete, side panel hidden, Device said "a stand-in" and "Works
+  on a sensor"; a click on Core Health in the tree set it; Size to I set the size, 260 x 140; PRTG drew it green; deleted with the
+  bar's Delete (nothing published). Stand-in: tests 32 pass (two new: the list, the bar).
+- Not checked: publishing a native object (its push is unchanged since before), the extension itself (web copy only), the new UI.
+
 ## The device tree in its own column (1.22.1, 2026-12-01)
 
 - The owner wanted the device tree always in view (under the tiles it scrolled away), approved a mockup with it right of the

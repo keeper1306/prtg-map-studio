@@ -196,7 +196,7 @@ of steps 2 to 5). The owner accepted all suggested answers:
    the same floating bar as in PRTG, and the left side shows no settings. Decided: Layouts stop drawing frames around cells;
    canvases saved earlier still show and push their old frames and connectors (like Label and Button in 1.17.1). Without the
    Connector, lines between objects are drawn in PRTG's Map Designer and styled by the Link style.
-3. Native PRTG Objects: PRTG's own object files only (not the older Object builder files), in PRTG's categories; they get their
+3. Done in 1.23.0. Native PRTG Objects: PRTG's own object files only (not the older Object builder files), in PRTG's categories; they get their
    device from the tree and have only their device and size (no gear).
 4. Link style: text in the middle of each line (No text, Pill, Filled, Text only, as Map Studio's connector labels), each line
    its own text, set by clicking the line with the Link style's bar open. First measure how a PRTG line can be recognised (by the
