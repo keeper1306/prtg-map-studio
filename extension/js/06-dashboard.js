@@ -2497,7 +2497,7 @@ try{
     {id:'fade',name:'Navy fade',mode:'gradient',grad:'diag',base:'#050F34',g2:'#1B3A8A'},
     {id:'dusk',name:'Top to bottom',mode:'gradient',grad:'down',base:'#0F1233',g2:'#2A1838'}
   ];
-  var BGSOLID=[['Navy','#14163A'],['Brand navy','#050F34'],['Wall display','#0B1220'],['Executive dark','#171926'],['Slate','#2B2D3C'],['Teal glass','#2A3B4C'],['Light grey','#F3F4F6'],['White','#FFFFFF'],['PRTG default','#DAD7D7']];
+  var BGSOLID=[['Navy','#14163A'],['Brand navy','#050F34'],['Wall display','#0B1220'],['Executive dark','#171926'],['Slate','#2B2D3C'],['Teal glass','#2A3B4C'],['Light grey','#F3F4F6'],['White','#FFFFFF'],['PRTG default','#DAD7D7'],['Dashboard light','#F1F1F3'],['Dashboard dark','#0E1122']];
   var BGTAB={tab:'pattern'};
   function bgHex(v,d){return /^#[0-9a-fA-F]{6}$/.test(String(v||''))?String(v).toUpperCase():d;}
   function bgN(v,mn,mx,d){v=+v;return isNaN(v)?d:Math.max(mn,Math.min(mx,v));}

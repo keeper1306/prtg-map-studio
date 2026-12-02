@@ -70,8 +70,16 @@ try{
       headStyle:'plain',headColor:'#8C9AC2',headUpper:true,text:'#E6ECF8',link:'#00AEEF',line:'#1B2B63',hover:'#101F52',pad:10,cellX:10,
       status:'dot',stage:'#050F34',muted:'#8C9AC2',accent:'#00AEEF',font:'Inter',
       c:{up:'#3CCF8E',warning:'#FFC233',down:'#E60060',unusual:'#FF8A3D',paused:'#00AEEF',unknown:'#6B7699'}}
+    /* 1.28.0: the dashboard mockups' two looks, measured from their pictures: light cards on a light grey page with small grey headings
+       and PRTG blue; and the wallboards' navy cards on a near-black page with light blue headings and PRTG cyan */
+    ,'Dashboard light':{font:'Roboto',cardBg:'#FFFFFF',border:'#D9DADE',bw:1,radius:8,shadow:'none',titleStyle:'heading',titleText:'#5E5D62',titleSize:14,cardPad:16,
+      headStyle:'plain',headColor:'#5E5D62',headUpper:false,text:'#1F2233',link:'#007DB8',line:'#E7E7E9',hover:'#F5F6F8',pad:10,cellX:12,
+      status:'dot',stage:'#F1F1F3',muted:'#5E5D62',accent:'#007DB8'}
+    ,'Dashboard dark':{font:'Roboto',cardBg:'#050F33',border:'#16264F',bw:1,radius:8,shadow:'none',titleStyle:'heading',titleText:'#CAE2FA',titleSize:15,cardPad:16,
+      headStyle:'plain',headColor:'#C6E0FB',headUpper:false,text:'#FFFFFF',link:'#00ADEF',line:'#13224D',hover:'#0B1A45',pad:10,cellX:12,
+      status:'dot',stage:'#0E1122',muted:'#C6DDF7',accent:'#00ADEF'}
   };
-  var LOOKORDER=['PRTG new UI','Clean card','Corporate blue','Executive dark','Indigo board','Slate fintech','Neon plum','Teal glass','Light card','Dark card','Minimal','Wall display','Brand navy','PRTG default'];
+  var LOOKORDER=['PRTG new UI','Clean card','Corporate blue','Executive dark','Indigo board','Slate fintech','Neon plum','Teal glass','Light card','Dark card','Minimal','Wall display','Brand navy','Dashboard light','Dashboard dark','PRTG default'];
   /* a look never carries status colours: l.c always starts from LOOKBASE.c (PRTG UI). The c:{...} still written in
      some LOOKS entries below is left in place as a record of what they used to set, but it is deliberately not read. */
   function lookOf(name){var l=mix(LOOKBASE,LOOKS[name]||{});l.c=mix(LOOKBASE.c,{});l.name=name;return l;}
