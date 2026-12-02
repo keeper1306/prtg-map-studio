@@ -257,6 +257,35 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Link style: a text in the middle of each line (1.24.0, 2026-12-01)
+
+- Step 4 of the owner's second list (CLAUDE.md section 6). Measured first on the lab PRTG (26.4), map 2254: every line PRTG draws
+  says which two items it joins, `<line id="connection_2_4" class="elmfrom2 elmto4 connectionline" fromsubid="2" tosubid="4">`,
+  the same in View Map and in the Map Designer; items are `#mapelement_<map>_<subid>`. `#mapsvg` takes clicks (pointer-events
+  auto) wherever no item lies over it. Not measured: the public map page (its lines are `connectionlineGradient`; if they carry
+  no subids, no text is drawn there).
+- `mlsRuntime` (09-objects.js): `keyOf(line)` = "from_to"; with `C.lbl` (pill, solid = Filled, plain = Text only) and `C.texts`
+  each line's text is drawn over the lines (`lblOn`, the same three styles as Map Studio's connector labels, width from the text's
+  own box), at the middle of the part of the line not covered by its two items (`freeMid`, 40 steps along the path; PRTG draws
+  lines centre to centre, under the items). While the Link style's bar is open on the map (`window.__mlsEd`), each line gets an
+  invisible wider path to click (`.mls-hit`, pointer-events stroke) and the picked one a blue mark. `window.__mls.redraw`.
+  `lkCfg` adds lbl, lsize and texts only when a style is chosen, so Link style files without text keep their settings (the
+  runtime's own code changed, so every Link style file built by the Object builder differs from 1.23.0; no other type's does).
+- The object (`types/links`): spec lbl, lsize, texts (a new kind, `['texts',60]`, cleaned by a `cleanSpec` in `extra.js` that
+  replaces kit.js's for this type only, so the shared code and the other 14 code files are byte-identical); a Text menu (pictures
+  from `lblThumb`, size, "Each line's own text": the marked line by its items' titles, a box, Remove). A click on a line opens
+  the Text menu and puts the cursor in the box; typing a text while No text is chosen switches to Pill. In Map Studio (no lines)
+  the menu says to click a line in PRTG.
+- Checked: stand-in harness links ALL PASS (new check: click line 2_4, type, drawn on that line only, saved as
+  `"texts":{"2_4":"10 Gbps"}`; the harness lines now carry PRTG's attributes); compare all identical; jqsim no script broken;
+  Map Studio's tests 32 pass. Lab PRTG, map 2292 (its Link style item 11 had an empty HTML Before): two test lines added the way
+  the designer saves them (`editmapobject` `addconnection`, items 1 to 2 and 6 to 7); gear, a real mouse click on line 6_7
+  opened Text with "The marked line, from 1st group to Ping v2", typed 10 Gbps: drawn and Saved; after a reload it came back
+  (in the gap between the items, after `freeMid`; before it the pill was half under the left item); Filled checked; with the bar
+  closed no line is clickable. Cleaned up: item 11's HTML Before written back empty (read back identical to before), both lines
+  removed (`delallconnections`), the map has 18 items and no lines.
+- Not checked: the public map page, PRTG's new UI, a line drawn with one of the Connector looks (the label code path is the same).
+
 ## Native PRTG Objects: PRTG's own files, Device and Size (1.23.0, 2026-12-01)
 
 - Step 3 of the owner's second list (CLAUDE.md section 6). The list behind the Native PRTG Objects tile shows PRTG's own object

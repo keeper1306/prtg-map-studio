@@ -16,7 +16,7 @@ function markup(m){
 const base=markup(JSON.parse(JSON.stringify(M0)));
 const vars=[];
 Object.keys(T.spec).forEach(key=>{const s=T.spec[key];
-  const vals=s[0]==='enum'?s[1]:s[0]==='bool'?[true,false]:s[0]==='int'?[s[1],s[2]]:s[0]==='list'?[s[1].slice(0,2)]:['Sample text'];
+  const vals=s[0]==='enum'?s[1]:s[0]==='bool'?[true,false]:s[0]==='int'?[s[1],s[2]]:s[0]==='list'?[s[1].slice(0,2)]:s[0]==='texts'?[{'1_2':'Sample text'}]:['Sample text'];
   vals.forEach(v=>vars.push({label:key+'='+JSON.stringify(v),patch:{[key]:v}}));});
 (T.variants||[]).forEach(v=>vars.push(v));
 let n=0;

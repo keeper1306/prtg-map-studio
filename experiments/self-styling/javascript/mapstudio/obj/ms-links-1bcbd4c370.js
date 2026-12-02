@@ -112,6 +112,13 @@ function lookThumb(look,W,H){
   else r=mkLook({look:look,d:d,paint:'url(#'+id+')',w:3.4,c1:A,c2:B,uid:id,thumb:true});
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" style="display:block;overflow:visible">'+g+r.defs+r.body+r.over+'</svg>';
 }
+function lblThumb(st){
+  var a='#b4cc38';
+  if(st==='none')return '<svg viewBox="0 0 72 34" width="72" height="34"><path d="M4 17H68" stroke="'+a+'" stroke-width="3.4" stroke-linecap="round"\x2f></svg>';
+  if(st==='solid')return '<svg viewBox="0 0 72 34" width="72" height="34"><path d="M4 17H68" stroke="'+a+'" stroke-width="3.4" stroke-linecap="round"\x2f><rect x="18" y="8" width="36" height="18" rx="9" fill="'+a+'"\x2f><text x="36" y="21" text-anchor="middle" font-family="Arial" font-size="10" font-weight="700" fill="#fff">Text</text></svg>';
+  if(st==='plain')return '<svg viewBox="0 0 72 34" width="72" height="34"><path d="M4 17H68" stroke="'+a+'" stroke-width="3.4" stroke-linecap="round"\x2f><text x="36" y="21" text-anchor="middle" font-family="Arial" font-size="10" font-weight="700" fill="#0f172a" stroke="#fff" stroke-width="3" paint-order="stroke">Text</text></svg>';
+  return '<svg viewBox="0 0 72 34" width="72" height="34"><path d="M4 17H68" stroke="'+a+'" stroke-width="3.4" stroke-linecap="round"\x2f><rect x="18" y="8" width="36" height="18" rx="9" fill="#fff" stroke="'+a+'" stroke-width="1.8"\x2f><text x="36" y="21" text-anchor="middle" font-family="Arial" font-size="10" font-weight="700" fill="#0f172a">Text</text></svg>';
+}
   var LOOKBASE={mode:'custom',font:'Roboto',size:13,card:true,cardBg:'#FFFFFF',cardA:100,border:'#E3E5E9',bw:1,radius:10,shadow:'none',
     titleStyle:'bar',titleBg:'#050F34',titleColor:'#FFFFFF',titleText:'#383B47',titleSize:13,accent:'#007DB8',cardPad:0,
     head:true,headStyle:'fill',headBg:'#F7F8FA',headColor:'#6B7385',muted:'#5F6674',headUpper:true,
@@ -296,6 +303,39 @@ function lookThumb(look,W,H){
     }
     /* PRTG replaces the whole map, #mapsvg included, on every refresh (about every 30 s), and a new <svg> starts its animation clock at 0, so every moving line jumped back to its start. Each new #mapsvg is set to one clock kept on the top page (the public page reloads its frame), so the movement carries on. */
     function msClock(svg){try{var w=window,c;try{if(window.top&&window.top.document)w=window.top;}catch(x){}c=w.__msClock||(w.__msClock=Date.now());if(svg&&svg.setCurrentTime&&!svg.__msClk){svg.__msClk=1;svg.setCurrentTime((Date.now()-c)/1000);}}catch(e){}}
+    /* 1.24.0: a PRTG line knows the two items it joins (fromsubid, tosubid; id connection_from_to, measured on PRTG 26.4 in View
+       Map and the Map Designer): "from_to" keys the line's own text */
+    function keyOf(l){var a=l.getAttribute('fromsubid'), b=l.getAttribute('tosubid'), m;if(a&&b)return a+'_'+b;m=/connection_(\d+)_(\d+)/.exec(l.id||'');return m?m[1]+'_'+m[2]:'';}
+    /* the text in the middle of a line: in a pill, a filled pill or as text only, as Map Studio's connector labels */
+    /* where along the line its text goes: the middle of the part not covered by the two items it joins (PRTG draws the line from
+       centre to centre, and the items lie over it) */
+    function freeMid(p,key){
+      var L=p.getTotalLength(), sv=document.getElementById('mapsvg'), m=sv&&sv.getScreenCTM&&sv.getScreenCTM(), R=[], i, n=40, a=-1, b=-1, q;
+      if(!m||!key)return L/2;
+      key.split('_').forEach(function(s){
+        [].some.call(document.querySelectorAll('[id^="mapelement_"]'),function(x){
+          if(x.id.split('_').pop()!==s)return false;
+          var r=x.getBoundingClientRect();R.push([(r.left-m.e)/m.a,(r.top-m.f)/m.d,(r.right-m.e)/m.a,(r.bottom-m.f)/m.d]);return true;
+        });
+      });
+      function free(t){q=p.getPointAtLength(L*t/n);return !R.some(function(r){return q.x>=r[0]&&r[2]>=q.x&&q.y>=r[1]&&r[3]>=q.y;});}
+      for(i=0;n>=i;i++)if(free(i)){a=i;break;}
+      for(i=n;i>=0;i--)if(free(i)){b=i;break;}
+      return (a>=0&&b>=a)?L*(a+b)/(2*n):L/2;
+    }
+    function lblOn(g,p,tx,paint,key){
+      var L=p.getTotalLength(), m=p.getPointAtLength(freeMid(p,key)), fs=C.lsize||13, st=C.lbl, x=m.x, y=m.y, gr=el('g',{'class':'mls-lbl'}), t, r, bw;
+      t=el('text',{x:f(x),y:f(y+fs*0.35),'font-family':'Roboto,Segoe UI,Arial,sans-serif','font-size':fs,'font-weight':600,'text-anchor':'middle',fill:st==='solid'?'#ffffff':'#0f172a'});
+      if(st==='plain'){t.setAttribute('stroke','#ffffff');t.setAttribute('stroke-width',f(fs*0.3));t.setAttribute('paint-order','stroke');t.setAttribute('stroke-linejoin','round');}
+      t.textContent=tx;gr.appendChild(t);g.appendChild(gr);
+      if(st==='plain')return;
+      try{bw=t.getBBox().width;}catch(e){bw=0;}
+      if(!(bw>0))bw=tx.length*fs*0.58;
+      bw+=fs*1.3;
+      r=el('rect',{x:f(x-bw/2),y:f(y-fs*0.95),width:f(bw),height:f(fs*1.9),rx:f(fs*0.95),fill:st==='solid'?paint:'#ffffff'});
+      if(st!=='solid'){r.setAttribute('stroke',paint);r.setAttribute('stroke-width',f(Math.max(1.6,fs*0.14)));}
+      gr.insertBefore(r,t);
+    }
     function dashOf(w){
       if(C.dash==='dashed')return [w*2.6,w*1.8];
       if(C.dash==='dotted')return [0.1,w*2.2];
@@ -304,7 +344,7 @@ function lookThumb(look,W,H){
     }
     function draw(){
       if(dead)return;
-      var svg=document.getElementById('mapsvg'), lines, g, old, i, l, x1, y1, x2, y2, paint, o, w=C.width, ds, sum, p, round, ce, lk;
+      var svg=document.getElementById('mapsvg'), lines, g, old, i, l, x1, y1, x2, y2, paint, o, w=C.width, ds, sum, p, round, ce, lk, key, LB=[], ED=window.__mlsEd||null;
       if(!svg)return;
       if(svg.closest&&svg.closest('#mapeditor'))return; /* the editor keeps PRTG's own lines, so a link can still be removed */
       if(mo)mo.disconnect();
@@ -321,12 +361,20 @@ function lookThumb(look,W,H){
           if(isNaN(x1+y1+x2+y2)||(x1===x2&&y1===y2))continue;
           paint=C.color||l.getAttribute('stroke')||'#9aa4af';
           o=geo(C.type,x1,y1,x2,y2);
+          key=keyOf(l);
+          if(ED&&key){   /* the Link style's bar is open: each line can be clicked to give it its text, the chosen one is marked */
+            if(ED.sel===key)g.appendChild(el('path',{d:o,fill:'none',stroke:'#2563eb','stroke-width':f(w+8),'stroke-opacity':'.35','stroke-linecap':'round'}));
+            p=el('path',{d:o,fill:'none',stroke:'#000','stroke-opacity':'0','stroke-width':f(Math.max(18,w+12)),'data-k':key,'class':'mls-hit',style:'pointer-events:stroke;cursor:pointer'});
+            p.addEventListener('click',function(e){var k=e.currentTarget.getAttribute('data-k');e.stopPropagation();if(window.__mlsEd&&window.__mlsEd.pick)window.__mlsEd.pick(k);});
+            LB.push([null,p]);
+          }
           if(C.look&&typeof mkLook==='function'){   /* one of the Connector looks */
             ce=ends(paint);
             lk=mkLook({look:C.look,d:o,paint:paint,w:w,c1:ce[0],c2:ce[1],uid:'mls'+i,anim:!!C.flow,sp:C.sp||1.6});
             g.insertAdjacentHTML('beforeend',lk.defs+lk.body);
             p=el('path',{d:o,fill:'none',stroke:'none'});g.appendChild(p);
             capOn(g,p,false,C.start,w,ce[0]);capOn(g,p,true,C.end,w,ce[1]);
+            if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
             continue;
           }
           if(C.glow)g.appendChild(el('path',{d:o,fill:'none',stroke:paint,'stroke-width':f(w*2.2),'stroke-linecap':'round','class':'mls-glow'}));
@@ -335,7 +383,10 @@ function lookThumb(look,W,H){
           g.appendChild(p);
           capOn(g,p,false,C.start,w,paint);
           capOn(g,p,true,C.end,w,paint);
+          if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
         }
+        for(i=0;i< LB.length;i++)if(LB[i][0])lblOn(g,LB[i][1],LB[i][0],LB[i][2],LB[i][3]);   /* the texts over every line */
+        for(i=0;i< LB.length;i++)if(!LB[i][0])g.appendChild(LB[i][1]);              /* and the places to click on top of them */
         svg.setAttribute('class',(svg.getAttribute('class')||'').replace(/\bmls-(on|off)\b/g,'').trim()+' mls-on');
         msClock(svg);
       }catch(e){
@@ -368,7 +419,7 @@ function lookThumb(look,W,H){
       var svg=document.getElementById('mapsvg');
       if(svg&&!/\bmls-(on|off)\b/.test(svg.getAttribute('class')||''))schedule();
     },1500);
-    window.__mls={stop:function(){dead=true;if(mo)mo.disconnect();clearInterval(tick);var g=document.querySelector('#mapsvg g.mls-g');if(g)g.parentNode.removeChild(g);}};
+    window.__mls={stop:function(){dead=true;if(mo)mo.disconnect();clearInterval(tick);var g=document.querySelector('#mapsvg g.mls-g');if(g)g.parentNode.removeChild(g);},redraw:schedule};
     schedule();
   }
   var LKTYPES=[['straight','Straight (PRTG\u2019s own shape)'],['curve','Curve'],['scurve','S-curve'],['elbow','Elbow (right angles)'],['relbow','Rounded elbow'],['arc','Arc']];
@@ -377,7 +428,7 @@ function lookThumb(look,W,H){
   function blankLK(){
     return {type:'links',cat:'Links',name:'Map Studio Link style',fname:'',initW:48,initH:48,look:lookOf('Minimal'),
       line:'curve',dash:'solid',width:5,opacity:100,glow:true,round:true,colorMode:'status',color:'#2f80ed',bend:22,radius:20,
-      start:'none',end:'none',inset:28,flow:false,flowSec:1.4,calm:false,wait:4,lnlook:'plain'};
+      start:'none',end:'none',inset:28,flow:false,flowSec:1.4,calm:false,wait:4,lnlook:'plain',lbl:'none',lsize:13,texts:{}};
   }
   function lkLook(L){var k=L&&L.lnlook;return (k&&k!=='plain'&&LNLOOKS.some(function(x){return x[0]===k;}))?k:'plain';}
   function lkPic(kind,v){
@@ -413,6 +464,10 @@ function lookThumb(look,W,H){
       bend:lkNum(L.bend,4,60,22),radius:lkNum(L.radius,2,80,20),start:end(L.start),end:end(L.end),inset:lkNum(L.inset,0,150,28),flow:!!L.flow};
     var lk=lkLook(L), sec=lkNum(L.flowSec,0.4,20,1.4);
     if(lk!=='plain'){o.look=lk;o.sp=sec>=2.2?3:(sec<=1.0?0.8:1.6);}   /* only then, so plain Link style files stay as they were */
+    if(L.lbl==='pill'||L.lbl==='solid'||L.lbl==='plain'){   /* 1.24.0: each line's own text (keyed "from_to"), set on the map */
+      o.lbl=L.lbl;o.lsize=lkNum(L.lsize,8,30,13);o.texts={};
+      if(L.texts&&typeof L.texts==='object')Object.keys(L.texts).forEach(function(k){var t=String(L.texts[k]||'').slice(0,60);if(/^\d+_\d+$/.test(k)&&t)o.texts[k]=t;});
+    }
     return o;
   }
   function linksCss(L){
@@ -488,7 +543,7 @@ function hex(v){
   return null;
 }
   return {BUILD:function(m){__m=G=GR=DN=SB=IC=SC=TL=GM=LK=T=m;return buildLinks(m);},flexAppend:flexAppend,lookOf:lookOf,LOOKORDER:LOOKORDER,PMS:__PMS,FLEXT:FLEXT,
-    RT:{flexRuntime:flexRuntime,mlsRuntime:mlsRuntime},EXP:{lkCfg:lkCfg,lkPic:lkPic,lkAnimOk:lkAnimOk,lkLook:lkLook,LKTYPES:LKTYPES,LKDASH:LKDASH,LKENDS:LKENDS,LNLOOKS:LNLOOKS,lookThumb:lookThumb}};
+    RT:{flexRuntime:flexRuntime,mlsRuntime:mlsRuntime},EXP:{lkCfg:lkCfg,lkPic:lkPic,lkAnimOk:lkAnimOk,lkLook:lkLook,LKTYPES:LKTYPES,LKDASH:LKDASH,LKENDS:LKENDS,LNLOOKS:LNLOOKS,lookThumb:lookThumb,lblThumb:lblThumb}};
   })();
   var BUILD=KIT.BUILD, flexAppend=KIT.flexAppend, lookOf=KIT.lookOf, RT=KIT.RT, __PMS=KIT.PMS, EXP=KIT.EXP;
   var M0={
@@ -562,10 +617,13 @@ function hex(v){
    "flowSec": 1.4,
    "calm": false,
    "wait": 4,
-   "lnlook": "plain"
+   "lnlook": "plain",
+   "lbl": "none",
+   "lsize": 13,
+   "texts": {}
    };
   var BASECLS=["map_object","map_links"];
-  var SPEC={"lnlook":["enum",["plain","glow","tube","beads","chevron","taper","rail","lifted","pulse","circuit","sweep"]],"line":["enum",["straight","curve","scurve","elbow","relbow","arc"]],"dash":["enum",["solid","dashed","dotted","dashdot"]],"width":["int",1,16],"opacity":["int",10,100],"glow":["bool"],"round":["bool"],"colorMode":["enum",["status","custom"]],"color":["hex"],"bend":["int",4,60],"radius":["int",2,80],"start":["enum",["none","dot","arrow"]],"end":["enum",["none","dot","arrow"]],"inset":["int",0,150],"flow":["bool"],"flowSec":["enum",["0.8","1.4","3"]],"calm":["bool"],"wait":["int",1,10]};
+  var SPEC={"lnlook":["enum",["plain","glow","tube","beads","chevron","taper","rail","lifted","pulse","circuit","sweep"]],"line":["enum",["straight","curve","scurve","elbow","relbow","arc"]],"dash":["enum",["solid","dashed","dotted","dashdot"]],"width":["int",1,16],"opacity":["int",10,100],"glow":["bool"],"round":["bool"],"colorMode":["enum",["status","custom"]],"color":["hex"],"bend":["int",4,60],"radius":["int",2,80],"start":["enum",["none","dot","arrow"]],"end":["enum",["none","dot","arrow"]],"inset":["int",0,150],"flow":["bool"],"flowSec":["enum",["0.8","1.4","3"]],"calm":["bool"],"wait":["int",1,10],"lbl":["enum",["none","pill","solid","plain"]],"lsize":["int",8,30],"texts":["texts",60]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Wall display","Brand navy","PRTG default"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -787,6 +845,26 @@ function hex(v){
   /* ---------- the Link style: its drawing code is page-wide (PRTG's lines), not drawn inside the item ----------
      Map Studio's file runs mlsRuntime(settings) once. Here it runs again whenever the settings change (it stops the one before
      itself: one Link style per page, the last one to run wins), and the chip's picture follows the settings. */
+  /* 1.24.0: kit.js's cleanSpec, with one more kind of setting: texts, each line's own text keyed "from_to" (the two items' subids).
+     The Link style is the only type with it, so the shared code (and every other type's file) stays as it was: in one script the
+     later declaration of a function wins. */
+  function cleanSpec(o,c){
+    Object.keys(SPEC).forEach(function(k){
+      var s=SPEC[k], v=o[k], r;
+      if(s[0]==='enum')r=(s[1].indexOf(v)>=0)?v:undefined;
+      else if(s[0]==='int')r=int(v,s[1],s[2]);
+      else if(s[0]==='bool')r=bool(v);
+      else if(s[0]==='text'){r=txt(v,s[1]);if(r!==undefined)r=r.replace(/["]/g,'').trim();}
+      else if(s[0]==='list'){if(Array.isArray(v)){r=[];v.forEach(function(x){if(s[1].indexOf(x)>=0&&r.indexOf(x)< 0)r.push(x);});if(!r.length&&!s[2])r=undefined;}}
+      else if(s[0]==='hex')r=hex(v);
+      else if(s[0]==='texts'&&v&&typeof v==='object'&&!Array.isArray(v)){
+        r={};
+        Object.keys(v).slice(0,300).forEach(function(q){var t=txt(v[q],s[1]);if(/^\d+_\d+$/.test(q)&&t!==undefined){t=t.replace(/["]/g,'').trim();if(t)r[q]=t;}});
+      }
+      if(r!==undefined)c[k]=r;
+    });
+    return c;
+  }
   function markupApply(m,t){
     var chip=root.querySelector('.mls-chip'), sv=chip&&chip.querySelector('svg'), ms=/<span class="mls-chip">(<svg[\s\S]*?<\/svg>)/.exec(t);
     if(sv&&ms&&sv.outerHTML!==ms[1]){var tmp=document.createElement('div');tmp.innerHTML=ms[1];if(tmp.firstChild)chip.replaceChild(tmp.firstChild,sv);}
@@ -1384,6 +1462,51 @@ function hex(v){
       pfPics(U,pop,'End marker',EXP.LKENDS,function(id){return lkPicBox(EXP.lkPic('end',id));},'end');
       U.pfRange(pop,'Distance from the item centre','inset',0,150);showWhen(U,pop.lastChild,function(e){return e.start!=='none'||e.end!=='none';});
     },'shotsw');
+    /* 1.24.0: a text in the middle of each line. With this bar open on the map, every line can be clicked (the runtime adds a place
+       to click on each, window.__mlsEd); the clicked one is marked and its text is typed here. */
+    var LSEL=null, onMap=!!document.getElementById('mapsvg')&&!inDesigner(), tin=null;
+    function subName(s){
+      var e=null;[].some.call(document.querySelectorAll('[id^="mapelement_"]'),function(x){if(x.id.split('_').pop()===s){e=x;return true;}return false;});
+      var t=e&&e.querySelector('.gtitle,.mst-title'), n=t?String(t.textContent||'').replace(/\s+/g,' ').trim():'';
+      return n?n.slice(0,30):'item '+s;
+    }
+    var tb=U.menu(U.r1,'Text',function(pop){
+      pfPics(U,pop,'Text in the middle of each line',[['none','No text'],['pill','Pill'],['solid','Filled'],['plain','Text only']],function(id){return lkPicBox(EXP.lblThumb(id));},'lbl');
+      U.pfRange(pop,'Text size','lsize',8,30);showWhen(U,pop.lastChild,function(e){return e.lbl!=='none';});
+      var w=U.pf(pop,'Each line\u2019s own text'), info=el('div','note','');w.appendChild(info);
+      tin=el('input','ps');tin.type='text';tin.maxLength=60;tin.placeholder='Text for this line, e.g. 10 Gbps';w.appendChild(tin);
+      var rm=el('button','b','Remove this line\u2019s text');rm.type='button';w.appendChild(rm);
+      function put(v){
+        if(!LSEL)return;
+        var t=JSON.parse(JSON.stringify(U.E().texts||{}));v=String(v||'').replace(/["<>\\]/g,'').slice(0,60);
+        if(v.trim())t[LSEL]=v;else delete t[LSEL];
+        U.d.texts=t;if(v.trim()&&U.E().lbl==='none')U.d.lbl='pill';   /* typing a text shows it */
+        U.change();
+      }
+      tin.addEventListener('input',function(){put(tin.value);});
+      tin.addEventListener('change',function(){U.sync();});
+      rm.addEventListener('click',function(){tin.value='';put('');U.sync();});
+      U.syncs.push(function(){
+        var T=U.E().texts||{}, n=Object.keys(T).length, ab=LSEL?LSEL.split('_'):null;
+        info.textContent=LSEL?('The marked line, from '+subName(ab[0])+' to '+subName(ab[1])+'.'):
+          (onMap?'Click a line on the map to give it its own text.':'Open the map in PRTG and click a line there while this bar is open.')+
+          (n?' '+n+(n===1?' line has':' lines have')+' a text.':'');
+        tin.style.display=rm.style.display=LSEL?'':'none';
+        if(LSEL&&TOPDOC.activeElement!==U.host)tin.value=T[LSEL]||'';
+      });
+    });
+    if(onMap){
+      var ME={sel:null,host:U.host,pick:function(k){
+        ME.sel=LSEL=k;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();
+        if(tb.nextSibling.hidden)tb.click();
+        U.sync();setTimeout(function(){if(tin){tin.focus();tin.select();}},0);
+      }};
+      window.__mlsEd=ME;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();
+      var iv=setInterval(function(){   /* the bar is closed: the lines are no longer clickable */
+        if(U.host.isConnected)return;
+        clearInterval(iv);if(window.__mlsEd===ME){window.__mlsEd=null;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();}
+      },400);
+    }
     var mb=U.menu(U.r1,'Motion',function(pop){
       U.pfCheck(pop,'Animate: it flows along the line','flow');
       showWhen(U,U.pfSelect(pop,'Speed',[['0.8','Fast'],['1.4','Normal'],['3','Slow']],'flowSec').parentNode,function(e){return !!e.flow;});

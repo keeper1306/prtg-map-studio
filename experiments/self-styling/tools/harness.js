@@ -69,7 +69,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       const body=mode==='designer'?`<div id="mapeditor">${it}</div>`:mode==='preview'?`<div class="previewloading" style="position:relative;width:600px;height:500px">${it}</div>`:`<div id="map">${it}</div>`;
       /* PRTG's lines between map items (#mapsvg, one with a gradient, one in one colour), for the Link style */
       const svg=TYPE!=='links'||mode==='preview'?'':`<svg id="mapsvg" style="position:absolute;left:0;top:0;width:1200px;height:700px;pointer-events:none"><defs><linearGradient id="lg1"><stop offset="0" stop-color="#B8C419"/><stop offset="1" stop-color="#E30613"/></linearGradient></defs>`+
-        `<line class="connectionline" x1="600" y1="150" x2="950" y2="420" stroke="url(#lg1)" stroke-width="2"/><line class="connectionline" x1="600" y1="500" x2="1000" y2="250" stroke="#B8C419" stroke-width="2"/></svg>`;
+        `<line class="elmfrom2 elmto4 connectionline" id="connection_2_4" fromsubid="2" tosubid="4" x1="600" y1="150" x2="950" y2="420" stroke="url(#lg1)" stroke-width="2"/><line class="elmfrom5 elmto7 connectionline" id="connection_5_7" fromsubid="5" tosubid="7" x1="600" y1="500" x2="1000" y2="250" stroke="#B8C419" stroke-width="2"/></svg>`;   /* as PRTG 26.4 names them (1.24.0) */
       return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${body}
         <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');if(s.src)n.src=s.src;else n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
@@ -151,6 +151,16 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     check('View Map: PRTG’s lines are restyled ('+s0.mls.split(';').length+' paths, PRTG’s lines '+s0.prtgLines+')',!!s0.mls&&s0.prtgLines==='hidden',s0);
     check('the menus change the lines',!!s2.mls&&s2.mls!==s0.mls,{s0:s0.mls,s2:s2.mls});
     check('one drawing on the page, not two',await frame().evaluate(()=>document.querySelectorAll('#mapsvg g.mls-g').length===1));
+    /* 1.24.0: with the bar open each line can be clicked; its text is typed in the Text menu and drawn in the middle of that line only */
+    const hits=await frame().evaluate(()=>[].map.call(document.querySelectorAll('#mapsvg .mls-hit'),x=>x.getAttribute('data-k')).join(','));
+    await frame().evaluate(()=>{const h=document.querySelector('#mapsvg .mls-hit[data-k="2_4"]');h.dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));h.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
+    await p.waitForTimeout(300);
+    const typed=await inBar("var i=sh.querySelector('input[placeholder^=\"Text for this line\"]');if(!i||i.offsetParent===null)return 'no box';i.value='10 Gbps';i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));return [].find.call(sh.querySelectorAll('.note'),function(n){return /marked line/.test(n.textContent);})?'ok':'no note';");
+    await p.waitForTimeout(1800);
+    const lb=await frame().evaluate(()=>[].map.call(document.querySelectorAll('#mapsvg .mls-lbl'),g=>g.textContent+'|'+(g.querySelector('rect')?'rect':'')).join(','));
+    const tc=decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
+    check('Text: each line clickable ('+hits+'); the clicked one gets its text ('+lb+'), saved ('+tc.slice(tc.indexOf('texts'),tc.indexOf('texts')+30)+')',
+      hits==='2_4,5_7'&&typed==='ok'&&lb==='10 Gbps|rect'&&/"lbl":"pill"/.test(tc)&&/"texts":\{"2_4":"10 Gbps"\}/.test(tc),{hits,typed,lb,tc});
   }
   await p.keyboard.press('Escape');await p.waitForTimeout(100);   /* close the open menu, as a user would before dragging */
   /* 3: Flexible */

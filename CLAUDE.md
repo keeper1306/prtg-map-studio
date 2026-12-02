@@ -198,7 +198,7 @@ of steps 2 to 5). The owner accepted all suggested answers:
    Connector, lines between objects are drawn in PRTG's Map Designer and styled by the Link style.
 3. Done in 1.23.0. Native PRTG Objects: PRTG's own object files only (not the older Object builder files), in PRTG's categories; they get their
    device from the tree and have only their device and size (no gear).
-4. Link style: text in the middle of each line (No text, Pill, Filled, Text only, as Map Studio's connector labels), each line
+4. Done in 1.24.0. Link style: text in the middle of each line (No text, Pill, Filled, Text only, as Map Studio's connector labels), each line
    its own text, set by clicking the line with the Link style's bar open. First measure how a PRTG line can be recognised (by the
    two items it joins): today the Link style sees only each line's ends.
 5. Background as an object: invisible on the map like Link style, its bar sets the map's own background in PRTG (colour, the
