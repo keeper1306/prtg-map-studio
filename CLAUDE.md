@@ -189,7 +189,7 @@ of steps 2 to 5). The owner accepted all suggested answers:
 1. Done in 1.21.0: the gear bar saves every change for everyone by itself (1 s after the last change), no Save menu, Undo (back
    to when the bar was opened), Public links a switch of its own; visitors of a public link change only their own screen.
    Start over and "Only on this browser" are gone (offer Start over back if the owner misses it).
-2. Map Studio's Design step like the owner's screenshot: tiles for the 15 objects (Fence and Line two tiles), Background and a new
+2. Done in 1.22.0. Map Studio's Design step like the owner's screenshot: tiles for the 15 objects (Fence and Line two tiles), Background and a new
    Native PRTG Objects tile; Frame, Connector and the PRTG Server Objects section removed; the device tree always shown under the
    tiles (search; drag an entry onto an object, or select the object and click the entry); an object's gear on the canvas opens
    the same floating bar as in PRTG, and the left side shows no settings. Decided: Layouts stop drawing frames around cells;

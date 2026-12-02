@@ -222,14 +222,15 @@ async function waitForServer() {
       { updBefore, updPill, updWin, updSkipped, updAgain, updOff, ghAsked });
     await page.unroute('https://raw.githubusercontent.com/**');
 
-    /* 1.16.0: an object with its own bar. Its tile adds it; the bar docked in the side panel changes its look; Push sends the look in
-       HTML Before; Review warns when the look was changed on the map since, and can take it over; a copied map brings its look back */
+    /* 1.16.0: an object with its own bar. Its tile adds it; its bar (1.22.0: floating over the canvas, as on the map) changes its look;
+       Push sends the look in HTML Before; Review warns when the look was changed on the map since, and can take it over; a copied map
+       brings its look back */
     await start();
     const tplTiles = await page.evaluate(() => [].map.call(document.querySelectorAll('#dashpanel .addgrid [data-add^="tpl:"]'), (b) => b.getAttribute('data-add')));
     await page.evaluate(() => DASHAPI.add('tpl:graph'));
-    await page.waitForFunction(() => { const h = document.querySelector('#dform .tplhost > div'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.bar .t')); }, null, { timeout: 10000 });
+    await page.waitForFunction(() => { const h = document.querySelector('#dfbar .tplhost > div'); return !!(h && h.shadowRoot && h.shadowRoot.querySelector('.bar .t')); }, null, { timeout: 10000 });
     const tplPick = await page.evaluate(() => {
-      const sr = document.querySelector('#dform .tplhost > div').shadowRoot;
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
       [].find.call(sr.querySelectorAll('button.t'), (x) => /^Looks/.test(x.textContent)).click();
       const lk = sr.querySelectorAll('.looks .lk')[2]; lk.click();
       return { look: lk.getAttribute('data-v'), menus: [].map.call(sr.querySelectorAll('.r button.t'), (x) => x.textContent.replace(/\s*▾$/, '')) };
@@ -237,11 +238,40 @@ async function waitForServer() {
     await page.waitForTimeout(400);
     const tplItem = await page.evaluate(() => DASHAPI.pushItems()[0]);
     const tplCfg = await page.evaluate((h) => DASHAPI.tplCfgOf(h), tplItem.html);
-    const tplUi = await page.evaluate(() => ({ dash: document.getElementById('mDash').classList.contains('on'), first: document.querySelector('#modebar .tabs button').id,
-      data: (document.querySelector('#dform .tpldata') || {}).textContent || '', step: (document.getElementById('dtabs') || {}).textContent || '' }));
-    check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Data: .+works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
-    check('object with its own bar: tile, docked bar, look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
-      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem });
+    const tplUi = await page.evaluate(() => {
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (x) => /^Data/.test(x.textContent)).click();
+      const pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden);
+      const sel = document.getElementById('dform').closest('.secfs');
+      return { dash: document.getElementById('mDash').classList.contains('on'), first: document.querySelector('#modebar .tabs button').id,
+        data: pop ? pop.textContent : '', step: (document.getElementById('dtabs') || {}).textContent || '', panelHidden: !!(sel && sel.hidden),
+        tiles: [].map.call(document.querySelectorAll('#dashpanel .addgrid .btn'), (b) => b.textContent.trim()) };
+    });
+    check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
+    check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector',
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Link style|Text|Shape|Fence|Line|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
+      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', 'Public links', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
+      tplUi.panelHidden && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem, panelHidden: tplUi.panelHidden });
+    /* 1.22.0: typing in the bar is not a shortcut (Backspace in a text box did delete the item); a click in the device tree sets what it shows */
+    const tplKeys = await page.evaluate(async () => {
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      const t = [].find.call(sr.querySelectorAll('button.t'), (x) => /^Title/.test(x.textContent)); if (t) t.click();
+      const inp = sr.querySelector('.pop:not([hidden]) input[type=text]') || sr.querySelector('input');
+      if (inp) { inp.focus(); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, composed: true })); }
+      return { input: !!inp, items: DASHAPI.pushItems().length };
+    });
+    check('1.22.0: Backspace typed in the bar does not delete the object', tplKeys.input && tplKeys.items === 1, tplKeys);
+    await page.waitForFunction(() => document.querySelector('#tgttree .trn'), null, { timeout: 10000 }).catch(() => {});
+    const tplTree = await page.evaluate(async () => {
+      const box = document.getElementById('tgtbox'), rows = [].slice.call(document.querySelectorAll('#tgttree .trn'));
+      const r = rows.find((x) => x.getAttribute('data-type') !== 'group') || rows[rows.length - 1];
+      if (r) r.click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      const it = { target: (DASHAPI.selected() || { p: {} }).p.target };
+      return { underTiles: !!(box && box.closest('.treehold') && !box.closest('#objfs') && !box.hidden), clicked: r ? r.getAttribute('data-id') : null, target: it && it.target };
+    });
+    check('1.22.0: the device tree is under the tiles; one click sets what the selected object shows', tplTree.underTiles && tplTree.clicked && tplTree.target && String(tplTree.target.id) === tplTree.clicked, tplTree);
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;

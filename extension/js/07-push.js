@@ -3250,7 +3250,7 @@ try{
     missing=Object.keys(lib).filter(function(f){return !S.catalog.some(function(c){return keyOf(c.cat,c.name)===keyOf(lib[f].cat,lib[f].name);});});
     if(missing.length){
       n.hidden=false;n.className='note pst err';
-      n.textContent='Not in PRTG yet: '+missing.map(function(f){return f+' ('+lib[f].cat+': '+lib[f].name+')';}).join(', ')+'. Copy '+(missing.length===1?'the file':'the files')+' into PRTG’s mapobjects folder (Download ZIP in the Object builder tab gives you a zip), then press \u201CRefresh object list\u201D under PRTG Server Objects.';
+      n.textContent='Not in PRTG yet: '+missing.map(function(f){return f+' ('+lib[f].cat+': '+lib[f].name+')';}).join(', ')+'. Copy '+(missing.length===1?'the file':'the files')+' into PRTG’s mapobjects folder (Download ZIP in the Object builder tab gives you a zip), then press \u201CRefresh object list\u201D under Native PRTG Objects.';
     }else if(Object.keys(lib).length){n.hidden=false;n.className='note pst ok';n.textContent='Every object you designed here is in PRTG’s list.';}
     else n.hidden=true;
     box.scrollTop=top;
@@ -3463,7 +3463,7 @@ try{
     el.querySelector('.tl').textContent=n.hit?trLabel(n):n.name;el.title=trLabel(n)+'  ['+n.type+', ID '+n.id+']';
     if(can)el.setAttribute('aria-expanded',open?'true':'false');
     el.querySelector('.tw').addEventListener('click',function(ev){ev.stopPropagation();if(can)trToggle(n);});
-    el.addEventListener('click',function(){trSelect(n);});
+    el.addEventListener('click',function(){trSelect(n);trClickUse(n);});
     el.addEventListener('dblclick',function(){if(can)trToggle(n);else tgtUse();});
     el.addEventListener('dragstart',function(ev){trDragStart(ev,n,el);});
     return el;
@@ -3485,6 +3485,14 @@ try{
     if(TGT.view==='tree')$('tgtuse').disabled=!good;
   }
   function trSelect(n){TR.sel=n;trRender();}
+  /* 1.22.0: with an object selected on the canvas, one click on an entry makes it what that object shows */
+  function trClickUse(n){
+    var sel;
+    if(PICK.mode!=='item')return;
+    sel=DASHAPI.selected();
+    if(!sel||!(DASHAPI.takesData?DASHAPI.takesData(sel.id):sel.type==='prtgobj'))return;
+    applyTarget(sel.id,{id:n.id,name:trLabel(n),type:n.type},false);
+  }
   function trToggle(n){
     n.open=!n.open;
     if(n.open&&n.type==='device'&&!n.sensorsLoaded)trLoadSensors(n);
@@ -3575,13 +3583,14 @@ try{
     var h=$('tgthead'), u=$('tgtuse'), sel=DASHAPI.selected(), has=!!(sel&&sel.type==='prtgobj');
     if(PICK.mode==='g'){h.innerHTML='<strong>Choose what previews and new group or device objects show.</strong> Each object can still be given its own target.';u.textContent='Use as default';u.title='';}
     else if(PICK.mode==='s'){h.innerHTML='<strong>Choose the sensor that previews and new sensor objects show.</strong>';u.textContent='Use as default';u.title='';}
-    else if(has){   /* 1.15.6: say which item the button sets the target of */
+    else if(has&&(!DASHAPI.takesData||DASHAPI.takesData(sel.id))){   /* 1.22.0: one click on an entry sets it */
       var nm=String(sel.name||'').trim()||'the selected object';if(nm.length>36)nm=nm.slice(0,35)+'\u2026';
       h.innerHTML='';var st=document.createElement('strong');st.textContent='What should \u201C'+nm+'\u201D show?';h.appendChild(st);
-      h.appendChild(document.createTextNode(' Pick a device, group or sensor, or drag one onto any object on the canvas.'));
+      h.appendChild(document.createTextNode(' Click a device, group or sensor, or drag one onto any object on the canvas.'));
       u.textContent='Use as target for \u201C'+nm+'\u201D';u.title='Sets the target of the item selected on the canvas: '+(sel.name||'');
     }
-    else{h.innerHTML='<strong>Targets.</strong> Drag a device, group or sensor onto an object on the canvas to make it that object\u2019s target.';u.textContent='Use as target';u.title='';}
+    else{h.innerHTML='<strong>Device tree.</strong> Select an object on the canvas and click an entry here, or drag an entry onto an object.';u.textContent='Use as target';u.title='';}
+    u.parentNode.hidden=(PICK.mode==='item'&&TGT.view==='tree');   /* a click is enough; the button stays for the defaults and the plain list */
     $('tgttype').disabled=(PICK.mode==='s');
     $('tgtcancel').hidden=(PICK.mode==='item');
   }
@@ -3624,14 +3633,11 @@ try{
     sel=DASHAPI.selected();
     if(!sel||sel.type!=='prtgobj')return;
     applyTarget(sel.id,r,false);
-    if(PICK.back===sel.id){PICK.back=null;var fs=$('objfs');if(fs&&!fs.classList.contains('folded'))$('showexisting').click();}   /* 1.16.0: chosen from the object's own Data row: back to its options */
   }
-  /* 1.16.0: the Data row of a PRTG object opens PRTG's device tree for it, on the kind of object it takes */
+  /* 1.16.0: PRTG's device tree for one object, on the kind of object it takes (1.22.0: the tree is always under the tiles) */
   function pickTarget(id,kinds){
-    var fs=$('objfs');
-    PICK.mode='item';PICK.sel=id;PICK.back=id;
+    PICK.mode='item';PICK.sel=id;
     if($('tgttype'))$('tgttype').value=(kinds&&kinds.length===1&&kinds[0]==='s')?'sensors':'devices';
-    if(fs&&fs.classList.contains('folded'))$('showexisting').click();
     pickerSync();
     try{$('tgtbox').scrollIntoView({block:'start'});}catch(e){}
   }

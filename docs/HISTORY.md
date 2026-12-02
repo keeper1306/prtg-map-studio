@@ -257,6 +257,38 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The new Design step: tiles, device tree, the bar on the canvas (1.22.0, 2026-12-01)
+
+- Step 2 of the owner's second list (CLAUDE.md section 6), as in the owner's screenshot of the Design step.
+- Tiles (`10-dashtabs.js`): the 13 objects, Fence, Line, Map directory, then Background and Native PRTG Objects (the old PRTG Server
+  Objects tile and section, renamed; step 3 reworks the list). No PRTG objects group tile any more; Frame and Connector tiles
+  removed from `app.html`. Canvases saved before keep their frames and connectors (their code stays).
+- Device tree (`#tgtbox`) moved out of the object list into `.treehold` under the tiles, always shown when connected. With an
+  object selected one click on an entry sets what it shows (`trClickUse` in `07-push.js`; `DASHAPI.takesData` says which items
+  read PRTG data); drag onto an object as before. The Use as target button only shows for the defaults and the plain list. Its
+  heading stays hidden like every `p.note` without `pst` (a global rule), as in the owner's screenshot.
+- The bar on the canvas (`06-dashboard.js`): selecting one of the 16 objects puts the object's own bar (its code file, `ED.float`
+  in `common/bar.js`) into the canvas's floating box `#dfbar` (class `fb-gear`), placed like the other items' bar. Map Studio adds
+  Data (what it shows, and how to choose), Layer, Duplicate and Delete (`gearExtra`); Public links is in the bar; × deselects. The
+  side panel shows nothing for them (`DASHAPI.gearItem`). Fence, Line and Map directory get the bar too: their settings are turned
+  into the bar's (`gearCfg`, from `OBJAPI.fence/mapdir.before`) and back (`gearSet`, `fromBefore`), the points and kind kept.
+  `tplForm`, `fenceForm` and `mapdirForm` removed.
+- Found and fixed: Map Studio's shortcuts looked at the event's target, which for a key typed in a bar inside a shadow root is the
+  bar's host, so Backspace in the bar's Title box deleted the item (already so with the docked bar). Now `composedPath()[0]`, and
+  the floating bar stops its keys.
+- Layouts no longer add frames (`layLookApply`, the "A frame in each cell" switch shows only on a canvas that has them).
+- Checked on the lab PRTG with web copy build 16 (= 1.22.0, files added beside build 15; objects installed with
+  `tools/install.ps1`, all read back identical): tiles in the new order; the device tree (after switching the web copy's saved
+  plain-list choice back to the tree) from the real PRTG; a Graph added, its bar on the canvas with Looks | Colors | Graph | Title |
+  Data | Layer | Duplicate | Delete | Public links | ×, side panel empty; Executive dark picked in the bar; a click on Core Health
+  (Autonomous) set its target; Fence: width 4 -> 9 from the bar, its 8 points kept; Map directory: Dark card from the bar; both
+  deleted with the bar's Delete; the Graph published to map 2231 (Added 1 item, checked), drawn in View Map with its gear and the
+  look in HTML Before, then Undo (Removed 1 item; the map's item list back to the same length). Native PRTG Objects opens PRTG's
+  list (789 entries). Stand-in: all 15 ALL PASS; Map Studio's tests 30 pass (new: the tiles, the bar on the canvas with nothing in
+  the side panel, Backspace in the bar, one click in the tree). `tests/shots-design.js` takes screenshots of the Design step.
+- Not checked: the extension itself on the real PRTG (only the web copy, same code), screen sizes other than 1600 x 950 in the
+  stand-in, the new UI.
+
 ## The gear bar saves by itself (1.21.0, 2026-12-01)
 
 - Step 1 of the owner's second list of 2026-12-01 (see CLAUDE.md section 6). All in the objects' shared code (`common/bar.js`,
