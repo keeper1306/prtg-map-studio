@@ -22,6 +22,7 @@ module.exports={
     dots:['bool'], lw:['int',1,6], fillA:['int',0,80], gridOn:['bool'], bradius:['int',0,12],
     legend:['bool'], axis:['bool'], maxCh:['int',1,12],
     bdir:['enum',ids(k.GRPICK.bdir)], bcolor:['enum',ids(k.GRPICK.bcolor)], bmax:['int',1,40], chNames:['text',80],
+    blab:['enum',['sensor','device','both']], bord:['enum',['high','low']],
     sname:['text',80], stag:['text',80], mch:['text',40], lmax:['int',1,60]
   },
   /* what a graph script comes down to: its drawing functions and their settings */

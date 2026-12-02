@@ -23,7 +23,10 @@
       /* the bars */
       var bars=function(e){return e.kind==='bars';};
       showWhen(U,U.pfSeg(pop,'Direction',[['row','Rows'],['col','Columns']],'bdir').parentNode,bars);
-      showWhen(U,U.pfSelect(pop,'Bar colours',[['status','By state'],['cat','Colourful'],['one','One colour']],'bcolor').parentNode,function(e){return bars(e)&&e.bsrc!=='status';});
+      showWhen(U,U.pfSelect(pop,'Bar colours',[['status','By state'],['limits','By limits'],['cat','Colourful'],['one','One colour']],'bcolor').parentNode,function(e){return bars(e)&&e.bsrc!=='status';});
+      var snow=function(e){return bars(e)&&e.bsrc==='sensors';};   /* 1.27.0: top-N bars */
+      showWhen(U,U.pfSeg(pop,'Name each bar by',[['sensor','Sensor'],['device','Device'],['both','Both']],'blab').parentNode,snow);
+      showWhen(U,U.pfSeg(pop,'Order',[['high','Highest first'],['low','Lowest first']],'bord').parentNode,snow);
       U.pfRange(pop,'Most bars shown','bmax',1,40,'');showWhen(U,pop.lastChild,function(e){return bars(e)&&e.bsrc!=='status';});
       showWhen(U,pfText(U,pop,'Only channels containing (comma separated)','chNames','Traffic'),function(e){return grShowNow(e)==='now';});
       /* which sensors, for the kinds that list the sensors below */

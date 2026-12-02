@@ -10,6 +10,7 @@ module.exports={
     channel:['text',60],
     min:['text',20], max:['text',20], warn:['text',20], error:['text',20],
     cap:['text',20],
+    tgt:['text',20], tgtGood:['enum',['high','low']], tgtNear:['text',20],
     strip:['text',80], okW:['text',80], infoW:['text',80], warnW:['text',80], errW:['text',80],
     hide:['text',120], only:['text',120],
     chipw:['int',60,400],

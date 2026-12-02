@@ -5,6 +5,10 @@
       function part(kinds){var w=el('div');pop.appendChild(w);showWhen(U,w,function(e){return kinds.indexOf(e.kind)>-1;});return w;}
       var a=part(['stat','bar']);
       pfText(U,a,'Channel (name or number; blank = the main channel)','channel','Traffic Total',60);
+      var t=part(['stat']);   /* 1.27.0: the value against a target */
+      pfText(U,t,'Target (blank = no target line)','tgt','99.9',20);
+      U.pfSeg(t,'Better when the value is',[['high','Higher'],['low','Lower']],'tgtGood');
+      pfText(U,t,'Yellow when this close to it (blank = no yellow)','tgtNear','',20);
       var b=part(['bar']);
       pfText(U,b,'Scale from','min','0',20);pfText(U,b,'to','max','automatic',20);
       pfText(U,b,'Warning from','warn','the channel’s limit',20);pfText(U,b,'Error from','error','the channel’s limit',20);

@@ -314,6 +314,20 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const bad=await frame().evaluate(()=>({bad:!!window.__bad,body:getComputedStyle(document.body).display,imgs:document.querySelectorAll('#mapitem_7 img').length,
     evil:/evil|body\{display:none|<\/style>|<script/.test(((document.querySelector('#mapitem_7 style.mss-css')||{}).textContent||'')+((document.getElementById('mapitem_7')||{}).getAttribute('style')||''))}));
   check('crafted settings are ignored',!bad.bad&&bad.body!=='none'&&!bad.imgs&&!bad.evil&&errs.length===e0(),{bad,errs});
+  /* 1.27.0: settings saved with the gear, as PRTG serves them: the tile's target line, the graph's top-N bars */
+  const withCfg=async(c)=>{reset("<i class='"+CFGC+"' data-c='"+encodeURIComponent(JSON.stringify(c))+"'></i>");await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(900);};
+  if(TYPE==='tile'){
+    const tgt=async(c)=>{await withCfg(c);return frame().evaluate(()=>{const t=document.querySelector('#mapitem_7 .tl-tgt');return t?t.getAttribute('data-t')+'|'+t.textContent:'none';});};
+    const t1=await tgt({kind:'stat',tgt:'10'}), t2=await tgt({kind:'stat',tgt:'10',tgtGood:'low'}), t3=await tgt({kind:'stat',tgt:'10',tgtNear:'5'}), t4=await tgt({kind:'stat',tgt:'15'}), t5=await tgt({kind:'stat'});
+    check('Tile: target line ('+[t1,t2,t3,t4,t5].join(' / ')+')',t1==='up|target 10 Mbit/s'&&t2==='down|limit 10 Mbit/s, missed'&&t3==='warning|target 10 Mbit/s, close'&&t4==='down|target 15 Mbit/s, missed'&&t5==='none',{t1,t2,t3,t4,t5});
+  }
+  if(TYPE==='graph'){
+    await withCfg({kind:'bars',bsrc:'sensors',blab:'device',bord:'low',bmax:3,bcolor:'limits'});await p.waitForTimeout(600);
+    const bl=await frame().evaluate(()=>[].map.call(document.querySelectorAll('#mapitem_7 .brow1'),r=>r.querySelector('.blab').textContent+'|'+r.querySelector('.bval').textContent+'|'+getComputedStyle(r.querySelector('.bfill')).backgroundColor).join(' ; '));
+    const rows=bl.split(' ; '), cols=rows.map(r=>r.split('|')[2]);
+    check('Graph: top-N bars, named by device, lowest first, coloured by limits ('+bl+')',rows.length===3&&/^device-0\|3 %/.test(rows[0])&&/^device-1\|13 %/.test(rows[1])&&/^device-2\|23 %/.test(rows[2])&&
+      cols[1]==='rgb(227, 6, 19)'&&cols[2]==='rgb(245, 197, 0)'&&cols[0]!==cols[1]&&cols[0]!==cols[2],{bl});
+  }
   /* 8: public link: no gear unless the shared setting allows it, then no Save for everyone */
   reset();
   await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(600);
