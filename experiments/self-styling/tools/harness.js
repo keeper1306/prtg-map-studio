@@ -19,7 +19,7 @@ const SENS=ST.map((s,i)=>({objid:2000+i,name:'Sensor '+i,sensor:'Sensor '+i,devi
 function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
   if(content==='channels')return JSON.stringify({channels:[{name:'Traffic In',lastvalue:'12 Mbit/s',lastvalue_raw:12},{name:'Traffic Out',lastvalue:'3 Mbit/s',lastvalue_raw:3},{name:'Downtime',lastvalue:'0 %',lastvalue_raw:0}]});
-  if(content==='devices'||content==='groups')return JSON.stringify({[content]:SENS.slice(0,5).map((s,i)=>Object.assign({},s,{name:'Item '+i}))});
+  if(content==='devices'||content==='groups')return JSON.stringify({[content]:SENS.slice(0,5).map((s,i)=>Object.assign({},s,{name:'Item '+i,parentid:'50',warnsens:i===2?'<a href="/sensors.htm?id=2002&filter_status=4">2</a>':'',downsens:i%2?'<a href="/sensors.htm?id=200'+i+'&filter_status=5">1</a>':''}))});
   return JSON.stringify({sensors:SENS});
 }
 const LABEL={status:'Status',device:'Device',sensor:'Sensor',group:'Group',message:'Message',lastvalue:'Last Value',minigraph:'Graph',downtimesince:'Down since',uptime:'Uptime',priority:'Priority',favorite:'Fav',probegroupdevice:'Probe / Group / Device'};
@@ -177,6 +177,14 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const s2=await S();
     check('the markers are restyled by Map Studio’s CSS at the start ('+s0.mk+')',/24px\|24px|28px\|36px|22px/.test(s0.mk)||s0.mk.indexOf('rgb(227, 6, 19)')>=0,s0.mk);
     check('the menus change the markers ('+s2.mk+')',s2.mk!==s0.mk,{s0:s0.mk,s2:s2.mk});
+  }
+  if(TYPE==='status'){   /* 1.26.0: Shows: a tile per device, each coloured by its worst sensor, worst first */
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Tiles');await inBar("var b=[].find.call(sh.querySelectorAll('.seg button'),function(x){return x.getAttribute('data-v')==='devices';});b.click();");await p.waitForTimeout(500);
+    const tg=await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');return [].map.call(r.querySelectorAll('.stile.sg'),t=>t.querySelector('.sl').textContent+'|'+t.getAttribute('data-st')+'|'+t.querySelector('.sc').textContent+'|'+getComputedStyle(t).backgroundColor).join(' ; ');});
+    await inBar("var b=[].find.call(sh.querySelectorAll('.seg button'),function(x){return x.getAttribute('data-v')==='counts';});b.click();");await p.waitForTimeout(500);
+    const back=await frame().evaluate(()=>document.querySelectorAll('#mapitem_7 .stile.sg').length+'/'+document.querySelectorAll('#mapitem_7 .stile').length);
+    check('Status counts: a tile per device, worst first, then back to counts ('+tg.slice(0,120)+' / '+back+')',/^Item 1\|down\|Down: \d+ sensors?\|/.test(tg)&&tg.split(' ; ').length===5&&/Item 2\|warning\|Warning: 2 sensors/.test(tg)&&/^0\/\d+$/.test(back),{tg,back});
   }
   if(TYPE==='bg'){   /* 1.25.0: Color, Patterns and Undo change the map's own settings, and the map on this page at once */
     const live=()=>frame().evaluate(()=>{const m=document.getElementById('mapview');return m?[m.style.backgroundColor,m.style.backgroundImage.slice(0,40)].join('|'):'';});

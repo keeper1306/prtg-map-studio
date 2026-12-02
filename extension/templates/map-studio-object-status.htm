@@ -1,6 +1,6 @@
 <!--Map Studio: Map Studio Status counts - style it with its gear-->
 
-<div data-mst="status" data-mst-src="/javascript/mapstudio/obj/ms-status-727478f979.js" class="map_object mssk map_graph pst_sensor_status" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="420" initialheight="200" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="status" data-mst-src="/javascript/mapstudio/obj/ms-status-2ef62c6fe0.js" class="map_object mssk map_graph pst_sensor_status" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="420" initialheight="200" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
 <#mapobject type="objectgrip" mode="<@editmode>">
 <#mapobject type="htmlbefore" subid="<@subid>">
 <#checkobjecttype objecttype="sensor,device,group,probenode" nicemessage="true" id="<@objectid>">
@@ -18,6 +18,11 @@
 .pst_sensor_status .stile .sc{font-family:Roboto,Segoe UI,Arial,sans-serif;font-size:calc(11px * var(--mss,1));font-size:clamp(calc(9px * var(--mss,1)),min(6cqh,calc(11cqw / var(--n,4))),calc(14px * var(--mss,1)));line-height:1.15;opacity:.85;white-space:normal;max-width:100%;}
 .pst_sensor_status .stile.q0{background:#eaebee;color:#5F6674;}
 .pst_sensor_status .snone{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:#5F6674;font-size:calc(13px * var(--mss,1));}
+.pst_sensor_status .sbody.sgrid{grid-template-columns:repeat(auto-fill,minmax(calc(150px * var(--mss,1)),1fr));grid-auto-rows:minmax(calc(52px * var(--mss,1)),1fr);align-content:start;overflow:hidden;}
+.pst_sensor_status .stile.sg{align-items:flex-start;justify-content:center;text-align:left;padding:calc(8px * var(--mss,1)) calc(12px * var(--mss,1));gap:calc(3px * var(--mss,1));}
+.pst_sensor_status .stile.sg .sl{font-size:calc(15px * var(--mss,1));max-width:100%;}
+.pst_sensor_status .stile.sg .sc{font-size:calc(12px * var(--mss,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92;}
+.pst_sensor_status .sgrid.tight .stile.sg{padding:calc(2px * var(--mss,1)) calc(8px * var(--mss,1));}.pst_sensor_status .sgrid.tight .stile.sg .sc{display:none;}.pst_sensor_status .sgrid.tight .stile.sg .sl{font-size:calc(13px * var(--mss,1));}.pst_sensor_status .stile.smore{align-items:center;}
 </style>
   <div class="gbox">
     <div class="gtitle"><b><#objectproperty name="Name" id="<@objectid>"></b></div>
@@ -32,7 +37,23 @@
       sortby='objid'
       count='*'
       filter_tags="@tag(<@tagfilterstring>)"
-      columns='objid,status=textraw'>
+      columns='objid,status=textraw'>,
+      "devs":<#table
+      id="<@objectid>"
+      output='json'
+      noraw='1'
+      content='devices'
+      sortby='name'
+      count='100'
+      columns='objid,name,parentid,downsens,partialdownsens,downacksens,warnsens,unusualsens,upsens,pausedsens,totalsens'>,
+      "grps":<#table
+      id="<@objectid>"
+      output='json'
+      noraw='1'
+      content='groups'
+      sortby='name'
+      count='100'
+      columns='objid,name,parentid,downsens,partialdownsens,downacksens,warnsens,unusualsens,upsens,pausedsens,totalsens'>
     }
     -->
   </div>
@@ -45,7 +66,7 @@
 .mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .mssk .mst-cfg{display:none;}
 </style>
-<script src="/javascript/mapstudio/obj/ms-status-727478f979.js"></script>
+<script src="/javascript/mapstudio/obj/ms-status-2ef62c6fe0.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["status"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>
