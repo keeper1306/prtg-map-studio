@@ -275,6 +275,38 @@ async function waitForServer() {
       return { underTiles: !!(box && box.closest('#dtree') && !box.hidden && col && getComputedStyle(col).display !== 'none' && col.getBoundingClientRect().left > document.getElementById('dwrap').getBoundingClientRect().left), clicked: r ? r.getAttribute('data-id') : null, target: it && it.target };
     });
     check('1.22.1: the device tree in its own column right of the canvas; one click sets what the selected object shows', tplTree.underTiles && tplTree.clicked && tplTree.target && String(tplTree.target.id) === tplTree.clicked, tplTree);
+    /* 1.23.0: Native PRTG Objects lists PRTG's own files only (not Map Studio's); such an object's bar on the canvas has Device and Size,
+       Layer, Duplicate and Delete, and nothing shows in the side panel. The test object is deleted again with its bar's Delete. */
+    const nat = await page.evaluate(async () => {
+      const ob = document.getElementById('showexisting'); if (ob) ob.click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      PUSHAPI.renderObjList();
+      const chips = [].map.call(document.querySelectorAll('#chiprow .ochip'), (b) => b.querySelector('.cn').textContent + ':' + b.querySelector('b').textContent);
+      const rows = [].filter.call(document.querySelectorAll('#objlist .objrow'), (x) => !x.hidden).map((x) => x.getAttribute('data-value'));
+      const n0 = DASHAPI.pushItems().length;
+      DASHAPI.addObject({ cat: 'Gauges', name: 'Gauge A', value: 'a.htm', target: { id: 1, name: 'Local Probe' } });
+      await new Promise((ok) => setTimeout(ok, 400));
+      const sel = DASHAPI.selected(), bar = document.getElementById('dfbar');
+      const btns = [].map.call(bar.querySelectorAll(':scope > button'), (b) => b.getAttribute('aria-label'));
+      const panel = document.getElementById('dform').closest('.secfs');
+      const size = [].find.call(bar.querySelectorAll('button.fb-w'), (b) => b.textContent === 'Size'); size.click();
+      const pop = bar.querySelector('.fb-size'), sm = pop.querySelector('select'); sm.value = 'box'; sm.dispatchEvent(new Event('change'));
+      const w = pop.querySelector('input[type=number]'); w.value = '410'; w.dispatchEvent(new Event('input')); w.dispatchEvent(new Event('change'));
+      const it = DASHAPI.objectLayout().filter((o) => o.id === sel.id)[0];
+      const rows2 = [].slice.call(document.querySelectorAll('#tgttree .trn')), r = rows2.find((x) => x.getAttribute('data-type') === 'device') || rows2[0];
+      if (r) r.click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      const dev = [].find.call(bar.querySelectorAll('button.fb-w'), (b) => b.textContent === 'Device'); dev.click();
+      const shows = bar.querySelector('.fb-dev .fb-lyt').textContent, tgt = (DASHAPI.selected() || { p: {} }).p.target;
+      const del = [].find.call(bar.querySelectorAll(':scope > button'), (b) => b.getAttribute('aria-label') === 'Delete'); del.click();
+      await new Promise((ok) => setTimeout(ok, 200));
+      return { chips, rows, type: sel && sel.type, btns, panelHidden: !!(panel && panel.hidden), w: it && it.w, clicked: r && r.getAttribute('data-id'), tgt, shows, left: DASHAPI.pushItems().length, n0 };
+    });
+    check('1.23.0: Native PRTG Objects lists only PRTG\u2019s own files, in PRTG\u2019s categories', nat.chips.join('|') === 'Gauges:2' && nat.rows.join('|') === 'a.htm|b.htm', nat);
+    check('1.23.0: a PRTG object\u2019s bar: Device, Size, Layer, Duplicate, Delete; nothing in the side panel; Size and a click in the tree work',
+      nat.type === 'prtgobj' && nat.btns.join('|') === 'What it shows|Size|Layer: forward or backward|Duplicate|Delete' && nat.panelHidden && nat.w === 410 &&
+      nat.tgt && String(nat.tgt.id) === nat.clicked && /^Shows: /.test(nat.shows) && nat.shows.indexOf(nat.tgt.name) > 0 && nat.left === nat.n0, nat);
+    await page.evaluate(() => { const ob = document.getElementById('showexisting'); const fs = document.getElementById('objfs'); if (ob && fs && !fs.classList.contains('folded')) ob.click(); });
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;

@@ -199,7 +199,7 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 .ochip.on{background:var(--cyan);border-color:var(--cyan);color:#fff}
 .ochip.on b{color:#cdeeff}
 .msonly{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:11.5px;color:#374151;cursor:pointer}
-.msonly input{margin:0}
+.msonly input{margin:0}.msonly[hidden]{display:none}
 .msonly b{color:#6d3bd4}
 .mstag{font:600 9px/1 inherit;background:#6d3bd4;color:#fff;border-radius:3px;padding:2.5px 4px;letter-spacing:.3px}
 /* one plain row per object; PRTG draws only the one you pick, in the pane below */
@@ -571,6 +571,9 @@ body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;p
 #dfbar .fb:hover{background:var(--soft);color:var(--cyan)}
 #dfbar .fb-n{width:64px;height:28px;padding:0 4px;text-align:center;border:1px solid var(--g20);border-radius:7px;font-size:12px}
 #dfbar .fb-sep{width:1px;height:20px;background:var(--g20);margin:0 4px}
+#dfbar .fb.fb-w{width:auto;padding:0 9px;font-size:12px;font-weight:600}#dfbar .fb.fb-w.warn{color:#B45309}   /* 1.23.0: Device and Size */
+#dfbar .fb-size .fb-row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+#dfbar .fb-size .fb-row input{width:90px}#dfbar .fb-pop p[hidden]{display:none}
 #dfbar .fb-note{color:#6c7183;padding:0 6px;white-space:nowrap}
 #dfbar .fb-pop .fb-note{display:block;white-space:normal;max-width:250px;padding:2px 0;margin:0;font-size:11px;line-height:1.35}
 #dfbar{flex-wrap:wrap;max-width:calc(100% - 4px)}

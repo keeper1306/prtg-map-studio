@@ -1405,7 +1405,8 @@ try{
   function fbarBuild(it){
     if(gearT(it)){fbar.innerHTML='';fbarRefs=null;fbar.classList.add('fb-gear');gearFloat(it);return;}   /* 1.22.0: its own bar */
     fbar.classList.remove('fb-gear');
-    var A=fbAcc(it), R={}, sz=tsGet(it), sep=function(){fbar.appendChild(el_('span','fb-sep'));}, any=false;
+    var NAT=(it.type==='prtgobj');   /* 1.23.0: a PRTG object file with no gear: its bar holds what it shows and its size, nothing else */
+    var A=NAT?{}:fbAcc(it), R={}, sz=NAT?null:tsGet(it), sep=function(){fbar.appendChild(el_('span','fb-sep'));}, any=false;
     fbar.innerHTML='';fbarRefs=R;
     if(A.fam){
       var fs=el_('select','fb-s');fs.title='Font';fs.setAttribute('aria-label','Font');
@@ -1428,7 +1429,7 @@ try{
         fbar.appendChild(b);R[d[0]]=b;
       });
     }
-    var BX0=fbBox(it), FD=null;
+    var BX0=NAT?null:fbBox(it), FD=null;
     if(BX0)BX0.forEach(function(d){if(d.l==='Fill'&&d.k==='color')FD=d;});
     if(A.color&&!(it.p&&it.p.isConnector)){   /* labels and buttons have no p: reading it.p.isConnector threw and left them without a bar */
       sep();
@@ -1465,7 +1466,7 @@ try{
       var vb=fbarBtn('fb-t','Vertical align',FB_SVG.vmid,function(){fbApply(it,function(){var c=A.valign[0]();A.valign[1](vorder[(vorder.indexOf(c)+1)%3]);});});
       fbar.appendChild(vb);R.valign=vb;
     }
-    var PL=fbPresets(it);
+    var PL=NAT?[]:fbPresets(it);
     if(PL.length){
       sep();
       var pb=fbarBtn('fb-t','Presets','<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',function(){fbToggle(pp2,pb);});
@@ -1473,7 +1474,7 @@ try{
       pp2.appendChild(fbPresetGrid(it,PL,function(){fbCloseAll();}));
       fbar.appendChild(pb);fbar.appendChild(pp2);R.pre=pb;
     }
-    var BX=(it.p&&it.p.isConnector)?null:fbBox(it);
+    var BX=(NAT||(it.p&&it.p.isConnector))?null:fbBox(it);
     if(BX){
       var xb=fbarBtn('fb-t',isLine(it)?'Line type, style and ends':'Fill, border, corner radius and shadow',isLine(it)?FB_SVG.lnk:FB_SVG.box,function(){fbToggle(xp,xb);});
       var xp=el_('div','fb-pop fb-box');xp.hidden=true;fbStop(xp);R.bx=[];
@@ -1629,6 +1630,7 @@ try{
       pop.appendChild(rm);fbar.appendChild(pop);
       R.pop=pop;R.lt=ts;R.li=li;R.ms=ms;R.ln=nc;R.ph=lph;lph();
     }
+    if(NAT)natBar(it,R);
     /* layer: the same four steps as the Layer row in Selected, as a pop-up so the bar stays short */
     sep();
     var yb=fbarBtn('fb-t','Layer: forward or backward',FB_SVG.layer,function(){fbToggle(yp,yb);fbarSync(it);});
@@ -1646,6 +1648,56 @@ try{
     fbar.appendChild(fbarBtn('','Duplicate',FB_SVG.dup,function(){dup(it);}));
     fbar.appendChild(fbarBtn('','Delete',FB_SVG.del,function(){del(it);}));
     fbarSync(it);
+  }
+  /* 1.23.0: Device and Size, the bar of one of PRTG's own object files (it has no gear) */
+  function fbarWord(text,tip,fn){
+    var b=el_('button','fb fb-w',text);b.type='button';b.setAttribute('aria-label',tip);b.setAttribute('data-tip',tip);
+    b.addEventListener('click',function(e){e.stopPropagation();fn();});return b;
+  }
+  var KWORD={s:'a sensor',d:'a device',g:'a group',p:'a probe'};
+  function kindWords(ks){return ks.map(function(k){return KWORD[k];}).join(', ').replace(/, ([^,]*)$/,' or $1');}
+  function showTree(){
+    try{var dc=document.getElementById('dtree'), db=document.getElementById('dtreebtn');if(dc&&db&&dc.classList.contains('folded'))db.click();var tb=document.getElementById('tgtbox');if(tb){tb.scrollIntoView({block:'nearest'});var ts=document.getElementById('tgttreesearch');if(ts)ts.focus();}}catch(e){}
+  }
+  function natBar(it,R){
+    var ks=[];try{ks=(window.PUSHAPI&&PUSHAPI.kindsFor)?PUSHAPI.kindsFor(it.p.value):[];}catch(e){}
+    if(!isMapDir(it)){
+      var dvb=fbarWord('Device','What it shows',function(){fbToggle(dvp,dvb);fbarSync(it);});
+      var dvp=el_('div','fb-pop fb-dev');dvp.hidden=true;fbStop(dvp);
+      R.devName=el_('div','fb-lyt','');dvp.appendChild(R.devName);
+      dvp.appendChild(el_('p','fb-note',(ks.length?'Works on '+kindWords(ks)+'. ':'')+'Click an entry in the device tree beside the canvas while this object is selected, or drag one onto it.'));
+      var dvt=el_('button','btn ghost','Show the device tree');dvt.type='button';dvt.addEventListener('click',function(e){e.stopPropagation();showTree();});dvp.appendChild(dvt);
+      fbar.appendChild(dvb);fbar.appendChild(dvp);R.dev=dvb;
+    }
+    var szb=fbarWord('Size','Size',function(){fbToggle(szp,szb);fbarSync(it);});
+    var szp=el_('div','fb-pop fb-size');szp.hidden=true;fbStop(szp);
+    var ss=el_('select');ss.setAttribute('aria-label','How big it is');
+    [['','Automatic'],['box','I set the size'],['content','As big as PRTG draws it']].forEach(function(o){var op=el_('option');op.value=o[0];op.textContent=o[1];ss.appendChild(op);});
+    ss.addEventListener('change',function(){it.p.sizing=ss.value;renderAll();var gf={};gf[it.id]=1;glueFollowers(gf);commit();fbarSync(it);});
+    szp.appendChild(ss);R.szMode=ss;R.sz={};
+    [['w','Width'],['h','Height']].forEach(function(d){
+      var row=el_('label','fb-row');row.appendChild(el_('span',null,d[1]));
+      var inp=el_('input');inp.type='number';inp.min='20';inp.max='4000';
+      inp.addEventListener('input',function(){var v=parseFloat(inp.value);if(isNaN(v)||!canSize(it))return;it[d[0]]=Math.max(20,v);renderAll();fbRePlace();});
+      inp.addEventListener('change',function(){commit();buildList();});
+      row.appendChild(inp);szp.appendChild(row);R.sz[d[0]]=inp;
+    });
+    R.szNote=el_('p','fb-note','');szp.appendChild(R.szNote);
+    fbar.appendChild(szb);fbar.appendChild(szp);
+  }
+  function natSync(it,R){
+    if(R.devName){
+      var tg=it.p.target||{}, nm=tg.name||(tg.id?'PRTG object '+tg.id:'nothing chosen yet');
+      R.devName.textContent='Shows: '+nm+(it.p.targetDefault?' (a stand-in: choose the real one)':'');
+      R.dev.setAttribute('data-tip','Device: '+nm);R.dev.classList.toggle('warn',!tg.id||!!it.p.targetDefault);
+    }
+    if(R.szMode){
+      var pvs=(DASHAPI.pv||{})[it.id], cs=canSize(it);
+      R.szMode.options[0].textContent='Automatic'+((pvs&&pvs.state==='ok')?(pvs.autoContent?' (as big as PRTG draws it)':' (you set it)'):'');
+      if(document.activeElement!==R.szMode)R.szMode.value=it.p.sizing||'';
+      ['w','h'].forEach(function(k){var x=R.sz[k];x.disabled=!cs;if(document.activeElement!==x)x.value=String(Math.round(it[k]));});
+      R.szNote.textContent=cs?'Or drag the handles on the canvas.':'PRTG decides how big it is.';
+    }
   }
   /* show the item's current values in the bar's controls, without disturbing one that is being typed in */
   function fbarSync(it){
@@ -1670,6 +1722,7 @@ try{
     if(R.fill&&R.fillD){var fv=String(R.fillD.a[0]()||'#FFFFFF');if(/^#[0-9a-f]{6}$/i.test(fv)){if(document.activeElement!==R.fill)R.fill.value=fv;R.fillBox.style.setProperty('--sw',fv);}}
     if(R.valign&&A.valign){var vl=A.valign[0](), vi={top:FB_SVG.vtop,middle:FB_SVG.vmid,bottom:FB_SVG.vbot}[vl]||FB_SVG.vmid;R.valign.firstChild.innerHTML=vi;R.valign.setAttribute('data-tip','Vertical align: '+vl);}
     if(R.align&&A.align){var al=A.align[0](), ic={left:FB_SVG.left,center:FB_SVG.center,right:FB_SVG.right}[al]||FB_SVG.left;R.align.firstChild.innerHTML=ic;R.align.setAttribute('data-tip','Align text: '+al);}
+    if(it.type==='prtgobj')natSync(it,R);
     if(R.link&&A.link){
       R.link.classList.toggle('on',!!A.link.g('link'));
       if(document.activeElement!==R.li)R.li.value=A.link.g('link');
@@ -2767,13 +2820,12 @@ try{
     function btn(row,cls,text,tip,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(tip)b.title=tip;b.addEventListener('click',function(e){e.stopPropagation();fn(b);});row.appendChild(b);return b;}
     function cur(){return byId(TPLED.id);}
     if(T.kinds.length){
-      var KW={s:'a sensor',d:'a device',g:'a group',p:'a probe'};
       U.menu(U.r1,'Data',function(pop){
         var w=document.createElement('div');w.className='pf';pop.appendChild(w);
         function show(){var x=cur(), tg=(x&&x.p.target)||{};w.textContent='Shows: '+(tg.name||(tg.id?'PRTG object '+tg.id:'nothing chosen yet'))+((x&&x.p.targetDefault)?' (a stand-in: choose the real one)':'');}
         show();U.syncs.push(show);
-        U.note(pop,'Works on '+T.kinds.map(function(k){return KW[k];}).join(', ').replace(/, ([^,]*)$/,' or $1')+'. Click an entry in the device tree under the tiles while this object is selected, or drag one onto it.');
-        btn(pop,'b','Show the device tree','',function(){try{var dc=document.getElementById('dtree'), db=document.getElementById('dtreebtn');if(dc&&db&&dc.classList.contains('folded'))db.click();var tb=document.getElementById('tgtbox');if(tb){tb.scrollIntoView({block:'nearest'});var ts=document.getElementById('tgttreesearch');if(ts)ts.focus();}}catch(e){}});
+        U.note(pop,'Works on '+kindWords(T.kinds)+'. Click an entry in the device tree beside the canvas while this object is selected, or drag one onto it.');
+        btn(pop,'b','Show the device tree','',showTree);
       });
     }
     U.menu(U.r1,'Layer',function(pop){
@@ -3779,6 +3831,7 @@ try{
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
     /* 1.22.0: an object changed with its own bar on the canvas (nothing in the side panel), and whether an item shows PRTG data */
     DASHAPI.gearItem=function(id){return !!gearT(byId(id));};
+    DASHAPI.barOnly=function(id){var it=byId(id);return !!it&&(it.type==='prtgobj');};   /* 1.23.0: everything is in its bar on the canvas, nothing in the side panel */
     DASHAPI.takesData=function(id){var it=byId(id), T;if(!it||it.type!=='prtgobj'||isMapDir(it))return false;T=gearT(it);return T?T.kinds.length>0:true;};
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};
     DASHAPI.add=function(type){

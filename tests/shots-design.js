@@ -1,5 +1,5 @@
 /* Screenshots of the Design step against the stand-in PRTG, for looking at the layout (not a test).
-   node shots-design.js <folder>    writes design-1-tiles.png, design-2-bar.png, design-3-menu.png, design-4-fence.png */
+   node shots-design.js <folder>    writes design-1-tiles.png ... design-7-native-size.png */
 const { spawn } = require('child_process');
 const path = require('path');
 const { chromium } = require('playwright');
@@ -36,6 +36,17 @@ const mock = (p) => fetch(BASE + p).then((r) => r.text());
     await page.waitForFunction(() => { const h = document.querySelector('#dfbar .tplhost > div'); return !!(h && h.shadowRoot && /Line/.test(h.shadowRoot.textContent)); }, null, { timeout: 10000 }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({ path: path.join(OUT, 'design-4-fence.png') });
+    await page.evaluate(() => { document.getElementById('showexisting').click(); });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(OUT, 'design-5-native-list.png') });
+    await page.evaluate(() => DASHAPI.addObject({ cat: 'Gauges', name: 'Gauge A', value: 'a.htm', target: { id: 1, name: 'Local Probe' } }));
+    await page.waitForTimeout(600);
+    await page.evaluate(() => { [].find.call(document.querySelectorAll('#dfbar button.fb-w'), (b) => b.textContent === 'Device').click(); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, 'design-6-native-device.png') });
+    await page.evaluate(() => { [].find.call(document.querySelectorAll('#dfbar button.fb-w'), (b) => b.textContent === 'Size').click(); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(OUT, 'design-7-native-size.png') });
     console.log(errs.length ? 'page errors: ' + errs.join(' | ') : 'no page errors');
   } finally { if (browser) await browser.close(); server.kill(); }
 })();
