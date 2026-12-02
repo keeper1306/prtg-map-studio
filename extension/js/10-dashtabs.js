@@ -33,10 +33,21 @@ try{
     try{var ro=new ResizeObserver(chipStick);ro.observe(mb);if(tools)ro.observe(tools);if(pnl)ro.observe(pnl);var oc=document.getElementById('objchips');if(oc)ro.observe(oc);}catch(e){window.addEventListener('resize',chipStick);}
     var bgp=document.getElementById('bgpanel'), bfs=bgp&&bgp.closest('fieldset');
     if(bgp&&bfs&&bfs.parentNode){var hold=document.createElement('div');hold.className='bghold';hold.appendChild(bgp);bfs.parentNode.insertBefore(hold,bfs.nextSibling);}
-    /* 1.22.0: PRTG's device tree is always under the tiles (it was inside PRTG Server Objects): select an object on the canvas and
-       click an entry, or drag an entry onto an object */
-    var tgb=document.getElementById('tgtbox'), after=hold||bfs;
-    if(tgb&&after&&after.parentNode){var th=document.createElement('div');th.className='treehold';th.appendChild(tgb);after.parentNode.insertBefore(th,after.nextSibling);}
+    /* PRTG's device tree (1.22.0: out of PRTG Server Objects; 1.22.1: in its own column right of the canvas, shown in the Design step,
+       folded away and back with the Devices button on the right-hand bar, remembered in this browser): select an object on the
+       canvas and click an entry, or drag an entry onto an object */
+    var tgb=document.getElementById('tgtbox'), col=document.getElementById('dtree'), tbtn=document.getElementById('dtreebtn'), TKEY='prtgMapTool.treeFolded';
+    if(tgb&&col){col.insertBefore(tgb,document.getElementById('dtreeoff'));}
+    function treeFold(on,save){
+      if(!col)return;
+      col.classList.toggle('folded',on);
+      if(tbtn)tbtn.setAttribute('aria-pressed',on?'false':'true');
+      if(save)try{localStorage.setItem(TKEY,on?'1':'0');}catch(e){}
+      try{window.dispatchEvent(new Event('resize'));}catch(e){}   /* the canvas fits itself to the room left */
+    }
+    var folded=false;try{folded=localStorage.getItem(TKEY)==='1';}catch(e){}
+    treeFold(folded,false);
+    if(tbtn)tbtn.addEventListener('click',function(e){e.stopPropagation();treeFold(!col.classList.contains('folded'),true);});
   })();
   var row=document.createElement('div');row.id='dtabs';row.setAttribute('role','tablist');
   DTABS.forEach(function(t){
@@ -60,6 +71,8 @@ try{
   function show(k){
     if(!panes[k]||!allowed(k))return;
     cur=k;
+    document.body.setAttribute('data-dstep',k);   /* 1.22.1: the device tree column shows in the Design step */
+    try{window.dispatchEvent(new Event('resize'));}catch(e){}
     DTABS.forEach(function(t){var on=t[0]===k;panes[t[0]].classList.toggle('on',on);btns[t[0]].classList.toggle('on',on);btns[t[0]].setAttribute('aria-selected',on?'true':'false');});
     refresh();
     if(window.SECAPI)try{document.dispatchEvent(new CustomEvent('secopen',{detail:{fs:panes[k]}}));}catch(e){}

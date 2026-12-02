@@ -264,14 +264,17 @@ async function waitForServer() {
     check('1.22.0: Backspace typed in the bar does not delete the object', tplKeys.input && tplKeys.items === 1, tplKeys);
     await page.waitForFunction(() => document.querySelector('#tgttree .trn'), null, { timeout: 10000 }).catch(() => {});
     const tplTree = await page.evaluate(async () => {
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));   /* the Design step, where the column shows */
+      await new Promise((ok) => setTimeout(ok, 200));
       const box = document.getElementById('tgtbox'), rows = [].slice.call(document.querySelectorAll('#tgttree .trn'));
       const r = rows.find((x) => x.getAttribute('data-type') !== 'group') || rows[rows.length - 1];
       if (r) r.click();
       await new Promise((ok) => setTimeout(ok, 300));
       const it = { target: (DASHAPI.selected() || { p: {} }).p.target };
-      return { underTiles: !!(box && box.closest('.treehold') && !box.closest('#objfs') && !box.hidden), clicked: r ? r.getAttribute('data-id') : null, target: it && it.target };
+      const col = document.getElementById('dtree');
+      return { underTiles: !!(box && box.closest('#dtree') && !box.hidden && col && getComputedStyle(col).display !== 'none' && col.getBoundingClientRect().left > document.getElementById('dwrap').getBoundingClientRect().left), clicked: r ? r.getAttribute('data-id') : null, target: it && it.target };
     });
-    check('1.22.0: the device tree is under the tiles; one click sets what the selected object shows', tplTree.underTiles && tplTree.clicked && tplTree.target && String(tplTree.target.id) === tplTree.clicked, tplTree);
+    check('1.22.1: the device tree in its own column right of the canvas; one click sets what the selected object shows', tplTree.underTiles && tplTree.clicked && tplTree.target && String(tplTree.target.id) === tplTree.clicked, tplTree);
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;

@@ -449,7 +449,18 @@ p.note:not(.pst){display:none!important}
 #dlaypop .ly-t svg{width:100%;height:auto}
 /* 1.5.70: the slim bar on the right of the Map designer, and the panel that slides out of it over the canvas */
 #drail{display:none}
-body.dash main{grid-template-columns:350px minmax(0,1fr) 60px}
+body.dash main{grid-template-columns:350px minmax(0,1fr) auto 60px}
+body.dash #panel{grid-column:1}body.dash #stage{grid-column:2}body.dash #drail{grid-column:4}
+/* 1.22.1: PRTG's device tree in its own column right of the canvas, in the Design step; the Devices button folds it away */
+#dtree{display:none}
+body.dash[data-dstep=add] #dtree:not(.folded){grid-column:3;display:flex;flex-direction:column;width:300px;height:100%;box-sizing:border-box;padding:12px 12px 10px;border-left:1px solid var(--g20);background:#fff;overflow:hidden}
+#dtree .dthead{font-weight:600;font-size:13px;margin:0 0 8px}
+#dtreeoff{display:none;margin:0}#dtree #tgtbox[hidden] ~ #dtreeoff{display:block}
+#dtree #tgtbox{display:flex;flex-direction:column;flex:1;min-height:0}
+#dtree #tgttreebox{display:flex;flex-direction:column;flex:1;min-height:0}
+#dtree #tgttreebox .tgttree{flex:1;max-height:none;min-height:120px}
+#dtree #tgtbox .row[hidden]{display:none}
+body #drail .drb-tree{display:none}body.dash[data-dstep=add] #drail .drb-tree{display:flex}
 body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;position:relative;z-index:350;background:#fff;border-left:1px solid var(--g20);height:100%;box-sizing:border-box}
 #drail .drb{position:relative;width:54px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 7px;border:0;border-radius:8px;background:transparent;color:#4A4F5E;cursor:pointer;font:inherit}
 #drail .drb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -799,7 +810,6 @@ body.dash #dtabs{display:grid;grid-template-columns:repeat(3,1fr)}
 #inlhost{margin-top:8px}body.inlobj #objpanel>fieldset:first-child{display:none}#inlhost #objpanel{display:block}#inlhost #legbox>.advbar,#inlhost #legbox>fieldset{margin-top:0}
 .bgnow{display:block;width:34px;height:14px;border-radius:4px;border:1px solid rgba(5,15,52,.25);background:#dad7d7}#mapbgbtn.on{border-color:var(--cyan);background:#e6f3fa;color:var(--cyan)}#dashpanel .bghold{padding:0 20px}
 #dashpanel .bghold #bgpanel{margin:10px 0}
-#dashpanel .treehold{padding:4px 20px 16px}#tgtbox .row[hidden]{display:none}   /* 1.22.0: the device tree under the tiles */
 #bgpanel{margin-top:10px;padding:12px;border:1px solid var(--g10);border-radius:10px;background:#fff}.bgtitle{font-size:12px;font-weight:500;color:var(--g90);margin-bottom:2px}.bgcustom{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;color:var(--g90);cursor:pointer}.bgcustom input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--g20);border-radius:6px;background:none;cursor:pointer}.bgcustom input[type=color]:disabled{opacity:.45;cursor:not-allowed}
 #dashpanel .bgpresets{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.bgchip{width:24px;height:24px;border-radius:50%;border:1px solid rgba(5,15,52,.28);padding:0;cursor:pointer}.bgchip:hover{transform:scale(1.12)}.bgchip.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--cyan)}.bgchip:disabled{opacity:.4;cursor:not-allowed;transform:none}
 #dashpanel .addgrid .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 2px 7px;font-size:11px;font-weight:500;letter-spacing:.2px;text-transform:none;border-radius:6px;line-height:1.15;min-width:0}
@@ -1755,10 +1765,12 @@ body.pkopen #obar{visibility:hidden!important}
   <p class="note" id="btnnote2" hidden><strong>Several buttons:</strong> the class name comes from the label text, so differently named buttons get their own rules and can be pasted into separate items without clashing. Two buttons with the same text would share one style.</p>
   <p class="note warn"><strong>Font loading:</strong> the Google Fonts link sends the viewer's IP to Google. For EU-facing or air-gapped displays, self-host the font files in <code>\webroot\mapobjects</code> and swap the link for an <code>@font-face</code> rule. If you place several items, keep the font load on one of them only and uncheck it on the rest.</p>
 </div>
+<aside id="dtree" aria-label="PRTG device tree"><div class="dthead">Device tree</div><p class="note pst" id="dtreeoff">Connect to PRTG to see its devices here.</p></aside>
 <div id="drail" role="toolbar" aria-label="Canvas tools" aria-orientation="vertical">
   <button type="button" class="drb" data-rail="layouts" aria-pressed="false" aria-label="Layouts" data-tip="Layouts: divide the map into boxes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v4h-7z M13 10h7v10h-7z M4 13h7v7H4z"/></svg><span>Layouts</span></button>
   <button type="button" class="drb" data-rail="bg" aria-pressed="false" aria-label="Background" data-tip="Background: a colour or pattern behind everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 14l5-5 4 4 3-3 4 4"/></svg><span>Background</span><i class="drnow" aria-hidden="true"></i></button>
   <button type="button" class="drb" data-rail="grid" aria-pressed="false" aria-label="Grid and snapping" data-tip="Grid and snapping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 10h16 M4 15h16 M10 4v16 M15 4v16"/></svg><span>Grid</span></button>
+  <button type="button" class="drb drb-tree" id="dtreebtn" aria-pressed="true" aria-controls="dtree" aria-label="Device tree" data-tip="Device tree: show or hide PRTG's devices beside the canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>Devices</span></button>
   <div id="drpanel" aria-hidden="true" role="region" aria-labelledby="drtitle"><div class="drhead"><b id="drtitle"></b><button type="button" id="drclose" aria-label="Close the panel" data-tip="Close (Esc)">&times;</button></div><div id="drbody"></div></div>
 </div>
 </main>

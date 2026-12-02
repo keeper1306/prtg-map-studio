@@ -2773,7 +2773,7 @@ try{
         function show(){var x=cur(), tg=(x&&x.p.target)||{};w.textContent='Shows: '+(tg.name||(tg.id?'PRTG object '+tg.id:'nothing chosen yet'))+((x&&x.p.targetDefault)?' (a stand-in: choose the real one)':'');}
         show();U.syncs.push(show);
         U.note(pop,'Works on '+T.kinds.map(function(k){return KW[k];}).join(', ').replace(/, ([^,]*)$/,' or $1')+'. Click an entry in the device tree under the tiles while this object is selected, or drag one onto it.');
-        btn(pop,'b','Show the device tree','',function(){try{var tb=document.getElementById('tgtbox');if(tb){tb.scrollIntoView({block:'nearest'});var ts=document.getElementById('tgttreesearch');if(ts)ts.focus();}}catch(e){}});
+        btn(pop,'b','Show the device tree','',function(){try{var dc=document.getElementById('dtree'), db=document.getElementById('dtreebtn');if(dc&&db&&dc.classList.contains('folded'))db.click();var tb=document.getElementById('tgtbox');if(tb){tb.scrollIntoView({block:'nearest'});var ts=document.getElementById('tgttreesearch');if(ts)ts.focus();}}catch(e){}});
       });
     }
     U.menu(U.r1,'Layer',function(pop){

@@ -257,6 +257,22 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The device tree in its own column (1.22.1, 2026-12-01)
+
+- The owner wanted the device tree always in view (under the tiles it scrolled away), approved a mockup with it right of the
+  canvas, and asked to keep the tree's format. `#tgtbox` (unchanged inside) moves into `<aside id="dtree">` between `#stage` and
+  `#drail` (`10-dashtabs.js`); the main grid is `350px minmax(0,1fr) auto 60px` with each column placed explicitly. It shows in the
+  Design step only (`body[data-dstep]`, set by `show()`), 300 px wide and full height (the tree fills it). The Devices button on
+  the right-hand bar (`#dtreebtn`, only in Design) folds it away and back, remembered in this browser (`prtgMapTool.treeFolded`);
+  each change fires `resize`, so the canvas fits the room left. When not connected it says so. The Data menu's "Show the device
+  tree" unfolds it.
+- Checked on the lab PRTG with web copy build 17 (= 1.22.1): the column 300 x 997 with the real tree; a Gauge added, one click on
+  Core Health (Autonomous) in the column set its target; Devices folded it (canvas area 1407 -> 1707 px) and back, the object's
+  bar stayed; the test gauge deleted (nothing published). Stand-in: Map Studio's tests 30 pass (the tree check now looks for the
+  column right of the canvas); folding, remembering after a reload, and the column and button only in Design checked in the
+  stand-in.
+- Not checked: the extension itself (web copy only), windows narrower than 1600 px.
+
 ## The new Design step: tiles, device tree, the bar on the canvas (1.22.0, 2026-12-01)
 
 - Step 2 of the owner's second list (CLAUDE.md section 6), as in the owner's screenshot of the Design step.
