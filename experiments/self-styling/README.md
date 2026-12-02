@@ -2,8 +2,9 @@
 
 The sources of Map Studio's PRTG objects (since 1.16.0; `map-studio-object-<type>.htm`, category Map Studio). `tools/build.js` also copies every object file and code
 file into `extension/templates/` with an index (`index.js`, `window.MSTPL`): Map Studio's Map designer adds these objects and
-shows each one's own bar in its side panel, by running the code file with a second argument (`__MSK[type](null, ED)`, see
-`openBar(ED)` in `common/bar.js`: the bar docked in `ED.host`, no Save menu, each change sent to `ED.change`).
+shows each one's own bar by running the code file with a second argument (`__MSK[type](null, ED)`, see `openBar(ED)` in
+`common/bar.js`: the bar in `ED.host`, no saving, each change sent to `ED.change`). Since 1.22.0 Map Studio passes `ED.float`: the
+bar floats over its canvas next to the selected item, with Map Studio's own buttons (`ED.extra`) and × (`ED.close`).
 
 Each one is a PRTG map object file (`map-studio-object-<type>.htm`, category "Map Studio" in PRTG's Map Designer; before 1.16.0 the test names `map-studio-zz-<type>-self-styling.htm`, "Map Studio Tests")
 with a small gear on the map. The gear opens a floating bar like Map Studio's, right on the map:

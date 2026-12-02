@@ -29,6 +29,9 @@
   var DOCKCSS='.bar{position:static;box-shadow:none;border:0;padding:0;width:auto;max-width:none;background:transparent}'+
     '.m{display:contents}.pop{position:static;order:99;flex:1 0 100%;width:auto!important;max-height:none!important;margin:4px 0 6px;box-shadow:none}'+
     '.shots{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}.s{width:110px}';
+  /* 1.22.0: ED.float: the bar floats over Map Studio's canvas next to the selected item, as the gear opens it on the map (ED.host is
+     inside Map Studio's own floating box, which places it); ED.extra(U) adds Map Studio's own buttons, × calls ED.close */
+  var FLOATCSS='.bar{position:static;max-width:min(880px,calc(100vw - 16px))}';
   function openBar(ED){
     if(!ED&&barHost())return;
     if(!ED){R.open=true;if(!R.draft)R.draft=savedRaw();}
@@ -39,7 +42,7 @@
     var host=el('div'), where=ED?'':placeOf(liveRoot());if(!ED)R.where=where;
     if(ED)ED.host.appendChild(host);else{host.setAttribute('data-mst-bar',KEY);TOPDOC.body.appendChild(host);}
     var sh=host.attachShadow({mode:'open'});
-    var stl=el('style');stl.textContent=BCSS+(ED?DOCKCSS:'');sh.appendChild(stl);
+    var FL=!!(ED&&ED.float), stl=el('style');stl.textContent=BCSS+(ED?(FL?FLOATCSS:DOCKCSS):'');sh.appendChild(stl);
     var bar=el('div','bar');sh.appendChild(bar);
     var r1=el('div','r'), r2=el('div','r');bar.appendChild(r1);bar.appendChild(r2);
     var syncs=[];
@@ -80,7 +83,7 @@
         if(openPop===pop){closePops();return;}
         closePops();
         if(!built){build(pop);built=true;sync();}
-        pop.hidden=false;b.classList.add('open');openPop=pop;if(!ED){placePop(pop,b);R.menu=mi+1;}
+        pop.hidden=false;b.classList.add('open');openPop=pop;if(!ED||FL)placePop(pop,b);if(!ED)R.menu=mi+1;
       });
       return b;
     }
@@ -146,6 +149,14 @@
        saved in PRTG, so a visitor's changes are kept on their own screen (this browser) only. Undo goes back to how the object
        was when the bar was opened, and saves that. */
     barMenus(U);
+    if(FL){
+      sep(r1);if(ED.extra)ED.extra(U);
+      toggle(r1,'Public links','publicGear','Show the gear on public links of this map too. Visitors can then change only their own screen; nobody can change the shared look without signing in to PRTG.');
+      var fx=el('button','t x','×');fx.type='button';fx.title='Close';r1.appendChild(fx);
+      fx.addEventListener('click',function(){closePops();if(ED.close)ED.close();});
+      /* typing in the bar is not one of Map Studio's shortcuts (Delete, Ctrl+Z); Escape closes an open menu */
+      host.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Escape'&&openPop){closePops();e.preventDefault();}});
+    }
     var stEl=null, undoBtn=null, SAVEMS=1000;
     if(!ED){
       sep(r1);
@@ -233,7 +244,7 @@
     }
     sync();
     /* docked in Map Studio: it hands back what Map Studio needs; the settings can be replaced from outside (Undo, another item) */
-    if(ED)return {clean:clean,tag:cfgTag,sync:sync,
+    if(ED)return {clean:clean,tag:cfgTag,sync:sync,closePops:closePops,
       set:function(c){Object.keys(d).forEach(function(k){delete d[k];});c=clean(c);Object.keys(c).forEach(function(k){d[k]=c[k];});closePops();sync();},
       destroy:function(){host.remove();}};
 

@@ -563,6 +563,7 @@ body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;p
 #dfbar .fb-note{color:#6c7183;padding:0 6px;white-space:nowrap}
 #dfbar .fb-pop .fb-note{display:block;white-space:normal;max-width:250px;padding:2px 0;margin:0;font-size:11px;line-height:1.35}
 #dfbar{flex-wrap:wrap;max-width:calc(100% - 4px)}
+#dfbar.fb-gear{padding:0;background:none;border:0;box-shadow:none;border-radius:0}   /* 1.22.0: an object's own bar draws its own box */
 #dfbar::after{content:'';position:absolute;left:var(--cx,20px);width:10px;height:10px;background:#fff;border:1px solid var(--g20);transform:translateX(-50%) rotate(45deg)}
 #dfbar[data-pos=above]::after{bottom:-6px;border-top:0;border-left:0}
 #dfbar[data-pos=below]::after{top:-6px;border-right:0;border-bottom:0}
@@ -798,6 +799,7 @@ body.dash #dtabs{display:grid;grid-template-columns:repeat(3,1fr)}
 #inlhost{margin-top:8px}body.inlobj #objpanel>fieldset:first-child{display:none}#inlhost #objpanel{display:block}#inlhost #legbox>.advbar,#inlhost #legbox>fieldset{margin-top:0}
 .bgnow{display:block;width:34px;height:14px;border-radius:4px;border:1px solid rgba(5,15,52,.25);background:#dad7d7}#mapbgbtn.on{border-color:var(--cyan);background:#e6f3fa;color:var(--cyan)}#dashpanel .bghold{padding:0 20px}
 #dashpanel .bghold #bgpanel{margin:10px 0}
+#dashpanel .treehold{padding:4px 20px 16px}#tgtbox .row[hidden]{display:none}   /* 1.22.0: the device tree under the tiles */
 #bgpanel{margin-top:10px;padding:12px;border:1px solid var(--g10);border-radius:10px;background:#fff}.bgtitle{font-size:12px;font-weight:500;color:var(--g90);margin-bottom:2px}.bgcustom{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;color:var(--g90);cursor:pointer}.bgcustom input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--g20);border-radius:6px;background:none;cursor:pointer}.bgcustom input[type=color]:disabled{opacity:.45;cursor:not-allowed}
 #dashpanel .bgpresets{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.bgchip{width:24px;height:24px;border-radius:50%;border:1px solid rgba(5,15,52,.28);padding:0;cursor:pointer}.bgchip:hover{transform:scale(1.12)}.bgchip.on{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--cyan)}.bgchip:disabled{opacity:.4;cursor:not-allowed;transform:none}
 #dashpanel .addgrid .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 2px 7px;font-size:11px;font-weight:500;letter-spacing:.2px;text-transform:none;border-radius:6px;line-height:1.15;min-width:0}
@@ -888,7 +890,7 @@ fieldset{border-bottom-color:var(--line)}
 #inlhost #advwrap > .geofs{margin-top:4px}
 #inlhost .wrapfs > .advbar,#inlhost .wrapfs > #prestoggle,#inlhost .wrapfs > #advtoggle{width:100%}
 
-/* smaller Build tiles, four to a row; the PRTG Server Objects tile takes the last two */
+/* smaller Build tiles, four to a row; the Native PRTG Objects tile */
 #dashpanel .addgrid{grid-template-columns:repeat(4,1fr);gap:5px}
 #dashpanel .addgrid .btn,#dashpanel .addgrid .btn.ghost{padding:6px 2px 5px;gap:2px;border-radius:8px;font-size:10.5px;letter-spacing:0}
 #dashpanel .addgrid .btn svg{width:16px;height:16px}
@@ -922,7 +924,7 @@ fieldset{border-bottom-color:var(--line)}
 #dcanvaspop .subsec{border-bottom:1px solid var(--g10);padding:4px 0}
 #dcanvaspop .subsec:last-child{border-bottom:0}
 
-/* the Build tiles all the same size; Build has no bar; PRTG Server Objects has a plain title */
+/* the Build tiles all the same size; Build has no bar; Native PRTG Objects has a plain title */
 #dashpanel .addgrid #showexisting{grid-column:auto;flex-direction:column;gap:2px;padding:6px 2px 5px}
 #dashpanel .secfs.nobar > h4.ftitle{margin:12px 20px 4px;font-size:13px;font-weight:500;color:var(--blue)}
 #dashpanel #objfs.nobar{padding-top:0}
@@ -1295,15 +1297,12 @@ body.pkopen #obar{visibility:hidden!important}
     <fieldset>
       <legend>Build</legend>
       <div class="addgrid">
-        <button class="btn ghost" type="button" data-add="frame" data-tip="A card that can hold other items. Double-click to add it, or drag it onto the canvas.">Frame</button>
         <button class="btn ghost bgpick" type="button" id="mapbgbtn" aria-expanded="false" aria-controls="bgpanel" data-tip="Change the map’s background color or picture"><span>Background</span><i class="bgnow" id="mapbgnow"></i></button>
-        <button class="btn ghost" type="button" data-add="connector" data-tip="A line that glues to two objects and can push to PRTG as a real, self-updating link. Double-click to add it, or drag it onto the canvas.">Connector</button>
         <button class="btn ghost" type="button" data-add="fence" data-tip="An electric fence drawn right on the map: drag its points over your background picture. It breaks and turns red when its sensor is down. Double-click to add it, or drag it onto the canvas.">Fence</button>
         <button class="btn ghost" type="button" data-add="fline" data-tip="A road, pipe or cable drawn right on the map: drag its points over your background picture. It changes colour with its sensor. Double-click to add it, or drag it onto the canvas.">Line</button>
         <button class="btn ghost" type="button" data-add="mapdir" data-tip="Links to every map in PRTG, as an index page, a sidebar, a tab bar or wall buttons. New maps appear by themselves. Double-click to add it, or drag it onto the canvas.">Map directory</button>
-        <button class="btn ghost" type="button" id="showexisting" aria-expanded="false" aria-controls="objfs" data-tip="Click to see the object files on the connected PRTG server, then add one to the canvas.">PRTG Server Objects</button>
+        <button class="btn ghost" type="button" id="showexisting" aria-expanded="false" aria-controls="objfs" data-tip="PRTG’s own map objects: icons, tables, graphs, gauges and more. Click to see them, then add one to the canvas.">Native PRTG Objects</button>
       </div>
-      <p class="note">With a frame selected, new items go inside it.</p>
       <div id="bgpanel" hidden>
         <div class="bgtitle">Map background</div>
         <div class="bgpresets" id="bgpresets" aria-label="Map background presets"></div>
@@ -1317,7 +1316,7 @@ body.pkopen #obar{visibility:hidden!important}
       </div>
     </fieldset>
     <fieldset id="objfs">
-    <legend>PRTG Server Objects</legend>
+    <legend>Native PRTG Objects</legend>
     <p class="note" id="objnote">Connect to PRTG (step 1) to load the objects PRTG has. Files you make in the Object builder appear here once they are in PRTG&rsquo;s <code>mapobjects</code> folder.</p>
     <div class="row" style="margin:2px 0 8px"><button class="btn ghost" id="objrefresh" type="button" disabled>Refresh object list</button></div>
     <div id="defbox">
@@ -1708,7 +1707,7 @@ body.pkopen #obar{visibility:hidden!important}
           <div class="oway"><span class="owayt">By hand, or from another computer</span><button class="btn ghost" id="odlall" type="button">Download ZIP</button><span class="ohint">Unzip it into the folder above on the server.</span></div>
         </div></div></div>
       <div class="ostep"><span class="onum">3</span><div class="obody"><b>Reload the Map Designer</b>
-        <p class="ohint">The objects appear under the category you chose. In the Map designer, PRTG Server Objects has a Refresh object list button.</p></div></div>
+        <p class="ohint">The objects appear under the category you chose. In the Map designer, Native PRTG Objects has a Refresh object list button.</p></div></div>
     </div>
     <p class="note" id="oinstall"></p>
   </div>

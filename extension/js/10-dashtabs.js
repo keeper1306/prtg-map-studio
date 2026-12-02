@@ -19,7 +19,7 @@ try{
   (function(){
     var setH=function(){document.documentElement.style.setProperty('--mbh',(mb.offsetHeight||0)+'px');};
     setH();try{new ResizeObserver(setH).observe(mb);}catch(e){window.addEventListener('resize',setH);}
-    /* and the tools' own height, for what sticks under them (the PRTG Server Objects category buttons) */
+    /* and the tools' own height, for what sticks under them (the Native PRTG Objects category buttons) */
     var tools=document.querySelector('#dpane-add > .secfs');
     var setT=function(){var hh=tools?tools.getBoundingClientRect().height:0;if(hh>0)document.documentElement.style.setProperty('--tbh',Math.round(hh)+'px');};
     if(tools){setT();try{new ResizeObserver(setT).observe(tools);}catch(e){}}
@@ -33,6 +33,10 @@ try{
     try{var ro=new ResizeObserver(chipStick);ro.observe(mb);if(tools)ro.observe(tools);if(pnl)ro.observe(pnl);var oc=document.getElementById('objchips');if(oc)ro.observe(oc);}catch(e){window.addEventListener('resize',chipStick);}
     var bgp=document.getElementById('bgpanel'), bfs=bgp&&bgp.closest('fieldset');
     if(bgp&&bfs&&bfs.parentNode){var hold=document.createElement('div');hold.className='bghold';hold.appendChild(bgp);bfs.parentNode.insertBefore(hold,bfs.nextSibling);}
+    /* 1.22.0: PRTG's device tree is always under the tiles (it was inside PRTG Server Objects): select an object on the canvas and
+       click an entry, or drag an entry onto an object */
+    var tgb=document.getElementById('tgtbox'), after=hold||bfs;
+    if(tgb&&after&&after.parentNode){var th=document.createElement('div');th.className='treehold';th.appendChild(tgb);after.parentNode.insertBefore(th,after.nextSibling);}
   })();
   var row=document.createElement('div');row.id='dtabs';row.setAttribute('role','tablist');
   DTABS.forEach(function(t){
@@ -63,29 +67,20 @@ try{
   document.addEventListener('prtgstate',function(){if(!allowed(cur))show('map');refresh();});
   [].forEach.call(document.querySelectorAll('#dashpanel [data-goto]'),function(b){b.addEventListener('click',function(){show(b.getAttribute('data-goto'));});});
   document.addEventListener('gotodashtab',function(e){var k=e&&e.detail;if(k&&panes[k])show(k);});
-  /* 1.16.0: the objects with their own bar (templates/index.js). One tile, PRTG objects, opens a tile for each under the Build tiles
-     (the Build tiles stay in view while the settings scroll, so they are kept short); adding one closes them again */
+  /* 1.22.0: a tile for each of Map Studio's PRTG objects (templates/index.js), then Fence, Line and Map directory, then Background and
+     Native PRTG Objects (PRTG's own object files). Frame and Connector are gone; canvases that have them still show them. */
   (function(){
-    var grid=document.querySelector('#dashpanel .addgrid'), ex=document.getElementById('showexisting');
+    var grid=document.querySelector('#dashpanel .addgrid');
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
     var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links','text','shape'];
-    var t=document.createElement('button');t.className='btn ghost';t.type='button';t.id='showtpl';t.setAttribute('aria-expanded','false');
-    t.setAttribute('data-tip','Tables, graphs, gauges, text, shapes and more. One file each in PRTG; style each one here or with its gear on the map.');
-    t.textContent='PRTG objects';grid.insertBefore(t,grid.firstChild);   /* 1.17.1: first, now that Text and Shape are among them */
-    var h=document.createElement('div');h.className='addsub tplt';h.textContent='Double-click one to add it, or drag it onto the canvas. Its look is set below once it is on the canvas.';grid.appendChild(h);
+    var h=document.createElement('div');h.className='addsub';h.textContent='Double-click one to add it, or drag it onto the canvas. Click it on the canvas to change it with its bar.';grid.insertBefore(h,grid.firstChild);
     MSTPL.filter(function(T){return !T.own;}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
-      var b=document.createElement('button');b.className='btn ghost tplt';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
-      b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Change it here or with its gear on the map. Double-click to add it, or drag it onto the canvas.');
+      var b=document.createElement('button');b.className='btn ghost';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
+      b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
-    /* 1.18.0: the fence, line and map directory are PRTG objects with a gear too: their tiles join this group */
-    ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b){b.classList.add('tplt');grid.appendChild(b);}});
-    function open(on){grid.classList.toggle('tplopen',on);t.classList.toggle('on',on);t.setAttribute('aria-expanded',on?'true':'false');}
-    t.addEventListener('click',function(){open(!grid.classList.contains('tplopen'));});
-    document.addEventListener('builditemadded',function(){open(false);});
-    var touched=false;t.addEventListener('click',function(){touched=true;});
-    document.addEventListener('dashselect',function(){var s=null;try{s=DASHAPI.selected();}catch(e){}if(s)open(false);else if(!touched)open(true);});
-    open(true);
+    ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
+    ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
   })();
   /* the same line icons the Objects tab uses, on the Build buttons */
   (function(){
@@ -123,7 +118,7 @@ try{
       if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
     });
   })();
-  /* the PRTG Server Objects section is shown by the sixth button under Build */
+  /* the Native PRTG Objects section (PRTG's own object files) is shown by its tile */
   (function(){
     var fs=document.getElementById('objfs'), btn=document.getElementById('showexisting');
     if(!fs||!btn)return;
@@ -152,7 +147,7 @@ try{
       hint.textContent=type?('Click on the canvas to place the '+NAMES[type]+'. Esc cancels.'):base;
     }
     function added(){try{document.dispatchEvent(new CustomEvent('builditemadded'));}catch(e){}}
-    /* choosing any tile other than PRTG Server Objects closes that section */
+    /* choosing any tile other than Native PRTG Objects closes that section */
     function hideExisting(){var fs=document.getElementById('objfs'), bt=document.getElementById('showexisting');if(fs&&!fs.classList.contains('folded')){fs.classList.add('folded');if(bt){bt.classList.remove('on');bt.setAttribute('aria-expanded','false');}}}
     /* the Background tile shows the color choices for the map's own background, and any other tile closes them */
     var bgBtn=document.getElementById('mapbgbtn'), bgPanel=document.getElementById('bgpanel');
@@ -203,9 +198,9 @@ try{
     var sf=bars['Selected'];if(!sf)return;
     sf.classList.add('nobar');sf.hidden=true;
     var of2=document.getElementById('objfs'), obt=document.getElementById('showexisting'), fromCv=false;
-    /* the list of PRTG Server Objects and the selected item's settings never show together: opening the list hides the settings,
-       and picking an item on the canvas closes the list */
-    function sync(){var s=null;try{s=window.DASHAPI&&DASHAPI.selected&&DASHAPI.selected();}catch(e){}sf.hidden=!s||!!(of2&&!of2.classList.contains('folded'));}
+    /* the list of Native PRTG Objects and the selected item's settings never show together: opening the list hides the settings,
+       and picking an item on the canvas closes the list. 1.22.0: an object changed with its own bar on the canvas has nothing here */
+    function sync(){var s=null;try{s=window.DASHAPI&&DASHAPI.selected&&DASHAPI.selected();}catch(e){}sf.hidden=!s||!!(of2&&!of2.classList.contains('folded'))||!!(s&&DASHAPI.gearItem&&DASHAPI.gearItem(s.id));}
     function closeList(){if(of2&&!of2.classList.contains('folded')){of2.classList.add('folded');if(obt){obt.classList.remove('on');obt.setAttribute('aria-expanded','false');}}}
     var cvw=document.getElementById('dwrap');
     if(cvw)cvw.addEventListener('mousedown',function(){fromCv=true;setTimeout(function(){fromCv=false;},400);},true);
@@ -217,13 +212,13 @@ try{
     if(of2)try{new MutationObserver(sync).observe(of2,{attributes:true,attributeFilter:['class']});}catch(e){}
     sync();
   })();
-  /* Build has no title bar (the tiles say what they are); PRTG Server Objects shows a plain title like the other items do */
+  /* Build has no title bar (the tiles say what they are); Native PRTG Objects shows a plain title like the other items do */
   (function(){
     var bf=bars['Build'];if(bf)bf.classList.add('nobar');
-    var of=bars['PRTG Server Objects'];
+    var of=bars['Native PRTG Objects'];
     if(of){
       of.classList.add('nobar');
-      var t=document.createElement('h4');t.className='ftitle';t.textContent='PRTG Server Objects';
+      var t=document.createElement('h4');t.className='ftitle';t.textContent='Native PRTG Objects';
       var bar=of.querySelector(':scope > .advbar');of.insertBefore(t,bar?bar.nextSibling:of.firstChild);
     }
   })();

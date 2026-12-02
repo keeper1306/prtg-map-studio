@@ -809,6 +809,32 @@ try{
       var rest=String(it.p.before||'').replace(TPLRE,'').replace(/^\s+/,''), has=Object.keys(it.p.cfg||{}).length>0;
       it.p.before=(has?tplTag(it.p.cfg):'')+(has&&rest?'\n':'')+rest;
     }
+    /* 1.22.0: the objects whose settings are their own PRTG bar (the one the gear opens on the map), floating over the canvas next
+       to the selected item: the 13 objects, and the fence, line and map directory (own files, whose settings are kept here in their
+       own shape and turned into the bar's settings and back, as their HTML Before carries them) */
+    function gearT(it){
+      if(isTpl(it))return tplOf(it.p.tpl);
+      var k=isFence(it)?'fence':(isMapDir(it)?'mapdir':''), L=window.MSTPL||[], i;
+      if(k)for(i=0;i<L.length;i++)if(L[i].t===k&&L[i].own)return L[i];
+      return null;
+    }
+    function gearCfg(it){
+      if(isTpl(it))return it.p.cfg||{};
+      var b=isFence(it)?OBJAPI.fence.before(it.p.fence):OBJAPI.mapdir.before(it.p.mapdir), m=/data-c=(["'])([^"']*)/.exec(b);
+      try{return JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return {};}
+    }
+    function gearSet(it,c){
+      if(isTpl(it)){it.p.cfg=c;tplSync(it);return;}
+      c=JSON.parse(JSON.stringify(c||{}));
+      if(isFence(it)){
+        c.pts=it.p.fence.pts;   /* the points stay the canvas's */
+        var f=OBJAPI.fence.fromBefore('<i class="msf-cfg" data-c="'+encodeURIComponent(JSON.stringify(c))+'"></i>');if(!f)return;
+        f.pts=it.p.fence.pts;f.kind=it.p.fence.kind;it.p.fence=f;fenceSync(it);
+      }else{
+        var g=OBJAPI.mapdir.fromBefore('<i class="msd-cfg" data-c="'+encodeURIComponent(JSON.stringify(c))+'"></i>');if(!g)return;
+        it.p.mapdir=g;mapdirSync(it);
+      }
+    }
     function fenceAbs(it){return it.p.fence.pts.map(function(p){return [it.x+p[0]/100*it.w,it.y+p[1]/100*it.h];});}
     /* the box hugs the points with room for the posts and the glow; the points are then written again in % of the new box */
     function fenceSetAbs(it,A){
@@ -1377,6 +1403,8 @@ try{
     refreshItem(it);buildList();buildForm();commit();
   }
   function fbarBuild(it){
+    if(gearT(it)){fbar.innerHTML='';fbarRefs=null;fbar.classList.add('fb-gear');gearFloat(it);return;}   /* 1.22.0: its own bar */
+    fbar.classList.remove('fb-gear');
     var A=fbAcc(it), R={}, sz=tsGet(it), sep=function(){fbar.appendChild(el_('span','fb-sep'));}, any=false;
     fbar.innerHTML='';fbarRefs=R;
     if(A.fam){
@@ -1621,6 +1649,7 @@ try{
   }
   /* show the item's current values in the bar's controls, without disturbing one that is being typed in */
   function fbarSync(it){
+    if(gearT(it)){gearRefresh(it);return;}
     var R=fbarRefs, A, s;
     if(!R)return;
     A=fbAcc(it);
@@ -1920,13 +1949,12 @@ try{
     var ML=mapLookOf(n);if(!ML)return;
     D.layLook=n;
     bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
-    D.layFrames=true;if(D.layout)layFramesSync();
-    layCellFrames().forEach(function(f){layLookFrame(f,ML);});
+    layCellFrames().forEach(function(f){layLookFrame(f,ML);});   /* 1.22.0: frames are no longer added; ones a canvas already has take the look */
     var lb=layBanner(), lbu=layBUntouched(lb);
     layLookBanner(lb,ML);if(lbu)LAYBSIG[lb.id]=JSON.stringify(lb.p);
     D.layLineColor=ML.accent;layLineItems().forEach(function(x){x.p.color=ML.accent;});
     renderAll();buildForm();commit();
-    toastDash((ML.outline?ML.label+', outlined':n)+': background, frames'+(layBanner()?', title banner':'')+(layLineItems().length?' and lines':'')+' in this look');
+    toastDash((ML.outline?ML.label+', outlined':n)+': background'+(layCellFrames().length?', frames':'')+(layBanner()?', title banner':'')+(layLineItems().length?' and lines':'')+' in this look');
   }
   function layLookThumb(ML){
     var bg=ML.bg.base, s='<svg viewBox="0 0 100 62" aria-hidden="true"><rect width="100" height="62" rx="3" fill="'+bg+'"/>';
@@ -2229,7 +2257,7 @@ try{
     var mlg=el_('div','ly-grid ly-looks'+(G[1]?' ly-looks-out':''));
     MLS.filter(function(ML){return !!ML.outline===G[1];}).forEach(function(ML){
       var w=el_('div','ly-c'), bt=document.createElement('button'), nm=el_('span','ly-n');
-      bt.type='button';bt.className='ly-t'+(D.layLook===ML.name?' on':'');bt.setAttribute('data-look',ML.name);bt.setAttribute('aria-label',ML.name+': background, frames, title banner and lines in this look');bt.setAttribute('data-tip',ML.name);
+      bt.type='button';bt.className='ly-t'+(D.layLook===ML.name?' on':'');bt.setAttribute('data-look',ML.name);bt.setAttribute('aria-label',ML.name+': background, title banner and lines in this look');bt.setAttribute('data-tip',ML.name);
       bt.innerHTML=layLookThumb(ML);bt.addEventListener('click',function(){layLookApply(ML.name);layPopBuild();});
       nm.textContent=ML.label||ML.name;w.appendChild(bt);w.appendChild(nm);mlg.appendChild(w);
     });
@@ -2242,7 +2270,8 @@ try{
       else{var g=layFramesOff();renderAll();buildForm();commit();toastDash(g?('Removed '+g+(g===1?' empty frame':' empty frames')):'Frames with items in them stay as ordinary frames');}
       layPopBuild();
     });
-    fr.appendChild(fk);fr.appendChild(document.createTextNode(' Add a frame in each cell'));box.appendChild(fr);
+    fr.appendChild(fk);fr.appendChild(document.createTextNode(' A frame in each cell'));
+    if(D.layFrames||layCellFrames().length)box.appendChild(fr);   /* 1.22.0: frames are gone; a canvas that has them can still remove them */
     if(D.layFrames){
       var lr=document.createElement('div');lr.className='gp-row';var ll=document.createElement('label');ll.textContent='Frame look';var ls=document.createElement('select');ls.id='dlayflook';
       Object.keys(FSTYLES).forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;ls.appendChild(o);});ls.value=D.layFrameLook||'Light card';
@@ -2686,45 +2715,8 @@ try{
     inp.addEventListener('change',function(){commit();buildList();});
     return w;
   }
-  /* the settings of a fence or line drawn on the canvas */
-  function fenceForm(it){
-    var f=it.p.fence, n=fenceSides(f), out=[];
-    function fk(label,key,kind,opts,after){
-      var w=el_('div','dfld'), inp, lab=el_('label');lab.textContent=label;
-      if(kind==='select'){inp=el_('select');opts.forEach(function(o){var op=el_('option');op.value=o[0];op.textContent=o[1];inp.appendChild(op);});inp.value=String(key==='brk'?(f.gap!==false?f.brk:0):f[key]);}
-      else if(kind==='check'){inp=el_('input');inp.type='checkbox';inp.checked=!!f[key];}
-      else{inp=el_('input');inp.type=kind==='number'?'number':'text';inp.value=f[key]==null?'':f[key];if(opts){inp.min=opts.min;inp.max=opts.max;}}
-      if(kind==='check'){w.className='dfld inline';w.appendChild(inp);w.appendChild(lab);}else{w.appendChild(lab);w.appendChild(inp);}
-      function apply(){
-        var v=kind==='check'?inp.checked:inp.value;
-        if(kind==='number'){v=parseFloat(v);if(isNaN(v))return;v=Math.max(opts.min,Math.min(opts.max,v));}
-        if(key==='brk'){v=+v;if(v){f.gap=true;f.brk=v;}else f.gap=false;}
-        else f[key]=v;
-        if(after)after(v);
-        fenceSync(it);refreshItem(it);
-      }
-      inp.addEventListener(kind==='text'||kind==='number'?'input':'change',apply);
-      inp.addEventListener('change',function(){commit();buildList();if(kind==='select')buildForm();});
-      return w;
-    }
-    var brkOpts=[['0','No break']];for(var i=1;i<=n;i++)brkOpts.push([String(i),'Side '+i]);
-    out.push(fk('Kind','kind','select',[['fence','Fence (closed outline)'],['line','Line (road, pipe, cable)']],function(v){
-      if(v==='fence'&&f.pts.length<3){var A=fenceAbs(it), a=A[0], b=A[A.length-1];A.push([(a[0]+b[0])/2+40,(a[1]+b[1])/2+40]);fenceSetAbs(it,A);}
-      if(f.brk>fenceSides(f))f.brk=fenceSides(f);
-    }));
-    out.push(fk('Where it breaks when the sensor is down','brk','select',brkOpts));
-    out.push(fk('Text at the break','label','select',[['none','None'],['words','My own words'],['message','What the sensor says']]));
-    if(f.label==='words')out.push(fk('Words','words','text'));
-    out.push(fk('Line width','lw','number',{min:1,max:40},function(){var A=fenceAbs(it);fenceSetAbs(it,A);}));
-    out.push(pair(fk('Smooth curve','smooth','check'),fk('Posts','posts','check')));
-    out.push(pair(fk('Glow','glow','check'),fk('Animate (sparks, pulse)','anim','check')));
-    out.push(fk('Hide while the sensor is up','hideUp','check'));
-    var nt=el_('p','note');nt.textContent='Drag the round points on the canvas. Double-click a point to remove it, double-click the line to add one. Click a side’s number to make it the side that breaks. The sensor (the Target above) sets the colour: green when up, red when down.';out.push(nt);
-    var nt2=el_('p','note');nt2.textContent='Every fence and line uses one file in PRTG, '+OBJAPI.fence.file+', installed with the other PRTG objects by Setup (in the Map step). On the map, its gear (at the top right of its box) changes everything but the points.';out.push(nt2);
-    return acc(f.kind==='line'?'Line':'Fence',out,true);
-  }
-  /* the settings of an object with its own bar: the bar itself, run from the object's own code file (templates/obj/), docked here.
-     It stays the same element while the same item is selected, so open menus stay open when the panel is drawn again. */
+  /* an object's own bar, run from the object's own code file (templates/obj/). It stays the same element while the same item is
+     selected, so open menus stay open when the canvas is drawn again. */
   var TPLED={id:null,t:'',host:null,api:null,last:'',timer:null,load:{}};
   function tplLoad(T){
     if(window.__MSK&&window.__MSK[T.t])return Promise.resolve();
@@ -2738,81 +2730,64 @@ try{
     }));
   }
   function tplEnd(){if(TPLED.api){try{TPLED.api.destroy();}catch(e){}}clearTimeout(TPLED.timer);TPLED.api=null;TPLED.host=null;TPLED.id=null;TPLED.t='';TPLED.last='';}
-  function tplForm(it){
-    var T=tplOf(it.p.tpl), out=[], box=el_('div','tplbar');
-    /* Data first: what it shows, and the kind of PRTG object it takes (1.16.0) */
-    if(T.kinds.length){
-      var KW={s:'a sensor',d:'a device',g:'a group',p:'a probe'}, dr=el_('div','tpldata'), dt=el_('div','tpldt'), tg=it.p.target||{}, db=el_('button','btn ghost sm','Choose\u2026');
-      dt.appendChild(el_('b',null,'Data: '));dt.appendChild(document.createTextNode(tg.name||(tg.id?'PRTG object '+tg.id:'none chosen yet')));
-      if(it.p.targetDefault)dt.appendChild(el_('span','tplnote',' (a stand-in: choose the real one)'));
-      dt.appendChild(el_('span','tplnote',' \u00B7 works on '+T.kinds.map(function(k){return KW[k];}).join(', ').replace(/, ([^,]*)$/,' or $1')));
-      db.type='button';db.disabled=!(window.PUSHAPI&&PUSHAPI.pickTarget&&PUSHAPI.state&&PUSHAPI.state.maps);db.title=db.disabled?'Connect to PRTG first':'Choose it in PRTG\u2019s device tree';
-      db.addEventListener('click',function(){PUSHAPI.pickTarget(it.id,T.kinds);});
-      dr.appendChild(dt);dr.appendChild(db);out.push(dr);
-    }
-    out.push(box);
-    if(TPLED.id===it.id&&TPLED.t===T.t&&TPLED.host){
-      box.appendChild(TPLED.host);
-      if(TPLED.api&&JSON.stringify(it.p.cfg||{})!==TPLED.last){TPLED.api.set(it.p.cfg||{});TPLED.last=JSON.stringify(it.p.cfg||{});}   /* Undo, or PRTG's look taken over */
-    }else{
-      tplEnd();
-      var host=el_('div','tplhost');box.appendChild(host);
-      TPLED.id=it.id;TPLED.t=T.t;TPLED.host=host;TPLED.last=JSON.stringify(it.p.cfg||{});
-      host.appendChild(el_('p','note pst','Loading the '+T.title.toLowerCase()+'’s options…'));
-      tplLoad(T).then(function(){
-        if(TPLED.host!==host)return;
-        host.textContent='';
-        TPLED.api=window.__MSK[T.t](null,{root:document.createElement('div'),host:host,cfg:JSON.parse(JSON.stringify(it.p.cfg||{})),
-          size:function(){var x=byId(TPLED.id);return x?{w:Math.round(x.w),h:Math.round(x.h)}:{w:400,h:300};},
-          change:function(c){
-            var x=byId(TPLED.id);if(!x||!isTpl(x))return;
-            x.p.cfg=c;TPLED.last=JSON.stringify(c);tplSync(x);
-            clearTimeout(TPLED.timer);TPLED.timer=setTimeout(function(){var y=byId(TPLED.id);if(y){refreshItem(y);buildList();}commit();},250);   /* the canvas follows a moment later (a slider sends many changes) */
-          }});
-        if(!TPLED.api)host.appendChild(el_('p','note pst err','The options could not be shown.'));
-      },function(err){if(TPLED.host===host){host.textContent='';host.appendChild(el_('p','note pst err','The options could not be loaded: '+err.message+'.'));}});
-    }
-    var pg=el_('label','dfld inline'), pc=el_('input');pc.type='checkbox';pc.checked=!!(it.p.cfg&&it.p.cfg.publicGear);
-    pg.appendChild(pc);pg.appendChild(el_('span',null,'Show the gear on public links too (visitors change only their own screen)'));
-    pc.addEventListener('change',function(){var c=JSON.parse(JSON.stringify(it.p.cfg||{}));if(pc.checked)c.publicGear=true;else delete c.publicGear;it.p.cfg=c;TPLED.last=JSON.stringify(c);if(TPLED.api)TPLED.api.set(c);tplSync(it);refreshItem(it);commit();});
-    out.push(pg);
-    out.push(el_('p','note pst','The same bar as the gear opens on the map in PRTG. What you choose here goes to PRTG with Publish, in this item’s HTML Before; a look saved on the map with the gear comes back here with Review. Every '+T.title.toLowerCase()+' uses one file in PRTG, '+T.file+'.'));
-    return acc(T.title,out,true);
+  /* 1.22.0: the selected object's own bar floats over the canvas (in the canvas's floating box, #dfbar), as its gear opens it on the map.
+     Map Studio adds Data, Layer, Duplicate and Delete to its first row; × deselects. */
+  function gearFloat(it){
+    var T=gearT(it);
+    if(TPLED.id===it.id&&TPLED.t===T.t&&TPLED.host){fbar.appendChild(TPLED.host);gearRefresh(it);return;}
+    tplEnd();
+    var host=el_('div','tplhost');fbar.appendChild(host);
+    TPLED.id=it.id;TPLED.t=T.t;TPLED.host=host;TPLED.last=JSON.stringify(gearCfg(it));
+    host.appendChild(el_('span','fb-note','Loading the '+T.title.toLowerCase()+'’s options…'));
+    tplLoad(T).then(function(){
+      if(TPLED.host!==host)return;
+      var x0=byId(TPLED.id);if(!x0)return;
+      host.textContent='';
+      TPLED.api=window.__MSK[T.t](null,{float:true,root:document.createElement('div'),host:host,cfg:JSON.parse(JSON.stringify(gearCfg(x0))),
+        size:function(){var x=byId(TPLED.id);return x?{w:Math.round(x.w),h:Math.round(x.h)}:{w:400,h:300};},
+        change:function(c){
+          var x=byId(TPLED.id);if(!x||!gearT(x))return;
+          gearSet(x,c);TPLED.last=JSON.stringify(gearCfg(x));
+          clearTimeout(TPLED.timer);TPLED.timer=setTimeout(function(){var y=byId(TPLED.id);if(y){refreshItem(y);buildList();}commit();},250);   /* the canvas follows a moment later (a slider sends many changes) */
+        },
+        close:function(){select(null);},
+        extra:function(U){gearExtra(U,T);}});
+      if(!TPLED.api)host.appendChild(el_('span','fb-note','The options could not be shown.'));
+      fbRePlace();
+    },function(err){if(TPLED.host===host){host.textContent='';host.appendChild(el_('span','fb-note','The options could not be loaded: '+err.message+'.'));}});
   }
-  /* the settings of a map directory */
-  function mapdirForm(it){
-    var f=it.p.mapdir, out=[];
-    function fk(label,key,kind,opts){
-      var w=el_('div','dfld'), inp, lab=el_('label');lab.textContent=label;
-      if(kind==='select'){inp=el_('select');opts.forEach(function(o){var op=el_('option');op.value=o[0];op.textContent=o[1];inp.appendChild(op);});inp.value=String(f[key]);}
-      else if(kind==='check'){inp=el_('input');inp.type='checkbox';inp.checked=key==='showCur'||key==='bgOn'?f[key]!==false:!!f[key];}
-      else if(kind==='color'){inp=el_('input');inp.type='color';inp.value=f.accent||OBJAPI.mapdir.themes[f.theme].accent;}
-      else{inp=el_('input');inp.type=kind==='number'?'number':'text';inp.value=f[key]==null?'':f[key];if(opts){inp.min=opts.min;inp.max=opts.max;}if(kind==='text'&&opts&&opts.ph)inp.placeholder=opts.ph;}
-      if(kind==='check'){w.className='dfld inline';w.appendChild(inp);w.appendChild(lab);}else{w.appendChild(lab);w.appendChild(inp);}
-      function apply(){
-        var v=kind==='check'?inp.checked:inp.value;
-        if(kind==='number'){v=parseFloat(v);if(isNaN(v))return;v=Math.max(opts.min,Math.min(opts.max,v));}
-        if(key==='theme'){f.accent='';delete f.colors;delete f.look;}   /* a theme chosen here replaces a look chosen with the gear */
-        f[key]=v;
-        mapdirSync(it);refreshItem(it);
-      }
-      inp.addEventListener(kind==='text'||kind==='number'||kind==='color'?'input':'change',apply);
-      inp.addEventListener('change',function(){commit();buildList();if(kind==='select')buildForm();});
-      return w;
+  /* Undo, or a look taken over from PRTG: the bar shows the item's settings again */
+  function gearRefresh(it){
+    if(!TPLED.api||TPLED.id!==it.id)return;
+    var c=JSON.stringify(gearCfg(it));
+    if(c!==TPLED.last){TPLED.api.set(JSON.parse(c));TPLED.last=c;}
+  }
+  /* Map Studio's own buttons in the object's bar: what it shows, its layer, Duplicate and Delete */
+  function gearExtra(U,T){
+    function btn(row,cls,text,tip,fn){var b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;if(tip)b.title=tip;b.addEventListener('click',function(e){e.stopPropagation();fn(b);});row.appendChild(b);return b;}
+    function cur(){return byId(TPLED.id);}
+    if(T.kinds.length){
+      var KW={s:'a sensor',d:'a device',g:'a group',p:'a probe'};
+      U.menu(U.r1,'Data',function(pop){
+        var w=document.createElement('div');w.className='pf';pop.appendChild(w);
+        function show(){var x=cur(), tg=(x&&x.p.target)||{};w.textContent='Shows: '+(tg.name||(tg.id?'PRTG object '+tg.id:'nothing chosen yet'))+((x&&x.p.targetDefault)?' (a stand-in: choose the real one)':'');}
+        show();U.syncs.push(show);
+        U.note(pop,'Works on '+T.kinds.map(function(k){return KW[k];}).join(', ').replace(/, ([^,]*)$/,' or $1')+'. Click an entry in the device tree under the tiles while this object is selected, or drag one onto it.');
+        btn(pop,'b','Show the device tree','',function(){try{var tb=document.getElementById('tgtbox');if(tb){tb.scrollIntoView({block:'nearest'});var ts=document.getElementById('tgttreesearch');if(ts)ts.focus();}}catch(e){}});
+      });
     }
-    out.push(fk('Style','style','select',OBJAPI.mapdir.styles));
-    out.push(fk('Title (empty: no title)','title','text'));
-    out.push(fk('Group maps by the text before','group','text',{ph:'empty: no groups'}));
-    out.push(fk('Hide maps whose name contains','hide','text',{ph:'for example: test, backup'}));
-    out.push(fk('A click opens','nav','select',[['show','The map itself, full screen'],['map','The map\u2019s page in PRTG (with its tabs)'],['new','The map in the new interface']]));
-    var th=[];for(var k in OBJAPI.mapdir.themes)th.push([k,OBJAPI.mapdir.themes[k].label]);
-    out.push(pair(fk('Colours','theme','select',th),fk('Accent','accent','color')));
-    out.push(fk('Text size','fs','number',{min:8,max:60}));
-    out.push(pair(fk('Mark the map it is on','showCur','check'),fk('Solid background','bgOn','check')));
-    out.push(fk('Open maps in a new tab','newtab','check'));
-    var nt=el_('p','note pst');nt.textContent='The list comes from PRTG each time the map opens, so new maps appear by themselves. The same item works on every map: the map it is on is marked. '+(f.snap&&f.snap.length?('A copy of your '+f.snap.length+' maps is kept in the item for pages that can\u2019t ask PRTG (the public map page).'):'Connect to PRTG to keep a copy of the map list in the item, for pages that can\u2019t ask PRTG (the public map page).')+' The preview shows '+(f.snap&&f.snap.length?'your maps':'sample maps')+'.';out.push(nt);
-    var nt2=el_('p','note pst');nt2.textContent='Every map directory uses one file in PRTG, '+OBJAPI.mapdir.file+', installed with the other PRTG objects by Setup (in the Map step). On the map, its gear changes it too.';out.push(nt2);
-    return acc('Map directory',out,true);
+    U.menu(U.r1,'Layer',function(pop){
+      var w=document.createElement('div');w.className='pl';pop.appendChild(w);
+      var B={};
+      [['front','Bring to front',function(x){bringToFront(x);}],['fwd','Bring forward',function(x){stepLayer(x,1);}],['back','Send backward',function(x){stepLayer(x,-1);}],['bottom','Send to back',function(x){sendToBack(x);}]].forEach(function(d){
+        B[d[0]]=btn(pop,'b',d[1],'',function(){var x=cur();if(x){d[2](x);U.sync();}});
+      });
+      function show(){var x=cur();if(!x)return;var q=layerPos(x), ed=layerEdge(x);w.textContent='Layer '+q.n+' of '+q.total+(q.n===q.total?' (front)':(q.n===1?' (back)':''));
+        B.front.disabled=ed.atTop;B.fwd.disabled=ed.atTop;B.back.disabled=ed.atBottom;B.bottom.disabled=ed.atBottom;}
+      show();U.syncs.push(show);
+    });
+    btn(U.r1,'t','Duplicate','Duplicate (Ctrl+D)',function(){var x=cur();if(x)dup(x);});
+    btn(U.r1,'t','Delete','Delete (Delete key)',function(){var x=cur();if(x)del(x);});
   }
   function pair(a,b){var d=el_('div','dpair');d.appendChild(a);d.appendChild(b);return d;}
   function styleSel(it,table){
@@ -3118,9 +3093,10 @@ try{
     formEl.innerHTML='';INL.geo=null;STD.geo=null;STD.code=null;
     codeEl=null;
     var it=byId(D.sel);
-    if(TPLED.id!==null&&!(it&&it.id===TPLED.id&&isTpl(it)))tplEnd();   /* another item: the docked bar goes */
+    if(TPLED.id!==null&&!(it&&it.id===TPLED.id&&gearT(it)))tplEnd();   /* another item: its bar goes */
       if(window.SECAPI)SECAPI.note('Selected',it?itemName(it):'nothing selected');
     if(!it){formEl.appendChild(el_('p','note pst','Click an item on the canvas to change how it looks.'));inlSync();return;}
+    if(gearT(it)){gearRefresh(it);formEl.appendChild(el_('p','note pst','Change it with its bar on the canvas.'));inlSync();return;}   /* 1.22.0: everything is in its bar */
     if(it.type==='frame'&&it.p.mapBg){
       formEl.appendChild(el_('h4',null,'Map background'));
       formEl.appendChild(el_('p','note pst','The colour or pattern behind the whole map. Change it with Background, on the bar at the right of the canvas.'));
@@ -3136,9 +3112,6 @@ try{
     else if(!(it.type==='frame'&&inlineOk))formEl.appendChild(geoFs);
     if(it.type==='prtgobj'){
         var on=el_('p','note pst');on.textContent='Object file: '+it.p.cat+': '+it.p.name;formEl.appendChild(on);
-        if(isFence(it))formEl.appendChild(fenceForm(it));
-        if(isMapDir(it))formEl.appendChild(mapdirForm(it));
-        if(isTpl(it))formEl.appendChild(tplForm(it));
         var tw=el_('div','dfld');tw.appendChild(el_('label',null,'Target (PRTG object ID)'));
         var ti=el_('input');ti.type='number';ti.min='0';ti.value=String((it.p.target&&it.p.target.id)||0);ti.id='dtgtid';
         ti.addEventListener('input',function(){var v=parseInt(ti.value,10)||0;it.p.target={id:v,name:(it.p.target&&v===it.p.target.id)?it.p.target.name:''};it.p.targetDefault=false;refreshItem(it);});
@@ -3642,7 +3615,7 @@ try{
   });
   document.addEventListener('keydown',function(e){
     if(!DASHAPI.active)return;
-    var t=e.target, tag=t&&t.tagName;
+    var t=(e.composedPath&&e.composedPath()[0])||e.target, tag=t&&t.tagName;   /* 1.22.0: inside an object's bar (a shadow root) too */
     if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||(t&&t.isContentEditable))return;
     if(t&&t.closest&&t.closest('#inlhost'))return;
     var k=(e.key||'').toLowerCase();
@@ -3804,6 +3777,9 @@ try{
     };
     DASHAPI.select=function(id){if(!byId(id))return;D.sel=id;updateSel();buildList();buildForm();};
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
+    /* 1.22.0: an object changed with its own bar on the canvas (nothing in the side panel), and whether an item shows PRTG data */
+    DASHAPI.gearItem=function(id){return !!gearT(byId(id));};
+    DASHAPI.takesData=function(id){var it=byId(id), T;if(!it||it.type!=='prtgobj'||isMapDir(it))return false;T=gearT(it);return T?T.kinds.length>0:true;};
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};
     DASHAPI.add=function(type){
       var cells, used={}, k;
