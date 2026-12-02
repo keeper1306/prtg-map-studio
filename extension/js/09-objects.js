@@ -1488,6 +1488,7 @@ try{
     var big=(GR.initW===760&&GR.initH===420), small=(GR.initW===520&&GR.initH===300);
     if(v==='sensors'&&small){GR.initW=760;GR.initH=420;}else if(v!=='sensors'&&big){GR.initW=520;GR.initH=300;}
   }
+  var BLABS=[['sensor','The sensor\u2019s name'],['device','The device\u2019s name'],['both','Device and sensor']], BORDS=[['high','Highest first'],['low','Lowest first']];   /* 1.27.0: top-N bars */
   var GRSTYLES=[['area','Line, soft fill'],['smooth','Smooth, soft fill'],['line','Line only'],['bars','Bars'],['stacked','Stacked bars'],['overlap','Overlapping areas'],['stackarea','Stacked area'],['mirror','Mirrored (in / out)'],['threshold','Threshold colors'],['glow','Glow gradient'],['step','Stepped line'],['spark','Sparkline with value'],['combo','Bars + line'],['heatmap','Heatmap: hour by day'],['band','Min / max band'],['dots','Dots'],['ring','24-hour ring']];
   /* the Graph menu's pictures, drawn by the graph engine itself with the sample data and this graph's look, colours, line and fill,
      so each one shows what choosing it gives. Drawn off screen without a resize watcher, cached until one of those settings changes. */
@@ -1531,7 +1532,7 @@ try{
     kind:[['sensor','Sensor graph','Graph of a sensor: its channels over time. Put it on a sensor.'],['bars','Bars','Bars of live values or sensor states, now. Put it on a sensor, device or group.'],['sensors','Every sensor','A small graph of every sensor on a device, group or probe.']],   /* 1.8.5: Toplist no longer offered (PRTG draws it; never seen without flow sensors); old toplist objects still build */
     bsrc:[['status','Sensor states','The share of sensors in each state. Put it on a device, group or probe.'],['channels','Channels','The channels of one sensor, one bar each. Put it on a sensor.'],['sensors','Sensors by value','The sensors on a device or group, one bar each, by their value.']],
     bdir:[['row','Horizontal','Bars from left to right'],['col','Vertical','Bars from the bottom up']],
-    bcolor:[['status','By state','Each bar in the colour of its sensor’s state'],['cat','One per bar','A different colour for each bar'],['one','All the same','Every bar in one colour']],
+    bcolor:[['status','By state','Each bar in the colour of its sensor’s state'],['limits','By limits','The look’s colour; yellow or red past the sensor’s limits'],['cat','One per bar','A different colour for each bar'],['one','All the same','Every bar in one colour']],
     draw:[['own','Modern chart','Drawn by Map Studio from the history; follows the look and the chart styles'],['pic','PRTG’s picture','PRTG’s own graph picture, as on a sensor page']],
     /* 1.5.94: choices about how a status or value is drawn, as pictures in the floating bar and the side panel */
     tstatus:[['dot','Colored dot','A dot in the status colour'],['dottext','Dot and text','A dot and the status word'],['pill','Pill','The status word in a coloured pill'],['square','Square','A rounded square in the status colour'],['diamond','Diamond','A diamond in the status colour'],['ring','Ring','A hollow ring in the status colour'],['bar','Bar','A short upright bar in the status colour'],['rowbar','Stripe on the row','A stripe down the left edge of the row, so the column can be dropped'],['text','Text only','The status word in the status colour']],
@@ -1604,7 +1605,7 @@ try{
       if(v==='row')o+=bar(8,9,46,6,A)+bar(8,19,32,6,A)+bar(8,29,20,6,A);
       else o+=bar(13,10,8,28,A)+bar(28,18,8,20,A)+bar(43,26,8,12,A)+'<rect x="8" y="38" width="48" height="1" fill="'+M+'"/>';
     }else if(g==='bcolor'){
-      var cs=(v==='status')?[G1,G1,Y,R]:(v==='cat')?[A,P,O,T]:[A,A,A,A];
+      var cs=(v==='status')?[G1,G1,Y,R]:(v==='limits')?[R,Y,A,A]:(v==='cat')?[A,P,O,T]:[A,A,A,A];
       o+=cs.map(function(c,i){return bar(8,7+i*8,[46,38,26,16][i],5,c);}).join('');
     }else if(g==='draw'){
       if(v==='own')o+='<path d="M6 32 C14 22 20 28 28 20 S44 12 58 16 V38 H6 Z" fill="'+A+'" opacity=".18"/><path d="M6 32 C14 22 20 28 28 20 S44 12 58 16" fill="none" stroke="'+A+'" stroke-width="1.8"/><circle cx="58" cy="16" r="2" fill="'+A+'"/>';
@@ -1679,7 +1680,7 @@ try{
   function periodTag(p){return p===0?'<#lang key="html.sensor.livwdata" default="Live Data">':'<#system type="'+(p+1)+'period">';}
   function blankGR(){
     return {type:'graph',kind:'sensor',cat:'Graphs',name:'Sensor graph',fname:'',period:0,fontSize:12,legend:true,axis:true,tooltips:false,check:true,extra:[],
-      layout:'card',titleMode:'object',title:'',invert:'auto',tileW:336,tileH:175,mapTags:true,initW:520,initH:300,fit:true,fitW:520,fitH:300,draw:'own',cstyle:'area',dots:false,maxCh:3,chNames:'',bsrc:'status',bdir:'row',bcolor:'status',bmax:8,lmax:12,lw:2,fillA:28,gridOn:true,bradius:3,look:lookOf('Corporate blue')};
+      layout:'card',titleMode:'object',title:'',invert:'auto',tileW:336,tileH:175,mapTags:true,initW:520,initH:300,fit:true,fitW:520,fitH:300,draw:'own',cstyle:'area',dots:false,maxCh:3,chNames:'',bsrc:'status',bdir:'row',bcolor:'status',blab:'sensor',bord:'high',bmax:8,lmax:12,lw:2,fillA:28,gridOn:true,bradius:3,look:lookOf('Corporate blue')};
   }
   function graphFromPreset(p){
     var G=blankGR();
@@ -2360,12 +2361,13 @@ try{
       else if(C.src==='channels')p=getJ('/api/table.json',{content:'channels',columns:'name,lastvalue,lastvalue_raw',id:id}).then(function(j){
         var it=[];((j&&j.channels)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.name);if(v===null||nm==='Downtime'||!pass(nm,w))return;it.push({name:nm,v:Math.abs(v),text:strip(r.lastvalue)||String(v)});});
         return {kind:'items',items:it.slice(0,C.max)};});
-      else p=getJ('/api/table.json',{content:'sensors',columns:'objid,sensor,lastvalue,lastvalue_raw,status_raw'+(C.st?',tags':''),count:'*',id:id}).then(function(j){
-        var it=[];((j&&j.sensors)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.sensor);if(v===null||!pass(nm,w)||!who(r))return;it.push({name:nm,v:Math.abs(v),text:strip(r.lastvalue)||String(v),st:stKey(r.status_raw)});});
-        it.sort(function(a,b){return b.v-a.v;});return {kind:'items',items:it.slice(0,C.max)};});
+      else p=getJ('/api/table.json',{content:'sensors',columns:'objid,sensor,lastvalue,lastvalue_raw,status_raw'+(C.st?',tags':'')+(C.lab?',device':''),count:'*',id:id}).then(function(j){
+        var it=[];((j&&j.sensors)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.sensor),dn=strip(r.device);if(v===null||!pass(nm,w)||!who(r))return;
+          it.push({name:C.lab==='device'?(dn||nm):(C.lab==='both'?(dn?dn+': ':'')+nm:nm),v:Math.abs(v),text:strip(r.lastvalue)||String(v),st:stKey(r.status_raw)});});
+        it.sort(function(a,b){return C.ord==='low'?a.v-b.v:b.v-a.v;});return {kind:'items',items:it.slice(0,C.max)};});
       p.then(function(d){data=d;draw();}).catch(function(){say('No data');});
     }
-    function colorOf(it,i){return (C.cm==='status'&&it.st)?C.P[it.st]:(C.cm==='one'?C.colors[0]:C.colors[i%C.colors.length]);}
+    function colorOf(it,i){if(C.cm==='limits')return (it.st&&it.st!=='up'&&it.st!=='unknown'&&it.st!=='paused')?C.P[it.st]:C.colors[0];return (C.cm==='status'&&it.st)?C.P[it.st]:(C.cm==='one'?C.colors[0]:C.colors[i%C.colors.length]);}
     function draw(){
       var w,tot=0,max=0,items;
       if(!data)return;
@@ -2397,6 +2399,7 @@ try{
     var c=graphConfig(G,L), P=donutPalette(L);
     var src=G.bsrc||'status', r={src:src,dir:G.bdir||'row',cm:G.bcolor||'status',max:Math.max(1,Math.min(40,parseInt(G.bmax,10)||8)),names:clean(G.chNames||''),colors:c.colors,P:{up:P.up,warning:P.warning,down:P.down,unusual:P.unusual,paused:P.paused,unknown:P.unknown}};
     if(src==='sensors'&&G.sname!=null)r.names=clean(G.sname);   /* 1.9.0: Which sensors; older files keep their "only names containing" */
+    if(src==='sensors'){if(G.blab==='device'||G.blab==='both')r.lab=G.blab;if(G.bord==='low')r.ord='low';}   /* 1.27.0: each bar named by its device, lowest first */
     if(src!=='channels'){if(src==='status'&&clean(G.sname||''))r.sf=clean(G.sname);if(clean(G.stag||''))r.st=clean(G.stag);}
     return r;
   }
@@ -3807,6 +3810,18 @@ try{
       ch=pick(C.channel);if(!ch){say('No channel data');return;}
       st=chanState(ch);sv=split(ch.lastvalue);
       body.innerHTML='<div class="tl-stat" style="color:'+C.c[st]+'">'+valHtml(sv)+'</div><div class="tl-cap"><i class="tl-dot" style="background:'+C.c[st]+'"></i>'+esc(ch.name)+'</div>';
+      /* 1.27.0: the value against a target: met (green), close to it (yellow), missed (red); "higher is better" says "target", "lower is
+         better" says "limit" */
+      var tg=num(String(C.tgt==null?'':C.tgt).replace(/,/g,''));
+      if(tg!==null){
+        var tv=num(ch.lastvalueraw);if(tv===null)tv=shown(ch.lastvalue);
+        var near=Math.abs(num(String(C.tgtNear==null?'':C.tgtNear).replace(/,/g,''))||0), lo=(C.tgtGood==='low'), ts, tw;
+        if(tv===null)ts='unknown';
+        else if(lo)ts=(tv>tg)?'down':((near&&tv>tg-near)?'warning':'up');
+        else ts=(tg>tv)?'down':((near&&tg+near>tv)?'warning':'up');
+        tw=(lo?'limit ':'target ')+fmt(tg)+(sv.u?' '+sv.u:'')+(ts==='down'?', missed':(ts==='warning'?', close':''));
+        body.insertAdjacentHTML('beforeend','<div class="tl-cap tl-tgt" data-t="'+ts+'"><i class="tl-dot" style="background:'+C.c[ts]+'"></i>'+esc(tw)+'</div>');
+      }
     }
     /* ----- bar gauge ----- */
     else if(K==='bar'){
@@ -3981,7 +3996,7 @@ try{
   ];
   function blankTL(){
     return {type:'tile',kind:'stat',cat:'Tiles',name:'Stat tile',fname:'',titleMode:'object',title:'',sub:'',
-      channel:'',min:'',max:'',warn:'',error:'',cap:'',hide:'Downtime',only:'',cols:'',ratio:'',chipw:120,strip:'',okW:'',infoW:'',warnW:'',errW:'',
+      channel:'',min:'',max:'',warn:'',error:'',cap:'',tgt:'',tgtGood:'high',tgtNear:'',hide:'Downtime',only:'',cols:'',ratio:'',chipw:120,strip:'',okW:'',infoW:'',warnW:'',errW:'',
       initW:260,initH:170,fit:true,fitW:260,fitH:170,look:lookOf('Corporate blue')};
   }
   function tileFromPreset(id){
@@ -3993,13 +4008,16 @@ try{
   }
   function tEffLook(S){var L=S.look;if(L.mode==='prtg'){return lookOf('Light card');}return L;}
   function tClassOf(S){return 'ptl_'+slugOf(S.name);}
+  var TGOODS=[['high','Higher (a target, e.g. availability)'],['low','Lower (a limit, e.g. response time)']];   /* 1.27.0 */
   function tileConfig(S,L){
     var P=donutPalette(L), cardFill=(L.card)?(((L.cardA==null?100:L.cardA)<100)?tint(L.cardBg,(L.cardA==null?100:L.cardA)/100):L.cardBg):'#FFFFFF';
-    return {kind:S.kind,channel:clean(S.channel),min:clean(S.min),max:clean(S.max),warn:clean(S.warn),error:clean(S.error),cap:clean(S.cap),
+    var o={kind:S.kind,channel:clean(S.channel),min:clean(S.min),max:clean(S.max),warn:clean(S.warn),error:clean(S.error),cap:clean(S.cap),
       hide:clean(S.hide),only:clean(S.only),cols:clean(S.cols),ratio:clean(S.ratio),chipw:Number(S.chipw)||120,strip:String(S.strip||'').replace(/[<>"]/g,'').slice(0,80),
       okW:clean(S.okW),infoW:clean(S.infoW),warnW:clean(S.warnW),errW:clean(S.errW),
       c:{up:P.up,warning:P.warning,down:P.down,ack:P.ack,unusual:P.unusual,paused:P.paused,unknown:P.unknown},
       text:L.text||'#0F172A',accent:(L.accent||L.link||'#007DB8')};
+    if(S.kind==='stat'&&clean(S.tgt||'')!==''){o.tgt=clean(S.tgt);o.tgtGood=(S.tgtGood==='low')?'low':'high';if(clean(S.tgtNear||'')!=='')o.tgtNear=clean(S.tgtNear);}   /* 1.27.0: only when set, so other tiles' files stay as they were */
+    return o;
   }
   function tileCss(S,cls,L){
     var r='.'+cls, c=gFrameCss({engine:'ring'},cls,L), muted=(L.muted||L.headColor||'#6B7280'), fillA=(L.cardA==null?100:L.cardA),
@@ -4012,6 +4030,7 @@ try{
     c.push(r+' .tnone{display:flex;align-items:center;justify-content:center;flex:1;color:'+muted+';font-size:13px;}');
     c.push(r+' .tl-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;}');
     c.push(r+' .tl-cap{color:'+muted+';font-size:13px;font-size:clamp(11px,7cqh,15px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}');
+    c.push(r+' .tl-tgt{margin-top:4px;color:'+L.text+';}');   /* 1.27.0 */
     c.push(r+' .tl-grow{flex:1 1 auto;}');
     c.push(r+' .tl-stat{font-weight:600;font-size:34px;font-size:clamp(22px,38cqh,96px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:6px;}');
     c.push(r+' .tl-row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:0;margin-bottom:8px;}');
@@ -6431,7 +6450,7 @@ try{
       x='Gauge - '+amLow(amLab(GFACES.concat([['n-glass','Glass & metallic']]),gk))+(m.engine==='prtg'?(m.small?', small':''):', '+(m.shape==='half'?'half ring':'ring'))+', '+({'sensor-primary':'main channel','sensor-all':'all channels',device:'device sensors'}[m.kind]||m.kind);
       if(m.engine==='prtg'&&m.kind==='device')x+=', '+({4:'5 stars only',3:'4 and 5 stars',2:'3 to 5 stars',1:'2 to 5 stars',0:'all priorities'}[parseInt(m.prio,10)]||'priority '+m.prio);   /* PRTG's dial only: ring names stay as they were */
     }else if(t==='graph'){
-      x=(m.kind==='bars')?('Bars - '+({status:'states',channels:'channels',sensors:'sensors'}[m.bsrc||'status'])+', '+(m.bdir==='col'?'columns':'rows')+', '+({status:'by state',cat:'colourful',one:'one colour'}[m.bcolor||'status']||m.bcolor)):   /* short words, so all three choices fit in 64 characters with any look */(m.kind==='multi')?('Graph - one chart, '+(m.cstyle||'area')+', '+String(amLab(GPERIODS,m.period)).toLowerCase()):('Graph - '+((m.kind==='sensor'&&m.draw!=='pic')?(m.cstyle||'area'):({sensor:'sensor',sensors:'sensor list',toplist:'toplist'}[m.kind]||m.kind))+', '+String(amLab(GPERIODS,m.period)).toLowerCase());   /* 1.5.88: a sensor graph is named by its chart style, as an icon by its style, first so it is never cut off */
+      x=(m.kind==='bars')?('Bars - '+({status:'states',channels:'channels',sensors:'sensors'}[m.bsrc||'status'])+', '+(m.bdir==='col'?'columns':'rows')+', '+({status:'by state',limits:'by limits',cat:'colourful',one:'one colour'}[m.bcolor||'status']||m.bcolor)):   /* short words, so all three choices fit in 64 characters with any look */(m.kind==='multi')?('Graph - one chart, '+(m.cstyle||'area')+', '+String(amLab(GPERIODS,m.period)).toLowerCase()):('Graph - '+((m.kind==='sensor'&&m.draw!=='pic')?(m.cstyle||'area'):({sensor:'sensor',sensors:'sensor list',toplist:'toplist'}[m.kind]||m.kind))+', '+String(amLab(GPERIODS,m.period)).toLowerCase());   /* 1.5.88: a sensor graph is named by its chart style, as an icon by its style, first so it is never cut off */
       if(m.draw==='pic'&&m.kind!=='bars'&&m.kind!=='multi')x+=', PRTG picture';   /* PRTG draws this graph as a picture */
     }else if(t==='sunburst'){
       x='Sunburst - '+amLow(amLab(SBFACES,m.engine==='prtg'?'prtg':(m.face||'gaps')))+(m.sizeSensors?', by sensors':'')+(m.sizePriority?', by priority':'')+(m.engine==='prtg'&&m.hidePaused?', no paused devices':'');
@@ -7116,6 +7135,10 @@ try{
           if(k!=='status'){
             obPick('Bar colors','bcolor',function(){return GR.bcolor||'status';},function(v){GR.bcolor=v;});
             pfNum(pop,'Most bars shown',function(){return GR.bmax||8;},function(v){GR.bmax=v;},1,40);
+          }
+          if(k==='snow'){
+            pfSel(pop,'Name each bar by',function(){return GR.blab||'sensor';},function(v){GR.blab=v;},BLABS);
+            pfSel(pop,'Order',function(){return GR.bord||'high';},function(v){GR.bord=v;},BORDS);
           }
           if(k==='now')pfText(pop,'Only channels containing (comma separated)',function(){return GR.chNames;},function(v){GR.chNames=v;},'Traffic');
         }
@@ -8418,6 +8441,11 @@ try{
     tlc.appendChild(inText('Channel',function(){return TL.channel;},function(v){TL.channel=v;},'blank = the sensor\u2019s main channel'));
     tlc.appendChild(h('p','note','A channel\u2019s name or number, for example Traffic Total or 0. Part of a name is enough.'));
     showIf(tlc,function(){return tlKind('stat','bar');});tl1.appendChild(tlc);
+    var tlt=h('div');
+    tlt.appendChild(pair(inText('Target',function(){return TL.tgt||'';},function(v){TL.tgt=v;},'for example 99.9'),inSel('Better when the value is',function(){return TL.tgtGood||'high';},function(v){TL.tgtGood=v;},TGOODS)));
+    tlt.appendChild(inText('Yellow when this close to it',function(){return TL.tgtNear||'';},function(v){TL.tgtNear=v;},'blank = no yellow'));
+    tlt.appendChild(h('p','note','A line under the value: green when the target is met, yellow when it is close, red when it is missed. Blank = no line.'));
+    showIf(tlt,function(){return tlKind('stat');});tl1.appendChild(tlt);
     var tlb=h('div');
     tlb.appendChild(pair(inText('Scale from',function(){return TL.min;},function(v){TL.min=v;},'0'),inText('to',function(){return TL.max;},function(v){TL.max=v;},'automatic')));
     tlb.appendChild(pair(inText('Warning from',function(){return TL.warn;},function(v){TL.warn=v;},'the channel\u2019s limit'),inText('Error from',function(){return TL.error;},function(v){TL.error=v;},'the channel\u2019s limit')));
@@ -8806,6 +8834,8 @@ try{
     var gbn=h('div');
     gbn.appendChild(inNum('Most bars shown',function(){return GR.bmax;},function(v){GR.bmax=v;},1,40));
     showIf(gbn,function(){return GR.bsrc!=='status';});gbr.appendChild(gbn);
+    var gbl=h('div');gbl.appendChild(pair(inSel('Name each bar by',function(){return GR.blab||'sensor';},function(v){GR.blab=v;},BLABS),inSel('Order',function(){return GR.bord||'high';},function(v){GR.bord=v;},BORDS)));
+    showIf(gbl,function(){return GR.bsrc==='sensors';});gbr.appendChild(gbl);
     var gbch=h('div');gbch.appendChild(inText('Only channels containing (comma separated)',function(){return GR.chNames||'';},function(v){GR.chNames=v;}));
     showIf(gbch,function(){return GR.bsrc==='channels';});gbr.appendChild(gbch);
     gbr.appendChild(h('p','note','The bars are drawn from the live values, using the viewer\u2019s own PRTG login. Bars of different units in one object only make sense when you narrow it to one kind of value, for example sensors named \u201cPing\u201d. \u201cBy state\u201d only applies to sensors; channels use one color per bar.'));

@@ -210,7 +210,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
       if(v==='row')o+=bar(8,9,46,6,A)+bar(8,19,32,6,A)+bar(8,29,20,6,A);
       else o+=bar(13,10,8,28,A)+bar(28,18,8,20,A)+bar(43,26,8,12,A)+'<rect x="8" y="38" width="48" height="1" fill="'+M+'"\x2f>';
     }else if(g==='bcolor'){
-      var cs=(v==='status')?[G1,G1,Y,R]:(v==='cat')?[A,P,O,T]:[A,A,A,A];
+      var cs=(v==='status')?[G1,G1,Y,R]:(v==='limits')?[R,Y,A,A]:(v==='cat')?[A,P,O,T]:[A,A,A,A];
       o+=cs.map(function(c,i){return bar(8,7+i*8,[46,38,26,16][i],5,c);}).join('');
     }else if(g==='draw'){
       if(v==='own')o+='<path d="M6 32 C14 22 20 28 28 20 S44 12 58 16 V38 H6 Z" fill="'+A+'" opacity=".18"\x2f><path d="M6 32 C14 22 20 28 28 20 S44 12 58 16" fill="none" stroke="'+A+'" stroke-width="1.8"\x2f><circle cx="58" cy="16" r="2" fill="'+A+'"\x2f>';
@@ -271,7 +271,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
   function periodTag(p){return p===0?'<\u0023lang key="html.sensor.livwdata" default="Live Data">':'<\u0023system type="'+(p+1)+'period">';}
   function blankGR(){
     return {type:'graph',kind:'sensor',cat:'Graphs',name:'Sensor graph',fname:'',period:0,fontSize:12,legend:true,axis:true,tooltips:false,check:true,extra:[],
-      layout:'card',titleMode:'object',title:'',invert:'auto',tileW:336,tileH:175,mapTags:true,initW:520,initH:300,fit:true,fitW:520,fitH:300,draw:'own',cstyle:'area',dots:false,maxCh:3,chNames:'',bsrc:'status',bdir:'row',bcolor:'status',bmax:8,lmax:12,lw:2,fillA:28,gridOn:true,bradius:3,look:lookOf('Corporate blue')};
+      layout:'card',titleMode:'object',title:'',invert:'auto',tileW:336,tileH:175,mapTags:true,initW:520,initH:300,fit:true,fitW:520,fitH:300,draw:'own',cstyle:'area',dots:false,maxCh:3,chNames:'',bsrc:'status',bdir:'row',bcolor:'status',blab:'sensor',bord:'high',bmax:8,lmax:12,lw:2,fillA:28,gridOn:true,bradius:3,look:lookOf('Corporate blue')};
   }
   function grClassOf(G){return 'pgr_'+slugOf(G.name);}
   function grInvert(G,L){
@@ -937,12 +937,13 @@ window.__MSK["graph"]=function(ITEMID,ED){
       else if(C.src==='channels')p=getJ('/api/table.json',{content:'channels',columns:'name,lastvalue,lastvalue_raw',id:id}).then(function(j){
         var it=[];((j&&j.channels)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.name);if(v===null||nm==='Downtime'||!pass(nm,w))return;it.push({name:nm,v:Math.abs(v),text:strip(r.lastvalue)||String(v)});});
         return {kind:'items',items:it.slice(0,C.max)};});
-      else p=getJ('/api/table.json',{content:'sensors',columns:'objid,sensor,lastvalue,lastvalue_raw,status_raw'+(C.st?',tags':''),count:'*',id:id}).then(function(j){
-        var it=[];((j&&j.sensors)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.sensor);if(v===null||!pass(nm,w)||!who(r))return;it.push({name:nm,v:Math.abs(v),text:strip(r.lastvalue)||String(v),st:stKey(r.status_raw)});});
-        it.sort(function(a,b){return b.v-a.v;});return {kind:'items',items:it.slice(0,C.max)};});
+      else p=getJ('/api/table.json',{content:'sensors',columns:'objid,sensor,lastvalue,lastvalue_raw,status_raw'+(C.st?',tags':'')+(C.lab?',device':''),count:'*',id:id}).then(function(j){
+        var it=[];((j&&j.sensors)||[]).forEach(function(r){var v=num(r.lastvalue_raw),nm=strip(r.sensor),dn=strip(r.device);if(v===null||!pass(nm,w)||!who(r))return;
+          it.push({name:C.lab==='device'?(dn||nm):(C.lab==='both'?(dn?dn+': ':'')+nm:nm),v:Math.abs(v),text:strip(r.lastvalue)||String(v),st:stKey(r.status_raw)});});
+        it.sort(function(a,b){return C.ord==='low'?a.v-b.v:b.v-a.v;});return {kind:'items',items:it.slice(0,C.max)};});
       p.then(function(d){data=d;draw();}).catch(function(){say('No data');});
     }
-    function colorOf(it,i){return (C.cm==='status'&&it.st)?C.P[it.st]:(C.cm==='one'?C.colors[0]:C.colors[i%C.colors.length]);}
+    function colorOf(it,i){if(C.cm==='limits')return (it.st&&it.st!=='up'&&it.st!=='unknown'&&it.st!=='paused')?C.P[it.st]:C.colors[0];return (C.cm==='status'&&it.st)?C.P[it.st]:(C.cm==='one'?C.colors[0]:C.colors[i%C.colors.length]);}
     function draw(){
       var w,tot=0,max=0,items;
       if(!data)return;
@@ -974,6 +975,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
     var c=graphConfig(G,L), P=donutPalette(L);
     var src=G.bsrc||'status', r={src:src,dir:G.bdir||'row',cm:G.bcolor||'status',max:Math.max(1,Math.min(40,parseInt(G.bmax,10)||8)),names:clean(G.chNames||''),colors:c.colors,P:{up:P.up,warning:P.warning,down:P.down,unusual:P.unusual,paused:P.paused,unknown:P.unknown}};
     if(src==='sensors'&&G.sname!=null)r.names=clean(G.sname);   /* 1.9.0: Which sensors; older files keep their "only names containing" */
+    if(src==='sensors'){if(G.blab==='device'||G.blab==='both')r.lab=G.blab;if(G.bord==='low')r.ord='low';}   /* 1.27.0: each bar named by its device, lowest first */
     if(src!=='channels'){if(src==='status'&&clean(G.sname||''))r.sf=clean(G.sname);if(clean(G.stag||''))r.st=clean(G.stag);}
     return r;
   }
@@ -1305,6 +1307,8 @@ function hex(v){
    "bsrc": "status",
    "bdir": "row",
    "bcolor": "status",
+   "blab": "sensor",
+   "bord": "high",
    "bmax": 8,
    "lmax": 12,
    "lw": 2,
@@ -1360,7 +1364,7 @@ function hex(v){
    }
    };
   var BASECLS=["map_object","map_graph","pgr_sensor_graph"];
-  var SPEC={"kind":["enum",["sensor","sensors","multi","bars"]],"bsrc":["enum",["status","channels","sensors"]],"period":["int",0,3],"cstyle":["enum",["area","smooth","line","bars","stacked","overlap","stackarea","mirror","threshold","glow","step","spark","combo","heatmap","band","dots","ring"]],"dots":["bool"],"lw":["int",1,6],"fillA":["int",0,80],"gridOn":["bool"],"bradius":["int",0,12],"legend":["bool"],"axis":["bool"],"maxCh":["int",1,12],"bdir":["enum",["row","col"]],"bcolor":["enum",["status","cat","one"]],"bmax":["int",1,40],"chNames":["text",80],"sname":["text",80],"stag":["text",80],"mch":["text",40],"lmax":["int",1,60]};
+  var SPEC={"kind":["enum",["sensor","sensors","multi","bars"]],"bsrc":["enum",["status","channels","sensors"]],"period":["int",0,3],"cstyle":["enum",["area","smooth","line","bars","stacked","overlap","stackarea","mirror","threshold","glow","step","spark","combo","heatmap","band","dots","ring"]],"dots":["bool"],"lw":["int",1,6],"fillA":["int",0,80],"gridOn":["bool"],"bradius":["int",0,12],"legend":["bool"],"axis":["bool"],"maxCh":["int",1,12],"bdir":["enum",["row","col"]],"bcolor":["enum",["status","limits","cat","one"]],"bmax":["int",1,40],"chNames":["text",80],"blab":["enum",["sensor","device","both"]],"bord":["enum",["high","low"]],"sname":["text",80],"stag":["text",80],"mch":["text",40],"lmax":["int",1,60]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Wall display","Brand navy"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -2175,7 +2179,10 @@ function hex(v){
       /* the bars */
       var bars=function(e){return e.kind==='bars';};
       showWhen(U,U.pfSeg(pop,'Direction',[['row','Rows'],['col','Columns']],'bdir').parentNode,bars);
-      showWhen(U,U.pfSelect(pop,'Bar colours',[['status','By state'],['cat','Colourful'],['one','One colour']],'bcolor').parentNode,function(e){return bars(e)&&e.bsrc!=='status';});
+      showWhen(U,U.pfSelect(pop,'Bar colours',[['status','By state'],['limits','By limits'],['cat','Colourful'],['one','One colour']],'bcolor').parentNode,function(e){return bars(e)&&e.bsrc!=='status';});
+      var snow=function(e){return bars(e)&&e.bsrc==='sensors';};   /* 1.27.0: top-N bars */
+      showWhen(U,U.pfSeg(pop,'Name each bar by',[['sensor','Sensor'],['device','Device'],['both','Both']],'blab').parentNode,snow);
+      showWhen(U,U.pfSeg(pop,'Order',[['high','Highest first'],['low','Lowest first']],'bord').parentNode,snow);
       U.pfRange(pop,'Most bars shown','bmax',1,40,'');showWhen(U,pop.lastChild,function(e){return bars(e)&&e.bsrc!=='status';});
       showWhen(U,pfText(U,pop,'Only channels containing (comma separated)','chNames','Traffic'),function(e){return grShowNow(e)==='now';});
       /* which sensors, for the kinds that list the sensors below */

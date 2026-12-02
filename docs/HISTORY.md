@@ -257,6 +257,35 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Tile target line and top-N bars (1.27.0, 2026-12-01)
+
+- The two quick wins from the mockups review (1.26.0), as shown to the owner in a mockup first.
+- Tile, stat kind (`tileRuntime`, `tileConfig`, `blankTL` in 09-objects.js): a line under the value, `tgt` (a number), `tgtGood` (high:
+  "target", low: "limit"), `tgtNear` (a margin, blank = no yellow). Higher is better: missed under the target (red, ", missed"),
+  close when under target + margin (yellow, ", close"), else met (green); lower is better the other way round. The value is the
+  channel's raw value in display units (`lastvalueraw` scaled as the bar gauge does), else the shown value; the unit is the
+  value's. Written into the settings only when a target is set, so other tiles' files are as before apart from the shared code.
+  Choices: the object's Tile menu (Target, Better when the value is Higher | Lower, Yellow when this close), Map Studio's side
+  panel (`TGOODS`).
+- Graph, Bars of the sensors below (`barsRuntime`, `barsConfig`): `blab` (name each bar by the sensor, the device, or both; asks
+  PRTG for the `device` column only then), `bord` (highest first, as before, or lowest first, e.g. free disk space), and a new bar
+  colouring `bcolor:'limits'` (the look's first colour; warning, down and unusual in PRTG's colours). "Most bars shown" was there.
+  Choices in the object's Graph menu, Map Studio's Graph menu and side panel (`BLABS`, `BORDS`, `GRPICK.bcolor`).
+- Industrial is a Tile underneath (one runtime), so its code file changed too; no other type's did (compare all identical).
+- Checked: harness tile (new: target met, missed with lower is better, close, missed, none without a target), graph (new: three
+  bars named by device, lowest first, blue / red / yellow by state) and ind ALL PASS; variants: every new choice can change on the
+  map (graph's kind, period, legend and axis change the file as before); jqsim no script broken; Map Studio's tests 33 pass. Lab
+  PRTG: map 2292 item 7 (Tile on a Ping sensor, 0 msec): Target 50, Lower: "limit 50 msec" green; Yellow when within 60:
+  "limit 50 msec, close" yellow; item 2 (Graph on that sensor) as bars of the sensors below says "No data" (a sensor has none
+  below, as before); both items written back, read back identical. A Graph item added to throwaway map 2231 on Root with
+  bars of sensors named Ping, by device, by limits, 5 most: View Map showed the five highest pings with their device names
+  (64, 34, 8, 7, 3 ms), all in the look's blue (none past a limit); the item deleted again (the map's items as before). Web copy
+  build 20 (= 1.27.0) runs.
+- Found, not changed: Map Studio's canvas preview of a Graph set to Bars draws no bars (also with the settings from before 1.27.0):
+  the bars are fetched live and show on the map only.
+- Not checked: a bar past a limit in yellow or red on the real PRTG (no sensor past a limit among the pings; checked on the
+  stand-in), public links (bars need a signed-in session, as before), the new UI.
+
 ## Status counts: one tile per device or group (1.26.0, 2026-12-01)
 
 - Came from the owner's review of 17 dashboard mockups made by another model (IT, OT and MSP; a PDF of pictures, not kept in the
