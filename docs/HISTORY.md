@@ -257,6 +257,49 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Background as an object (1.25.0, 2026-12-01)
+
+- Step 5 of the owner's second list (CLAUDE.md section 6), the last one. Measured first on a new throwaway map (2294 "Map Studio
+  test - background (safe to delete)", made with `addmap2.htm`, one Text item; deleted afterwards with `deleteobject.htm`, the map
+  list back to 21) from the map's own page (classic View Map, signed in as the lab's administrator):
+  - the map is drawn on `#mapview` (no frame on 26.4's `map.htm`), its colour and picture in its inline style
+    (`background-color: #FFFFFF; background-repeat:no-repeat;`, plus `background-image:url(/mapbackground/<hash>.png?id=..&..)`);
+  - the settings form `/controls/objectdata.htm?objecttype=map&id=` has name_, tags_, a hidden `comments` holding `*********`
+    (PRTG's own form sends it back as it is), ownerid_, timezone_, tagfilter_, width_, height_, mapautoscale_, usebgimage_ (radio
+    1/0), bgcolor_, pubaccess_, mapurl_, accessrights_*; `/editsettings` (multipart, anti-csrf-token) answered 200 and kept a new
+    colour, a picture (upfile_, usebgimage_=1) and no picture (usebgimage_=0);
+  - PRTG's own refresh showed the new colour 14 s later and a new picture 14 s later, without reloading the page (a new
+    `#mapview`). PRTG keeps one picture file per map (same path) and gives its address a new cache-breaker each time, so a
+    replaced picture is not shown from the browser's cache;
+  - Chrome draws a CSS background (Map Studio's patterns and gradients) into a canvas through an SVG `foreignObject` without
+    tainting it, so it can be sent to PRTG as a PNG.
+  - Not measured: a PRTG user who may not change the map (the object then says PRTG did not keep it), the public page (the bar
+    says only someone signed in can change it), the new UI.
+- The object (`types/bg`, hand-written like Shape: `LEGACY.bg` in `tools/build.js`; `bgCode` copies `BGPRE`, `BGSOLID`, `bgCss` from
+  06-dashboard.js and `rgba` from 04-page.js and checks they run on their own): `map-studio-object-bg.htm`, 48 x 48, invisible
+  on the map (dashed outline and gear under the mouse), "Map background: change it with the gear in View Map" only in the
+  designer and previews. Bar: Color (Map Studio's 9 colours, another colour; a colour takes the picture off), Patterns (the 12
+  backgrounds of Map Studio's Background panel, made into a PNG of the map's size from width_/height_, the pattern's base colour
+  as the map's colour), Picture (Place it: Fill, Fit, Stretch, As it is; Choose a picture..., drawn onto a JPG of the map's size
+  with the map's colour round it; Remove the picture; files over 20 MB refused), Undo, a line saying what the map has and what
+  happened. Each choice is one call chain (`job`: form read, sent whole, read back to check) and the map on this page changes at
+  once (`liveShow`). The item's own settings keep only `place` and `last` (the last choice with a time, so the bar's Undo is
+  enabled); when Undo brings back the settings the bar opened with, `apply` restores the map's background as it was then
+  (`remember` keeps the colour and the picture itself on `R`, which survives PRTG's refresh). Messages go to the bar on screen
+  (`barHost()`): after PRTG's refresh the newest page has taken the bar over.
+- Map Studio: the Background tile's panel has "On the map in PRTG" with Add / Select the Background object (one per map,
+  `DASHAPI.findTpl`); no tile of its own. In Map Studio its bar says to use the gear in PRTG and has Open Background (no Duplicate).
+  Setup installs it with the others (16 objects, 32 files in the script).
+- Checked: harness bg ALL PASS (three new checks with a stand-in map settings form: a colour sent and shown at once, a pattern sent
+  as a 1200 x 700 PNG and shown, Undo back to white with no picture); the other 15 objects' files unchanged (compare all identical,
+  jqsim no script broken); Map Studio's tests 33 pass (new: the Background object from the panel). Lab PRTG, map 2294: the bar
+  read "#1D5A80"; real clicks on Patterns > Blueprint grid: sent, shown at once, and after PRTG's refresh (the bar taken over);
+  Picture, Fit, an 800 x 400 test picture: arrived 1200 x 700, the picture in the middle, the map's colour above and below; Undo
+  (a real click): back to #1D5A80 and no picture; a colour (Executive dark) and Undo again with the corrected message. Web copy
+  build 19 (= 1.25.0): Add the Background object, its bar Layer | Open Background | Delete | Public links | x, deleted again.
+- Not checked: a PRTG user without the right to change the map, the public page, the new UI, the Map Designer's own canvas
+  (the gear works there since 1.20.0; the designer may not show the new background until it reloads).
+
 ## Link style: a text in the middle of each line (1.24.0, 2026-12-01)
 
 - Step 4 of the owner's second list (CLAUDE.md section 6). Measured first on the lab PRTG (26.4), map 2254: every line PRTG draws

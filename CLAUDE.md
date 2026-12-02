@@ -184,7 +184,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 ## 6. Pending work
 
-**Owner's second list of 2026-12-01** (planned in five steps, each its own release tested on the lab PRTG; ask before starting each
+**Owner's second list of 2026-12-01: all done (1.21.0 to 1.25.0).** (Planned in five steps, each its own release tested on the lab PRTG; ask before starting each
 of steps 2 to 5). The owner accepted all suggested answers:
 1. Done in 1.21.0: the gear bar saves every change for everyone by itself (1 s after the last change), no Save menu, Undo (back
    to when the bar was opened), Public links a switch of its own; visitors of a public link change only their own screen.
@@ -201,7 +201,7 @@ of steps 2 to 5). The owner accepted all suggested answers:
 4. Done in 1.24.0. Link style: text in the middle of each line (No text, Pill, Filled, Text only, as Map Studio's connector labels), each line
    its own text, set by clicking the line with the Link style's bar open. First measure how a PRTG line can be recognised (by the
    two items it joins): today the Link style sees only each line's ends.
-5. Background as an object: invisible on the map like Link style, its bar sets the map's own background in PRTG (colour, the
+5. Done in 1.25.0. Background as an object: invisible on the map like Link style, its bar sets the map's own background in PRTG (colour, the
    looks' backgrounds, a picture; the full picture editor later) through the Map settings form Map Studio uses since 1.5.93. Only
    for someone signed in who may change map settings; not on public links. First measure on a new throwaway map (deleted
    afterwards) whether this works from inside the map and whether PRTG shows a new picture without reloading.
@@ -250,7 +250,8 @@ the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phas
 Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target); since 1.17.1 they replace the pasted-HTML Label,
 Button, Banner and Shape tiles (their code stays for older canvases). Since 1.18.0 the fence/line and map directory files have a
 gear too (same file names; their settings stay in `msf-cfg`/`msd-cfg`, the shared code's `CFGCLS`; built by `tools/own.js`).
-Not objects: Frame (could be, like Text), Connector (PRTG's own link), Background (a map setting).
+Not objects: Frame (could be, like Text), Connector (PRTG's own link). Background is an object since 1.25.0 (it changes the map
+setting itself).
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
 

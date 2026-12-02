@@ -87,7 +87,7 @@ try{
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
     var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links','text','shape'];
     var h=document.createElement('div');h.className='addsub';h.textContent='Double-click one to add it, or drag it onto the canvas. Click it on the canvas to change it with its bar.';grid.insertBefore(h,grid.firstChild);
-    MSTPL.filter(function(T){return !T.own;}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
+    MSTPL.filter(function(T){return !T.own&&T.t!=='bg';}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
       b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
@@ -166,6 +166,12 @@ try{
     var bgBtn=document.getElementById('mapbgbtn'), bgPanel=document.getElementById('bgpanel');
     function bgShow(on){if(!bgBtn||!bgPanel)return;bgPanel.hidden=!on;bgBtn.classList.toggle('on',on);bgBtn.setAttribute('aria-expanded',on?'true':'false');}
     if(bgBtn)bgBtn.addEventListener('click',function(e){e.stopPropagation();arm(null);hideExisting();bgShow(bgPanel.hidden);});
+    /* 1.25.0: the Background object (one per map): added, or selected when the canvas has it already */
+    var bgo=document.getElementById('bgobjadd');
+    function bgoSync(){if(!bgo)return;var has=!!(window.DASHAPI&&DASHAPI.findTpl&&DASHAPI.findTpl('bg'));bgo.textContent=has?'Select the Background object':'Add the Background object';
+      bgo.hidden=!(window.MSTPL||[]).some(function(T){return T.t==='bg';});}
+    if(bgo){bgo.addEventListener('click',function(e){e.stopPropagation();var id=DASHAPI.findTpl&&DASHAPI.findTpl('bg');if(id)DASHAPI.select(id);else{DASHAPI.add('tpl:bg');added();}bgoSync();});
+      bgoSync();document.addEventListener('dashselect',bgoSync);}
     var exBtn2=document.getElementById('showexisting');if(exBtn2)exBtn2.addEventListener('click',function(){bgShow(false);});
     /* capture on the grid so the tool's own one-click add does not also run */
     grid.addEventListener('click',function(e){

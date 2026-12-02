@@ -2838,7 +2838,8 @@ try{
         B.front.disabled=ed.atTop;B.fwd.disabled=ed.atTop;B.back.disabled=ed.atBottom;B.bottom.disabled=ed.atBottom;}
       show();U.syncs.push(show);
     });
-    btn(U.r1,'t','Duplicate','Duplicate (Ctrl+D)',function(){var x=cur();if(x)dup(x);});
+    if(T.t==='bg')btn(U.r1,'t','Open Background','The map\u2019s background, changed here in Map Studio',function(){var b=document.getElementById('mapbgbtn'), p=document.getElementById('bgpanel');if(b&&p&&p.hidden)b.click();if(p)p.scrollIntoView({block:'nearest'});});
+    else btn(U.r1,'t','Duplicate','Duplicate (Ctrl+D)',function(){var x=cur();if(x)dup(x);});   /* one Background per map */
     btn(U.r1,'t','Delete','Delete (Delete key)',function(){var x=cur();if(x)del(x);});
   }
   function pair(a,b){var d=el_('div','dpair');d.appendChild(a);d.appendChild(b);return d;}
@@ -3831,6 +3832,7 @@ try{
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
     /* 1.22.0: an object changed with its own bar on the canvas (nothing in the side panel), and whether an item shows PRTG data */
     DASHAPI.gearItem=function(id){return !!gearT(byId(id));};
+    DASHAPI.findTpl=function(t){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl===t)return x.id;}return null;};
     DASHAPI.barOnly=function(id){var it=byId(id);return !!it&&(it.type==='prtgobj');};   /* 1.23.0: everything is in its bar on the canvas, nothing in the side panel */
     DASHAPI.takesData=function(id){var it=byId(id), T;if(!it||it.type!=='prtgobj'||isMapDir(it))return false;T=gearT(it);return T?T.kinds.length>0:true;};
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};

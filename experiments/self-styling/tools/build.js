@@ -8,7 +8,8 @@ const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 /* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
-const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true}};
+const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true},
+  bg:{pfx:'msb.',noun:'background',kitcss:true,pre:bgCode}};
 /* Map Studio's 13 looks, as the hand-written objects carry them (looks: common/looks.js) */
 const LOOKTXT=()=>'{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
 /* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
@@ -21,6 +22,19 @@ function shapeCode(){
   const t=new Function(code+'return [SHAPES,SHPCAT,DIRKINDS,shapeGeom("b_arrow",120,60,{dir:"right",radius:4}),shapeGeom("f_hex",100,60,{})];')();
   if(!t[0].length||!t[1].length||!/^M/.test(t[3].d)||!/^M/.test(t[4].d))throw new Error('shape: the copied shape code does not run on its own');
   return '  /* ---- Map Studio\'s shape code, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n'+code;
+}
+/* 1.25.0: the Background object offers Map Studio's own backgrounds (colours, patterns, gradients): copied from 06-dashboard.js
+   (from "var BGPRE=" to the end of bgCss) and 04-page.js (rgba), and checked to run on their own */
+function bgCode(){
+  const src=fs.readFileSync(path.join(DIR,'..','..','extension','js','06-dashboard.js'),'utf8');
+  const pg=fs.readFileSync(path.join(DIR,'..','..','extension','js','04-page.js'),'utf8');
+  const a=src.indexOf('  var BGPRE=['), b=src.indexOf('  function bgHTML(',a);
+  const r=/^function rgba\(hex,a\)\{[\s\S]*?\n\}$/m.exec(pg);
+  if(a<0||b<0||!r)throw new Error('bg: the background code was not found in 06-dashboard.js / 04-page.js');
+  const code='  '+r[0].replace(/\n/g,'\n  ')+'\n'+src.slice(a,b);
+  const t=new Function(code+'return [BGPRE,BGSOLID,bgCss(BGPRE[1]),bgCss(BGPRE[BGPRE.length-1])];')();
+  if(!t[0].length||!t[1].length||!/radial-gradient/.test(t[2])||!/gradient/.test(t[3]))throw new Error('bg: the copied background code does not run on its own');
+  return '  /* ---- Map Studio\'s backgrounds, copied from extension/js/06-dashboard.js and 04-page.js by tools/build.js ---- */\n'+code;
 }
 /* the object file's name in PRTG (1.16.0: final names; the test maps on the lab PRTG keep the old map-studio-zz-<type>-self-styling.htm) */
 const fileOf=t=>'map-studio-object-'+t+'.htm';
@@ -213,7 +227,7 @@ function extIndex(){
     let ks=ot?ot[1].split(',').map(k=>KINDS[k.trim()]).filter(Boolean):['s','d','g','p'];
     if(!(ks.length===1&&ks[0]==='s'))ks=['d','g','p','s'].filter(k=>ks.includes(k));
     if(!ot&&src[2]==='graph')ks=['s','d','g','p'];   /* a sensor's history first */
-    if(['links','text','shape','mapdir'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape and Map directory show no PRTG object */
+    if(['links','text','shape','mapdir','bg'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape, Map directory and Background show no PRTG object */
     out.push({t:src[2],file:f,cat:head[1].trim(),name:head[2].trim(),title:(/^Map Studio (.+?) - /.exec(head[2])||[,src[2]])[1],
       code:'obj/'+src[1],kinds:ks,w:sz?+sz[1]:0,h:sz?+sz[2]:0,own:!/^map-studio-object-/.test(f)||undefined});   /* own: Map Studio's own file, added by its own tile */
   });
