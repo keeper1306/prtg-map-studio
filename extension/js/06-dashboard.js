@@ -1929,6 +1929,123 @@ try{
     ['Test 5: live data',12,10,[[0,0,12,1],[0,1,8,5],[8,1,4,5],[0,6,3,4],[3,6,3,4],[6,6,3,4],[9,6,3,4]],{banner:true}],
     ['Test 6: layout, links',12,10,[[3,0,9,1],[0,0,3,10],[3,1,3,9],[6,1,3,9],[9,1,3,9]],{banner:true}]
   ];
+  /* 1.29.0: templates for scenarios, after the dashboard mockups (1.26.0): a layout of cells (in parts of the canvas, so they fit any
+     canvas size and follow it when it changes) with one of Map Studio's objects in each cell, set up as the mockup shows it, in the
+     mockup's look. Every object starts on a stand-in (as any new object does) and the Layouts panel lists what each one should show.
+     Grid 24 x 14; a cell is [x, y, w, h]. label: what the object shows, for the list of objects to choose. */
+  var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26}};};
+  var TALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
+  function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
+  var TEMPLATES=[
+    {name:'NOC wallboard',about:'Wall screen: is anything broken right now?',look:'Dashboard dark',slots:[
+      TT('NOC wallboard','All probes'),
+      {t:'status',cell:[0,1,24,3],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:false}},
+      {t:'table',cell:[0,4,15,6],label:'Unacknowledged alarms (a probe or group)',cfg:extend_({title:'Unacknowledged alarms, oldest first'},TALARMS)},
+      {t:'status',cell:[15,4,9,6],label:'Sites (the group whose groups are the sites)',cfg:{show:'groups',order:'worst',showTitle:true,title:'Sites'}},
+      {t:'graph',cell:[0,10,8,4],label:'Top 5 links (a probe or group)',cfg:tBars('Top 5 links by traffic','Traffic')},
+      {t:'graph',cell:[8,10,8,4],label:'Top 5 CPU load (a probe or group)',cfg:tBars('Top 5 CPU load','CPU')},
+      {t:'graph',cell:[16,10,8,4],label:'Core uplink traffic (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Core uplink traffic'}}]},
+    {name:'Network sunburst',about:'Small team: every group and device in one picture',look:'Dashboard light',slots:[
+      TT('Whole network','Every group and device in one picture'),
+      {t:'sunburst',cell:[0,1,10,9],label:'The whole tree (a probe or group)',cfg:{showTitle:true,title:'Status of all groups and devices'}},
+      {t:'status',cell:[10,1,5,9],label:'Sensors by status (a probe or group)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'none',showTitle:true,title:'Sensors by status'}},
+      {t:'table',cell:[15,1,9,9],label:'Alarms (a probe or group)',cfg:extend_({title:'Alarms'},TALARMS)},
+      {t:'status',cell:[0,10,6,4],label:'Number of sensors (a probe or group)',cfg:{tiles:['total'],cap:'of',showTitle:true,title:'Sensors'}},
+      {t:'status',cell:[6,10,6,4],label:'Availability (a probe or group)',cfg:{tiles:['pctup'],showTitle:true,title:'Availability'}},
+      {t:'tile',cell:[12,10,6,4],label:'Response time with a target (a sensor)',cfg:{kind:'stat',tgt:'100',tgtGood:'low',tgtNear:'20',showTitle:true,title:'Response time'}},
+      {t:'donut',cell:[18,10,6,4],label:'Alarms by state (a probe or group)',cfg:{mode:'alarms',showTitle:true,title:'Alarms'}}]},
+    {name:'Server and virtualization',about:'Morning check of a cluster',look:'Dashboard light',slots:[
+      TT('Server and virtualization','Production cluster'),
+      {t:'gauge',cell:[0,1,6,6],label:'Cluster CPU (a sensor)',cfg:{showTitle:true,title:'Cluster CPU'}},
+      {t:'gauge',cell:[6,1,6,6],label:'Cluster memory (a sensor)',cfg:{showTitle:true,title:'Cluster memory'}},
+      {t:'gauge',cell:[12,1,6,6],label:'Datastore used (a sensor)',cfg:{showTitle:true,title:'Datastore used'}},
+      {t:'status',cell:[18,1,6,6],label:'Hosts (the group of the hosts)',cfg:{show:'devices',order:'worst',showTitle:true,title:'Hosts'}},
+      {t:'graph',cell:[0,7,14,7],label:'Top virtual machines by CPU (a probe or group)',cfg:tBars('Top virtual machines by CPU','CPU',{bmax:8})},
+      {t:'graph',cell:[14,7,10,7],label:'Datastores, least free space first (a probe or group)',cfg:tBars('Datastores, least free space first','Disk',{bmax:8,bord:'low'})}]},
+    {name:'Data center environment',about:'Cooling and power early warning',look:'Dashboard light',slots:[
+      TT('Data center environment','Server room: cooling, power and UPS'),
+      {t:'tile',cell:[0,1,6,3],label:'Room temperature (a sensor)',cfg:{kind:'stat',tgt:'27',tgtGood:'low',tgtNear:'2',showTitle:true,title:'Room temperature'}},
+      {t:'tile',cell:[6,1,6,3],label:'Humidity (a sensor)',cfg:{kind:'stat',tgt:'60',tgtGood:'low',tgtNear:'5',showTitle:true,title:'Humidity'}},
+      {t:'tile',cell:[12,1,6,3],label:'UPS runtime (a sensor)',cfg:{kind:'stat',tgt:'20',tgtGood:'high',tgtNear:'10',showTitle:true,title:'UPS runtime'}},
+      {t:'tile',cell:[18,1,6,3],label:'Total power (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Total power'}},
+      {t:'status',cell:[0,4,15,6],label:'Racks (the group of the racks)',cfg:{show:'devices',order:'name',showTitle:true,title:'Racks'}},
+      {t:'graph',cell:[15,4,9,6],label:'Room climate (a group with the temperature sensors)',cfg:{kind:'multi',mch:'Temperature',sname:'Temperature',period:1,showTitle:true,title:'Room climate, 24 hours'}},
+      {t:'gauge',cell:[0,10,6,4],label:'UPS A load (a sensor)',cfg:{showTitle:true,title:'UPS A load'}},
+      {t:'gauge',cell:[6,10,6,4],label:'UPS B load (a sensor)',cfg:{showTitle:true,title:'UPS B load'}},
+      {t:'graph',cell:[12,10,12,4],label:'PDU load per feed (a group with the PDU sensors)',cfg:tBars('PDU load per feed','Current',{blab:'both',bmax:6})}]},
+    {name:'Process overview (OT)',about:'A process and its network in one picture',look:'Dashboard light',slots:[
+      TT('Process overview','Grey means normal: colour shows only what is wrong')]
+      .concat(['Inlet pumps','Screening','Aeration','Clarifier','Outlet'].map(function(n,i){return {t:'shape',cell:[i*4,1,3,2],cfg:{kind:'round',txt:n+'\nProcess stage'},keep:{fill:'#E5E6EA',tcolor:'#2B2B33'}};}))
+      .concat([0,1,2,3].map(function(i){return {t:'shape',cell:[i*4+3,1,1,2],cfg:{kind:'arrow',dir:'right',thick:3},keep:{color:'#9A9BA3'}};}))
+      .concat(['Flow','Level','Dissolved oxygen','Sludge level','Turbidity'].map(function(n,i){return {t:'ind',cell:[i*4,3,3,2],label:n+' (a sensor)',cfg:{kind:'pv',showTitle:true,title:n}};}))
+      .concat([['Pump P-101','pump'],['Pump P-102','pump'],['Blower B-201','fan'],['PLC-01','plc'],['Ring switch','breaker']].map(function(e,i){return {t:'ind',cell:[i*4,5,3,3],label:e[0]+' (a sensor)',cfg:{kind:'equip',eq:e[1],showTitle:true,title:e[0]}};}))
+      .concat([{t:'table',cell:[19,1,5,7],label:'Active alarms (the plant\u2019s group)',cfg:extend_({title:'Active alarms',cols:['status','sensor','message','downtimesince']},TALARMS)},
+        {t:'graph',cell:[0,8,12,6],label:'Aeration: dissolved oxygen (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Aeration: dissolved oxygen'}},
+        {t:'graph',cell:[12,8,12,6],label:'Inlet flow (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Inlet flow'}}])},
+    {name:'Andon board',about:'Which line needs help, seen from 20 metres',look:'Dashboard dark',slots:[
+      TT('Andon board','Early shift'),
+      {t:'status',cell:[0,1,24,5],label:'Lines (the group whose devices are the lines)',cfg:{show:'devices',order:'name',showTitle:false}},
+      {t:'tile',cell:[0,6,8,3],label:'Produced this shift (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Produced this shift'}},
+      {t:'tile',cell:[8,6,8,3],label:'Target so far (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Target so far'}},
+      {t:'tile',cell:[16,6,8,3],label:'Scrap (a sensor)',cfg:{kind:'stat',tgt:'2.5',tgtGood:'low',tgtNear:'0.5',showTitle:true,title:'Scrap'}},
+      {t:'table',cell:[0,9,24,5],label:'Active stops (the hall\u2019s group)',cfg:extend_({title:'Active stops'},TALARMS)}]}
+  ];
+  function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
+  function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
+  function tmplCard(T){
+    var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
+    a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
+    return w;
+  }
+  function tmplApply(T){
+    if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
+    D.items=[];D.sel=null;
+    D.layout={id:-1,gap:16,margin:24,custom:tmplLayout(T)};
+    var cells=layCells(), made=0, miss=[], kept=[];
+    T.slots.forEach(function(s,i){
+      var before=D.nextId, it;
+      addItem('tpl:'+s.t);
+      it=byId(D.sel);
+      if(!it||it.id!==before){miss.push(s.t);return;}   /* this version has no such object */
+      gearSet(it,JSON.parse(JSON.stringify(s.cfg||{})));
+      if(s.label)it.p.slot=s.label;
+      /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
+         one that needs a sensor keeps the stand-in sensor any new object gets */
+      if(s.label&&!/\(a sensor\)/.test(s.label)&&(tplOf(s.t)||{kinds:[]}).kinds.indexOf('g')>=0){it.p.target={id:0,name:'Root'};it.p.targetDefault=true;}
+      layPut(it,cells[i],i);made++;
+      if(s.keep)kept.push([it,s.keep]);
+    });
+    var ML=mapLookOf(T.look);
+    lookAll(T.look);D.layLook=T.look;
+    /* the template’s own colours on top of its look (the grey process stages); another look for the whole map replaces them */
+    kept.forEach(function(x){var c=JSON.parse(JSON.stringify(gearCfg(x[0])||{})), k;for(k in x[1])c[k]=x[1][k];gearSet(x[0],c);});
+    if(ML)bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
+    D.sel=null;renderAll();buildForm();commit();
+    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Layouts panel lists what each one should show'+(miss.length?'. Missing here: '+miss.join(', '):''));
+  }
+  /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
+  function tmplChecklist(pop){
+    var L=D.items.filter(function(x){return x.p&&x.p.slot&&x.type==='prtgobj';}), box, h, ul, todo=0, st, need={}, miss=[];
+    if(!L.length)return;
+    box=el_('div','ly-cur tmpl-list');h=el_('div','gp-l');box.appendChild(h);
+    ul=el_('ul','tmpl-ul');box.appendChild(ul);
+    L.forEach(function(it){
+      var li=document.createElement('li'), b=document.createElement('button'), tg=it.p.target||{}, std=!!it.p.targetDefault||!tg.id;
+      if(std)todo++;if(it.p.tpl)need[it.p.tpl]=1;
+      b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
+      b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
+      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):('shows '+(tg.name||('PRTG object '+tg.id)));
+      b.addEventListener('click',function(){select(it.id);showTree();layPopBuild();});
+      li.appendChild(b);ul.appendChild(li);
+    });
+    h.textContent=todo?('Choose what each object shows ('+todo+' of '+L.length+' still on a stand-in)'):'Every object shows what you chose';
+    st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
+    if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
+    var nt=el_('p','gp-note');
+    nt.textContent='Click an object here (or on the canvas), then click its device or sensor in the device tree. '+
+      (!st||!st.known?'Connect to PRTG to check that these objects are installed there.':(miss.length?('Before publishing, install with Setup (Map step): '+miss.join(', ')+'.'):'All the objects this map uses are installed in PRTG.'));
+    box.appendChild(nt);pop.appendChild(box);
+  }
   function layT(){var L=D.layout;return L?(L.custom||LAYOUTS[L.id]||null):null;}
   function layHasBanner(T){return !!(T&&T[4]&&T[4].banner);}
   D.layout=null;D.layShow=true;D.layFrames=false;D.layFrameLook='Light card';D.layLook='';D.layLines=false;D.layLineColor='#3B82F6';D.layLineW=3;D.layLineMode='all';
@@ -1998,8 +2115,33 @@ try{
   function mapLookOf(n){var a=(window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[], r=null;a.forEach(function(x){if(x.name===n)r=x;});return r;}
   function layLookFrame(f,ML){var t=f.p.title, cell=f.p.cell;f.p=extend(newFrameP('Light card'),ML.frame);f.p.title=t;f.p.cellFrame=true;f.p.cell=cell;f.p.group=true;}
   function layLookBanner(b,ML){if(b&&ML.banner){extend(b.p,ML.banner);b.p.style=ML.name;}}
+  /* 1.29.0: "Look for the whole map" also gives every object on the canvas the look, as each object's own Looks menu does: the
+     colours chosen one by one are cleared (each type its own list), the status colours stay; the map directory keeps the look's
+     colours in its settings. Geo map, Link style and Background have no look. */
+  var LOOKCLEAR={kit:['font','size','tsize','radius','shadow','border','ts','talign','ov'],
+    table:['font','size','tsize','pad','cellx','radius','dot','shadow','border','ts','talign','hs','caps','head','status','tint','stripes','lines','hover','ov'],
+    text:['font','color','fill','fillA','bw','bcolor','radius','shadow'],shape:['fill','bw','bcolor','radius','shadow','tcolor','color','font'],
+    fence:[],mapdir:['bg','card','text','muted','line','accent','onAcc']};
+  var NOLOOK={geomap:1,links:1,bg:1};
+  function inkOn_(h){var n=parseInt(String(h||'#000000').slice(1),16);return ((n>>16&255)*0.299+(n>>8&255)*0.587+(n&255)*0.114)>150?'#1B1E24':'#FFFFFF';}
+  function lookAll(n){
+    var k=0;
+    D.items.forEach(function(it){
+      var T=gearT(it), c, L;
+      if(!T||NOLOOK[T.t])return;
+      c=JSON.parse(JSON.stringify(gearCfg(it)||{}));
+      (LOOKCLEAR[T.t]||LOOKCLEAR.kit).forEach(function(x){delete c[x];});
+      c.look=n;
+      if(T.t==='mapdir'&&window.OBJAPI&&OBJAPI.lookOf){L=OBJAPI.lookOf(n);c.bg=L.card?L.cardBg:'#FFFFFF';c.card=L.hover||L.cardBg;c.text=L.text;c.muted=L.muted;c.line=L.line;c.accent=L.accent;c.onAcc=inkOn_(L.accent);}
+      gearSet(it,c);
+      if(TPLED.id===it.id)gearRefresh(it);
+      k++;
+    });
+    return k;
+  }
   function layLookApply(n){
     var ML=mapLookOf(n);if(!ML)return;
+    var nObj=lookAll(ML.label||ML.name);
     D.layLook=n;
     bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
     layCellFrames().forEach(function(f){layLookFrame(f,ML);});   /* 1.22.0: frames are no longer added; ones a canvas already has take the look */
@@ -2007,7 +2149,7 @@ try{
     layLookBanner(lb,ML);if(lbu)LAYBSIG[lb.id]=JSON.stringify(lb.p);
     D.layLineColor=ML.accent;layLineItems().forEach(function(x){x.p.color=ML.accent;});
     renderAll();buildForm();commit();
-    toastDash((ML.outline?ML.label+', outlined':n)+': background'+(layCellFrames().length?', frames':'')+(layBanner()?', title banner':'')+(layLineItems().length?' and lines':'')+' in this look');
+    toastDash((ML.outline?ML.label+', outlined':n)+': background'+(nObj?', '+nObj+(nObj===1?' object':' objects'):'')+(layCellFrames().length?', frames':'')+(layBanner()?', title banner':'')+(layLineItems().length?' and lines':'')+' in this look');
   }
   function layLookThumb(ML){
     var bg=ML.bg.base, s='<svg viewBox="0 0 100 62" aria-hidden="true"><rect width="100" height="62" rx="3" fill="'+bg+'"/>';
@@ -2250,7 +2392,9 @@ try{
       ['mousedown','click','dblclick','keydown'].forEach(function(ev){pop.addEventListener(ev,function(e){e.stopPropagation();});});}
     pop.innerHTML='';
     if(LY.view==='build'){lbBuild(pop);return;}
+    tmplChecklist(pop);
     if(D.layout)pop.appendChild(layCurBox());
+    else{var lb0=el_('div','ly-cur');layLooksInto(lb0);pop.appendChild(lb0);}   /* 1.29.0: one look for the whole map, also without a layout */
     var nb=document.createElement('button');nb.type='button';nb.className='ly-new';nb.textContent='+ Build my own layout';
     nb.addEventListener('click',function(){LY.view='build';LY.b=lbFromCurrent();layPopBuild();});
     pop.appendChild(nb);
@@ -2272,6 +2416,7 @@ try{
       else{var e=el_('p','gp-note');e.textContent=empty;g.appendChild(e);}
       box.appendChild(g);
     }
+    group('Templates for scenarios',TEMPLATES.filter(function(T){return hit(T.name)||hit(T.about);}).map(function(T){return tmplCard(T);}));
     group('My layouts',mine.filter(function(o){return hit(o.name);}).map(function(o){
       var T=lyT(o), on=!!(L&&L.custom&&L.custom[0]===o.name);
       return lyCard(T,on,function(){layApply(-1,lyT(o));layPopBuild();},true,function(){
@@ -2304,6 +2449,11 @@ try{
     row.appendChild(a);row.appendChild(b2);box.appendChild(row);
     sh=document.createElement('label');sh.className='gp-chk';ck=document.createElement('input');ck.type='checkbox';ck.checked=!!D.layShow;
     ck.addEventListener('change',function(){D.layShow=ck.checked;layPaint();});sh.appendChild(ck);sh.appendChild(document.createTextNode(' Show the cells on the canvas'));box.appendChild(sh);
+    layLooksInto(box);
+    var fr=document.createElement('label');fr.className='gp-chk';var fk=document.createElement('input');fk.type='checkbox';fk.checked=!!D.layFrames;fk.id='dlayframes';
+    return layCurRest(box,fr,fk);
+  }
+  function layLooksInto(box){
     var MLS=(window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[];
     [['Look for the whole map',false],['Columns outlined in the accent colour',true]].forEach(function(G){
     var mlh=el_('div','gp-l');mlh.textContent=G[0];box.appendChild(mlh);
@@ -2315,8 +2465,11 @@ try{
       nm.textContent=ML.label||ML.name;w.appendChild(bt);w.appendChild(nm);mlg.appendChild(w);
     });
     box.appendChild(mlg);
+    if(!G[1]){var ln=el_('p','gp-note');ln.textContent='Every object on the canvas takes the look too (Geo map and Link style have none); each one can still be changed with its own bar.';box.appendChild(ln);}
     });
-    var fr=document.createElement('label');fr.className='gp-chk';var fk=document.createElement('input');fk.type='checkbox';fk.checked=!!D.layFrames;fk.id='dlayframes';
+  }
+  function layCurRest(box,fr,fk){
+    var bw, ba, bb;
     fk.addEventListener('change',function(){
       D.layFrames=fk.checked;
       if(fk.checked){layFramesSync();renderAll();buildForm();commit();toastDash('A frame in each of the '+layCells().length+' cells');}
@@ -3847,7 +4000,7 @@ try{
       addItem(type);
     };
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
-    DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):''});});return out;};
+    DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):'',rows:(isTpl(it)&&it.p.tpl==='table'&&it.p.cfg&&(it.p.cfg.statuses||[]).length)?500:0});});return out;};
     /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */
     DASHAPI.tplCfgOf=function(h){var m=/class=["'](mst|msf|msd)-cfg["'][^>]*data-c=(["'])([^"']*)\2/.exec(String(h||'')), c;if(!m)return null;try{c=JSON.parse(decodeURIComponent(m[3].replace(/\s+/g,'')));}catch(e){return null;}return (c&&typeof c==='object'&&!Array.isArray(c))?c:null;};   /* any of the settings tags (1.18.0) */
     DASHAPI.tplIs=function(id){var it=byId(id);return isTpl(it)||isFence(it)||isMapDir(it);};

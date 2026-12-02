@@ -257,6 +257,49 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Templates for scenarios (1.29.0, 2026-12-02)
+
+- The owner asked for templates built from Map Studio's objects, after the dashboard mockups (1.26.0): Map Studio checks that the
+  objects are installed in PRTG, the template builds the map, the looks of all its objects can be changed, the resolution is free.
+  Asked whether templates belong in Layouts, the answer was yes: a group "Templates for scenarios" in the Layouts panel, above
+  "My layouts". First round, six templates (the rest of the mockups later): NOC wallboard, Network sunburst, Server and
+  virtualization, Data center environment, Process overview (OT), Andon board (`TEMPLATES` in 06-dashboard.js).
+- How a template works (`tmplApply`): it asks before replacing what is on the canvas (Ctrl+Z brings it back), sets a custom layout
+  of cells on a 24 x 14 grid (`tmplLayout`), so any canvas size works and a new size moves the objects with it (the existing
+  `layReflow`), adds one object per slot with its settings (`gearSet`), its label (`it.p.slot`, what it should show) and puts it in
+  its cell; then the template's look for every object (`lookAll`) and the look's page colour. Objects that count or list (they take
+  groups, and their label does not say "a sensor") start on Root, so they show real data at once; the others on the stand-in
+  sensor every new object gets. A slot may keep colours of its own after the look (`keep`: the grey process stages and arrows of
+  Process overview, as in its mockup); another look for the whole map replaces them.
+- `tmplChecklist` (top of the Layouts panel): every object of the template with what it should show and whether it still shows a
+  stand-in; a click selects it and opens the device tree. Its note says whether every object the map uses is installed
+  (`PUSHAPI.setupState`, from Setup's check).
+- Look for the whole map (`layLookApply`) now also gives every object on the canvas that look (`lookAll`: it clears the keys the
+  look sets, per type in `LOOKCLEAR`; Geo map, Link style and Background have none, `NOLOOK`), and its looks grid shows on any
+  canvas, not only one with a layout. The Dashboard looks give a plain colour page (`mapLooks`), not the dark gradient.
+- Found on the lab PRTG and fixed in this release:
+  - On Root, Status counts "groups" found none: Root's children are probes, which are not in PRTG's list of groups. On Root it now
+    shows the groups right under each probe (`tilesOf`).
+  - Status counts tiles in a big box: a Flexible object makes its text bigger with its size (`--mss`, 2.15 for the Racks box of
+    Data center environment), so 22 devices got 28 px names in tiles too small for them. Each tile's text now follows the tile size
+    the grid picks, never above the object's own scale; and the grid is drawn again when its own box changes size (it watched the
+    object, while the box under the title settled later: laid out for 133 px, shown in 276 px).
+  - A table showing only some states (the alarms tables) looked empty on Map Studio's canvas: the canvas gets PRTG's first 5 rows
+    and hides those not in the states (the table's own call for filtered rows cannot run there). The canvas now asks for 500 rows for
+    such a table (`rows` in `objectLayout`, `pvAsk`); on a PRTG with more sensors, alarms after the first 500 rows (PRTG's order by
+    status) can still be missing on the canvas only. On the map in PRTG the table fetches its own filtered rows, as before.
+  - Graph "All in one chart" stayed empty on the canvas since it was added: it asks with `sortby`, which the canvas bridge (`pm-hist`
+    in 07-push.js) refused. Allowed now (`-?[a-z_]{1,30}`); checked with the lab's Ping sensors (channel "Response Time").
+  - NOC wallboard's counts bar has no title (it showed "Root").
+- Checked: Map Studio's tests 35 pass (the template test also checks the alarms table's 500 rows), status harness ALL PASS, compare
+  all identical, jqsim no script broken; only the Status counts files changed among the objects (run the install script again).
+- Lab PRTG (web copies 23 to 26): all six templates on the canvas with live data, every object installed. Data center environment
+  pushed into a throwaway map (2298 "Map Studio test - templates (safe to delete)", made with Map Studio's New map, deleted
+  afterwards, map list back to 22): classic View Map looked like the canvas, Racks tiles with whole names after the fix. In the lab
+  the stand-in sensor (PRTG's Probe Health) is in a simulated error, so the sensor objects show "No data" in red until a sensor is
+  chosen; on a normal PRTG it is Up with a value. Not checked on the real PRTG: the other five templates pushed (only seen on the
+  canvas, which shows PRTG's own drawing of each object), Map Designer, hover preview, the new UI, public links.
+
 ## Dashboard light and Dashboard dark looks (1.28.0, 2026-12-02)
 
 - The owner asked for a look matching the dashboard mockups (1.26.0), if none was similar, for every object type. Measured from the

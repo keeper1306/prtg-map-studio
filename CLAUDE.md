@@ -283,6 +283,9 @@ Offered, no answer yet:
   Done from that list: the tile grid in Status counts (1.26.0, the owner's choice: in Status counts, not a new object), the Tile
   target line and top-N Graph bars (1.27.0), the mockups' looks Dashboard light and Dashboard dark (1.28.0). Correction: a chart of
   several sensors exists (Graph "All in one chart"); missing there only two units in one chart and a forecast.
+- Templates for scenarios (1.29.0, in the Layouts panel; owner's request): six done (NOC wallboard, Network sunburst, Server and
+  virtualization, Data center environment, Process overview (OT), Andon board). Agreed: a second round from the remaining mockups
+  later; ask before starting it.
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),
   decide about the camera tile's http:// address.
 - Build the six "PRTG update test maps" in PRTG and record a "before" list of files with hashes.

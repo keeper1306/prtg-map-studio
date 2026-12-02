@@ -267,10 +267,12 @@ window.__MSK["status"]=function(ITEMID,ED){
        not say that), from the lists PRTG writes into the file next to the sensors */
     function num(v){var n=parseInt(String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/[^0-9]/g,''),10);return isNaN(n)?0:n;}   /* PRTG writes a count as a link to the sensors: only its text counts */
     function tilesOf(list){
-      var RANK={down:0,ack:1,warning:2,unusual:3,unknown:4,paused:5,up:6}, me=String(root.getAttribute('objectid')||''), out=[], i, r, k, n, st, line, t;
+      var RANK={down:0,ack:1,warning:2,unusual:3,unknown:4,paused:5,up:6}, me=String(root.getAttribute('objectid')||''), out=[], i, r, k, n, st, line, t, ids={};
+      /* 1.29.0: under Root come the probes, which are not in the list of groups: there the groups right under each probe */
+      if(me==='0')for(i=0;i< list.length;i++){if(list[i]&&typeof list[i]==='object')ids[String(list[i].objid)]=1;}
       for(i=0;i< list.length;i++){
         r=list[i];if(!r||typeof r!=='object')continue;
-        if(C.show==='groups'&&String(r.parentid)!==me)continue;   /* the groups right under the object */
+        if(C.show==='groups'&&(me==='0'?(ids[String(r.parentid)]||String(r.objid)==='0'):String(r.parentid)!==me))continue;   /* the groups right under the object */
         n={down:num(r.downsens)+num(r.partialdownsens),ack:num(r.downacksens),warning:num(r.warnsens),unusual:num(r.unusualsens),up:num(r.upsens),paused:num(r.pausedsens),total:num(r.totalsens)};
         st=n.down?'down':(n.ack?'ack':(n.warning?'warning':(n.unusual?'unusual':(n.up?'up':(n.paused?'paused':'unknown')))));
         k={down:'Down',ack:'Down (acknowledged)',warning:'Warning',unusual:'Unusual'}[st];
@@ -289,36 +291,39 @@ window.__MSK["status"]=function(ITEMID,ED){
       clear(body);body.className='sbody sgrid';body.style.gridTemplateColumns='';body.style.gridAutoRows='';
       /* the tiles fit the object: as many columns as make the tiles biggest; when even small tiles do not all fit, the last one says
          how many more there are */
-      var W=body.clientWidth, Hh=body.clientHeight, cs=getComputedStyle(body), g=parseFloat(cs.columnGap)||8, n=L.length, best=null, c, rows, tw, th, sc, more=0, cap;
+      var W=body.clientWidth, Hh=body.clientHeight, cs=getComputedStyle(body), g=parseFloat(cs.columnGap)||8, n=L.length, best=null, c, rows, tw, th, sc, more=0, cap, fs='';
       if(W>0&&Hh>0){
-        for(c=1;c<=n;c++){rows=Math.ceil(n/c);tw=(W-(c-1)*g)/c;th=C.rowH||(Hh-(rows-1)*g)/rows;if(c>1&&80>tw)break;sc=Math.min(tw/160,th/56);if(!best||sc>best.sc)best={c:c,th:th};}
+        for(c=1;c<=n;c++){rows=Math.ceil(n/c);tw=(W-(c-1)*g)/c;th=C.rowH||(Hh-(rows-1)*g)/rows;if(c>1&&80>tw)break;sc=Math.min(tw/160,th/56);if(!best||sc>best.sc)best={c:c,th:th,sc:sc};}
         if(best&&30>best.th&&!C.rowH){
           c=Math.max(1,Math.floor((W+g)/(110+g)));rows=Math.max(1,Math.floor((Hh+g)/(34+g)));cap=c*rows;
           if(n>cap){more=n-cap+1;L=L.slice(0,cap-1);}
-          best={c:c,th:(Hh-(rows-1)*g)/rows};
+          best={c:c,th:(Hh-(rows-1)*g)/rows,sc:0.75};
         }
+        /* 1.29.0: a Flexible object makes its text bigger with its size (--mss); in a grid of many tiles the text follows the tile
+           size picked here instead, never bigger than the object\u2019s own scale, so a big box with many devices keeps whole names */
+        if(best&&!C.rowH){cap=parseFloat(getComputedStyle(root).getPropertyValue('--mss'))||1;fs=Math.min(cap,Math.max(0.75,best.sc)).toFixed(3);}
         if(best){body.style.gridTemplateColumns='repeat('+best.c+',minmax(0,1fr))';body.style.gridAutoRows=Math.max(24,Math.floor(best.th))+'px';body.classList.toggle('tight',44>best.th);}
       }
       for(i=0;i< L.length;i++){
         x=L[i];calm=C.calm&&x.st==='up';
-        tile=document.createElement('div');tile.className='stile sg'+(calm?' q0':'');tile.setAttribute('data-st',x.st);
+        tile=document.createElement('div');tile.className='stile sg'+(calm?' q0':'');tile.setAttribute('data-st',x.st);if(fs)tile.style.setProperty('--mss',fs);
         if(!calm){tile.style.setProperty('--bg',C.c[x.st]);tile.style.setProperty('--fg',C.fg[x.st]||C.fg.up);}
         a=document.createElement('span');a.className='sl';a.textContent=x.name;
         b=document.createElement('span');b.className='sc';b.textContent=x.line;
         tile.appendChild(a);tile.appendChild(b);body.appendChild(tile);
       }
-      if(more){tile=document.createElement('div');tile.className='stile sg q0 smore';a=document.createElement('span');a.className='sl';a.textContent='+'+more+' more';tile.appendChild(a);body.appendChild(tile);}
+      if(more){tile=document.createElement('div');tile.className='stile sg q0 smore';if(fs)tile.style.setProperty('--mss',fs);a=document.createElement('span');a.className='sl';a.textContent='+'+more+' more';tile.appendChild(a);body.appendChild(tile);}
       root.setAttribute('data-status','ok');
-      /* drawn again when the object changes size (one watcher at a time) */
+      /* drawn again when the tiles\u2019 box changes size (one watcher at a time): the box, not the object, as the title above it may settle later */
       if(root.__sgRO){try{root.__sgRO.disconnect();}catch(e){}root.__sgRO=null;}
       if(window.ResizeObserver){
-        var w0=root.offsetWidth, h0=root.offsetHeight, rt=0;
+        var w0=body.clientWidth, h0=body.clientHeight, rt=0;
         root.__sgRO=new ResizeObserver(function(){
-          if(root.offsetWidth===w0&&root.offsetHeight===h0)return;
-          w0=root.offsetWidth;h0=root.offsetHeight;clearTimeout(rt);
+          if(body.clientWidth===w0&&body.clientHeight===h0)return;
+          w0=body.clientWidth;h0=body.clientHeight;clearTimeout(rt);
           rt=setTimeout(function(){if(body.classList.contains('sgrid'))drawTiles(data);},150);
         });
-        root.__sgRO.observe(root);
+        root.__sgRO.observe(body);
       }
     }
     try{
@@ -445,6 +450,9 @@ window.__MSK["status"]=function(ITEMID,ED){
   function anyClassOf(m){return 'pany_'+slugOf(m.name);}
   function tClassOf(S){return 'ptl_'+slugOf(S.name);}
   function readableOn(hex){var x=String(hex||'#000000').replace('#',''),r=parseInt(x.substr(0,2),16)||0,g=parseInt(x.substr(2,2),16)||0,b=parseInt(x.substr(4,2),16)||0;return (0.299*r+0.587*g+0.114*b)< 150?'#FFFFFF':'#0F172A';}
+var ids=['txt','nowrap','liveedit','fam','loadfont','size','unit','weight','spacing','italic','upper','underline','talign',
+'color','bg','usebg','bgalpha','lw','lh','padx','pady','radius','bwidth','bcolor','shadow','shx','shy','shb',
+'shcolor','shalpha','boxshadow','glowcolor','rotate','opacity','link','linktype','newtab','bstyle','bshape','bface','blabel','bhover','bdepth','bpress','bdrop','bw','bh'];
 var mode='label';
 var WEBSAFE={
   '__system__':{name:'',stack:'Segoe UI,Arial,sans-serif'},
