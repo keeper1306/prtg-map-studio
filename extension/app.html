@@ -400,6 +400,7 @@ p.note:not(.pst){display:none!important}
 #pushto small{color:#4b7a91}
 #pushto.none{background:#fff7e6;border-color:#f3d9a4;color:#7a5a12}
 #pushto.none strong{color:#7a5a12;font-weight:500}
+body:not(.dash) #dfbar{display:none !important}   /* 1.29.1: the canvas bar never floats over the Object builder */
 #dfbar .fb-looks{width:330px;max-height:380px;overflow:auto;display:block}
 #dfbar .fb-looks .shpgrid{grid-template-columns:repeat(3,1fr)}
 #dfbar .fb-looks .shpb,#dfbar .fb-lbl .shpb{line-height:normal;padding:5px 4px}
@@ -443,7 +444,7 @@ p.note:not(.pst){display:none!important}
 #dlaypop .gp-btns{display:flex;gap:6px}
 #dlaypop .gp-btns .btn{flex:1;padding:7px 6px;font-size:12px}
 #dlaypop .ly-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-#dlaypop .ly-t{border:2px solid var(--g20);border-radius:8px;padding:2px;background:#f4f6f9;cursor:pointer;line-height:0}
+#dlaypop .ly-t{border:2px solid var(--g20);border-radius:8px;padding:2px;background:#f4f6f9;cursor:pointer;line-height:0;overflow:hidden}   /* 1.29.1: its picture made the panel scroll sideways */
 #dlaypop .ly-t:hover{border-color:#9bd0e8}
 #dlaypop .ly-t.on{border-color:var(--cyan);background:#E6F3FA}
 #dlaypop .ly-t svg{width:100%;height:auto}
@@ -487,6 +488,7 @@ body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;p
 #dlaypop .ly-g{display:flex;flex-direction:column;gap:6px}
 #dlaypop .ly-c{position:relative;display:flex;flex-direction:column;gap:3px;min-width:0}
 #dlaypop .ly-n{font-size:10.5px;color:#4A4F5E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dlaypop .ly-grid.ly-tmpl{grid-template-columns:repeat(2,minmax(0,1fr))}#dlaypop .ly-tmpl .ly-n{white-space:normal;font-weight:600;font-size:11px}   /* 1.29.1: templates two to a row, full names */
 #dlaypop .ly-x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:1px solid var(--g20);background:#fff;color:#5B6070;font-size:13px;line-height:17px;padding:0;cursor:pointer;opacity:0}
 #dlaypop .ly-c:hover .ly-x,#dlaypop .ly-x:focus-visible{opacity:1}
 #dlaypop .ly-cur{border:1px solid var(--g10);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;background:#fafbfc}
@@ -1190,7 +1192,7 @@ body.pkopen #obar{visibility:hidden!important}
 <header id="appHeader" hidden>
   <h1>PRTG Map Studio <span id="ver" style="font-weight:300;color:#9aa3b8;"></span></h1>
   <button type="button" class="updbtn" id="updbtn" hidden><i aria-hidden="true"></i><span>Update available</span></button>
-  <p>Builds map objects for PRTG: files for the object list, and labels and buttons to paste into a Custom HTML item</p>
+  <p>Design PRTG maps: add objects, style them, publish</p>
   <button type="button" class="fbbtn" id="fbopen" data-tip="Report a problem or suggest an idea on GitHub"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Feedback</button>
 </header>
 
@@ -1270,7 +1272,7 @@ body.pkopen #obar{visibility:hidden!important}
           <button type="button" class="ico sm" id="xeundo" data-tip="Undo last change" aria-label="Undo last change" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h11a5 5 0 0 1 0 10H9"/><path d="M3 10l5-5M3 10l5 5"/></svg></button>
         </div>
         <div id="exlist" class="exlist" hidden></div>
-        <button type="button" class="linkbtn unloadlink" id="exunload" hidden>Clear the canvas</button>
+        <button type="button" class="linkbtn unloadlink" id="exunload" data-tip="Takes the loaded map off the canvas. Nothing changes in PRTG." hidden>Take this map off the canvas</button>
         <div id="exedit" class="exedit" hidden>
           <h4 id="exedtitle"></h4>
           <div class="row3">
@@ -1429,11 +1431,15 @@ body.pkopen #obar{visibility:hidden!important}
     <p class="note" id="pushnote">Adds the items on this canvas to a map in PRTG, back to front: pasted pieces as Custom HTML elements, PRTG objects by their file. Publishing again <strong>updates the items it added before</strong>, as long as you keep the same layout: after a push, copy the layout (Design, Save and load layout) and load it next time.</p>
     <p class="note" id="pushhow" hidden><strong>To publish, open this page from PRTG itself.</strong> Your browser only lets a page read PRTG&rsquo;s answers when the page comes from the same address. Copy this file into a folder inside PRTG&rsquo;s <code>webroot</code> (for example <code>webroot\maptool\</code>), log in to PRTG, and open it at <code>https://your-server:8443/maptool/</code> followed by the file name. Then leave the address below blank.</p>
     <p class="note" id="pushtarget"></p>
+    <details class="subsec" id="pushmore">
+      <summary>More options</summary>
+      <p class="note">Most maps need none of these. Move everything on the map by some pixels, or start the items&rsquo; layer order (z-index) at another number.</p>
     <div class="row3">
       <div><label for="pushoffx">Left offset</label><input type="number" id="pushoffx" value="0" step="10"></div>
       <div><label for="pushoffy">Top offset</label><input type="number" id="pushoffy" value="0" step="10"></div>
       <div><label for="pushz">First z-index</label><input type="number" id="pushz" value="1" min="0" step="1"></div>
     </div>
+    </details>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="pushreview" type="button" disabled>Review</button></div>
     <div id="pushlist" hidden></div>
     <div class="row" style="margin-top:8px"><button class="btn" id="pushgo" type="button" hidden>Publish</button></div>
@@ -1734,7 +1740,7 @@ body.pkopen #obar{visibility:hidden!important}
   <div id="dashstage">
     <div class="stage-head">
       <h2>Canvas <span style="font-weight:300;color:#8b90a0;font-size:12px;">&mdash; drag items, drag the square corner to resize, Shift+click to select several</span></h2>
-      <div class="undoredo"><button class="ico" id="dundo" type="button" data-tip="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="ico" id="dredo" type="button" data-tip="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="ico" id="dfit" type="button" data-tip="Fit to window" aria-label="Fit the canvas to the window"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button class="ico" id="dgridbtn" type="button" data-tip="Grid and snapping" aria-label="Grid and snapping"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></button><button class="ico" id="dlaybtn" type="button" data-tip="Layouts" aria-label="Layouts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M12 12h8"/></svg></button><button class="ico" id="dclean" type="button" data-tip="Clean the canvas: remove every item (Undo brings them back)" aria-label="Clean the canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6"/><path d="M17.5 6.5 9 15"/><path d="M9 15l-4.5 1.5L3 21l4.5-1.5L9 15z"/><path d="M5 20h15"/></svg></button></div>
+      <div class="undoredo"><button class="ico" id="dundo" type="button" data-tip="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="ico" id="dredo" type="button" data-tip="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="ico" id="dfit" type="button" data-tip="Fit to window" aria-label="Fit the canvas to the window"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button class="ico" id="dgridbtn" type="button" data-tip="Grid and snapping" aria-label="Grid and snapping"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></button><button class="ico" id="dlaybtn" type="button" data-tip="Layouts" aria-label="Layouts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M12 12h8"/></svg></button><button class="ico" id="dclean" type="button" data-tip="Remove every item from the canvas: click twice (Undo brings them back)" aria-label="Remove every item from the canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6"/><path d="M17.5 6.5 9 15"/><path d="M9 15l-4.5 1.5L3 21l4.5-1.5L9 15z"/><path d="M5 20h15"/></svg></button></div>
     </div>
     <div id="exbar" hidden><span id="exbartext"></span><label id="exbarrmrow" hidden><input type="checkbox" id="exbarrm"> Also delete the items marked for deletion (a backup file is saved first)</label><button class="btn ghost" id="exbarrev" type="button">Review changes</button><button class="btn" id="exbarapply" type="button" hidden>Apply</button><button class="btn ghost" id="exbardisc" type="button">Discard all</button></div>
     <div id="dalign" hidden><span class="alcount"></span>
