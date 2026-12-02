@@ -163,8 +163,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     with open(f, encoding='utf-8') as fh:
                         return self.send(200, re.sub(r'ms-([a-z]+)-[0-9a-f]{10}[.]js', lambda m: 'ms-' + m.group(1) + '-0000000000.js', fh.read()))
                 if os.path.isfile(f):
-                    with open(f, 'rb') as fh:
-                        return self.send(200, fh.read())
+                    with open(f, 'rb') as fh:   # 1.27.1: the object's id filled in, as PRTG does (the rest of its tags left as they are)
+                        return self.send(200, fh.read().replace(b'<@objectid>', re.sub(r'[^0-9]', '', q.get('dependency_', '')).encode() or b'0'))
                 return self.send(200, '<div class="map_objectbox"><div class="map_object">no such file</div></div>')
             if path == '/api/mapobject.json':
                 return self.send(200, json.dumps(CATALOGUE), 'application/json')
@@ -224,7 +224,7 @@ def _c(kind, objid, st, up=0, down=0, warn=0, paused=0):
             'warnsens': warn, 'unusualsens': 0, 'pausedsens': paused, 'undefinedsens': 0}
 COUNTS = [_c('groups', 0, 5, 57, 12, 3, 2), _c('probenodes', 1, 5, 54, 12, 3, 2), _c('devices', 40, 5, 4, 1),
           _c('groups', 2041, 5, 50, 11, 3, 2), _c('devices', 2050, 5, 4, 1, 1), _c('devices', 1028, 3, 3)]
-SENSORS = {'1028': [{'objid': 1025, 'sensor': 'Core Health (Autonomous)', 'status_raw': 3},
-                    {'objid': 1026, 'sensor': 'Application Server', 'status_raw': 3}]}
+SENSORS = {'1028': [{'objid': 1025, 'sensor': 'Core Health (Autonomous)', 'status_raw': 3, 'device': 'PRTG Core Server', 'lastvalue': '100 %', 'lastvalue_raw': 100},
+                    {'objid': 1026, 'sensor': 'Application Server', 'status_raw': 4, 'device': 'App host', 'lastvalue': '83 %', 'lastvalue_raw': 83}]}   # 1.27.1: values and devices, for a Graph's bars
 
 http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()

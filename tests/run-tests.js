@@ -330,6 +330,33 @@ async function waitForServer() {
     check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
       bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 13 &&
       /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
+    /* 1.27.1: a Graph set to Bars of the sensors below draws on the canvas too: its preview asks Map Studio for the sensors list, which
+       Map Studio used to drop (only history was answered) */
+    const gid = await page.evaluate(async () => {
+      DASHAPI.add('tpl:graph');
+      await new Promise((ok) => setTimeout(ok, 800));
+      const id = DASHAPI.selected().id, sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (b) => /^Graph/.test(b.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      [].find.call(sr.querySelectorAll('.shot'), (b) => b.getAttribute('data-v') === 'snow').click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      const pf = [].find.call(sr.querySelectorAll('.pf'), (x) => { const l = x.querySelector('.pl'); return l && l.textContent.indexOf('Name each bar by') === 0; });
+      [].find.call(pf.querySelectorAll('button'), (b) => b.getAttribute('data-v') === 'device').click();
+      DASHAPI.setTarget(id, { id: 1028, name: 'PRTG Core Server' });
+      return id;
+    });
+    let gbars = null;   /* the preview is drawn in a sandboxed frame the page cannot look into: read every frame from here */
+    for (let i = 0; i < 40 && !gbars; i++) {
+      await page.waitForTimeout(250);
+      for (const f of page.frames()) {
+        try { const x = await f.evaluate(() => [].map.call(document.querySelectorAll('.brow1'), (r) => r.querySelector('.blab').textContent + '|' + r.querySelector('.bval').textContent).join(' ; ')); if (x) { gbars = x; break; } } catch (e) {}
+      }
+    }
+    const gleft = await page.evaluate(async () => { const del = [].find.call(document.querySelector('#dfbar .tplhost > div').shadowRoot.querySelectorAll('button.t'), (b) => b.textContent === 'Delete'); if (del) del.click(); await new Promise((ok) => setTimeout(ok, 200)); return DASHAPI.pushItems().length; });
+    const gdbg = [];
+    for (const f of page.frames()) { try { gdbg.push(await f.evaluate(() => location.href.slice(0, 50) + ' gown=' + ((document.querySelector('.gown') || {}).textContent || '-') + ' g=' + ((document.querySelector('.gown') || { getAttribute: () => '' }).getAttribute('data-g')))); } catch (e) { gdbg.push('err ' + e.message.slice(0, 60)); } }
+    const gb = { bars: gbars, left: gleft - 1, dbg: gdbg, pv: await page.evaluate((id) => JSON.stringify((DASHAPI.pv || {})[id] || null), gid) };
+    check('1.27.1: a Graph’s bars draw on Map Studio’s canvas (named by device, highest first)', gb.bars === 'PRTG Core Server|100 % ; App host|83 %' && gb.left === 0, gb);
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;
