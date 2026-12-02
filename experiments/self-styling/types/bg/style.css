@@ -1,0 +1,6 @@
+.msb{min-width:4px;min-height:4px;}
+.msb .msb-chip{display:none;}
+#mapeditor .msb .msb-chip,.mapobjectpreviewcontainer .msb .msb-chip,#pvhost .msb .msb-chip{display:inline-flex;align-items:center;font:11px/1.2 Roboto,"Segoe UI",Arial,sans-serif;color:#6b7280;background:#fff;border:1px dashed #9aa4af;border-radius:4px;padding:3px 7px;white-space:nowrap;}
+.mssk.msb:hover,.mssk.msb.mst-open{outline:1px dashed rgba(95,102,116,.55);outline-offset:-1px;border-radius:6px;}
+#mapeditor .mssk.msb:hover{outline:none;}
+.msb .mst-cfg{display:none !important;}

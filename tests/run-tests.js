@@ -307,6 +307,29 @@ async function waitForServer() {
       nat.type === 'prtgobj' && nat.btns.join('|') === 'What it shows|Size|Layer: forward or backward|Duplicate|Delete' && nat.panelHidden && nat.w === 410 &&
       nat.tgt && String(nat.tgt.id) === nat.clicked && /^Shows: /.test(nat.shows) && nat.shows.indexOf(nat.tgt.name) > 0 && nat.left === nat.n0, nat);
     await page.evaluate(() => { const ob = document.getElementById('showexisting'); const fs = document.getElementById('objfs'); if (ob && fs && !fs.classList.contains('folded')) ob.click(); });
+    /* 1.25.0: the Background object is added from the Background panel (not a tile of its own), once per map; its bar in Map Studio
+       says to change the background with the gear in PRTG and opens Map Studio's own Background panel */
+    const bgo = await page.evaluate(async () => {
+      document.getElementById('mapbgbtn').click();
+      await new Promise((ok) => setTimeout(ok, 200));
+      const add = document.getElementById('bgobjadd'), t0 = add.textContent, n0 = DASHAPI.pushItems().length;
+      add.click();
+      await new Promise((ok) => setTimeout(ok, 800));
+      const sel = DASHAPI.selected(), h = document.querySelector('#dfbar .tplhost > div'), sr = h && h.shadowRoot;
+      const btns = sr ? [].map.call(sr.querySelectorAll('button.t'), (b) => b.textContent.replace(' \u25BE', '')).join('|') : '';
+      const say = sr ? ((sr.querySelector('.msb-st') || {}).textContent || '') : '';
+      const t1 = add.textContent;
+      add.click();
+      await new Promise((ok) => setTimeout(ok, 300));
+      const n1 = DASHAPI.pushItems().length, tiles = [].map.call(document.querySelectorAll('#dashpanel .addgrid [data-add^="tpl:"]'), (b) => b.getAttribute('data-add'));
+      if (sr) { const d = [].find.call(sr.querySelectorAll('button.t'), (b) => b.textContent === 'Delete'); if (d) d.click(); }
+      await new Promise((ok) => setTimeout(ok, 300));
+      document.getElementById('mapbgbtn').click();
+      return { t0, t1, tpl: sel && sel.p && sel.p.tpl, btns, say, added: n1 - n0, tiles: tiles.length, left: DASHAPI.pushItems().length - n0 };
+    });
+    check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
+      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 13 &&
+      /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
     r = await push();
     s = await state();
     const tplSub = Object.keys(s.items)[0], tplSent = tplSub && s.items[tplSub].html;
@@ -360,13 +383,13 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^2 up to date, 13 not installed/.test(ts1.sum) && ts1.rows.length === 15 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^2 up to date, 14 not installed/.test(ts1.sum) && ts1.rows.length === 16 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
     const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
-    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 30 &&
-      keys.slice(0, 15).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(15).every((k) => /\.htm$/.test(k)) &&
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 32 &&
+      keys.slice(0, 16).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(16).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);

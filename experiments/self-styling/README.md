@@ -42,6 +42,8 @@ may still point to one). The caller waits up to 10 s for the code file.
     `barQuick` (the later declaration wins in one script), leaving the shared files and the other objects' files as they were.
     Code they need from outside the builder region (the Geo map's shape pictures, the Connector line looks in `03-linkstyle.js`)
     is read by their `type.js` at build time (`pre`).
+  - Background (`types/bg`, 1.25.0, written by hand like Text and Shape): changes the map's own settings (colour, picture) through
+    PRTG's Map settings form, not the item's look; invisible on the map like the Link style.
   - Link style: the item shows its picture only in PRTG's Map Designer, as Map Studio's own. On the map it is invisible; with
     the mouse over its spot it shows a thin dashed outline and the gear. Its settings change every line on the map.
 - `common/`: what every object shares:

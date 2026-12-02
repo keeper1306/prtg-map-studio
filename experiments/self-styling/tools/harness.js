@@ -50,6 +50,27 @@ function render(itemid,subid,before,opt){
   return h.replace(/<#[^>]*>/g,'');
 }
 let store, posts=[];
+/* 1.25.0: the map's own settings, for the Background object: PRTG's form, /editsettings (multipart, a picture in upfile_) and the
+   map as PRTG draws it (#mapview with the colour and the picture's address, a new cache-breaker each time) */
+const MS={bgcolor:'#FFFFFF',use:'0',pic:null,picType:'',cb:0,sends:0};
+function mapFormHtml(){
+  return `<form action="/editsettings" method="post"><input name="name_" value="Test map"><input type="hidden" name="comments" value="*********">`+
+    `<input name="width_" value="1200"><input name="height_" value="700"><input name="bgcolor_" value="${MS.bgcolor}">`+
+    `<input type="radio" name="usebgimage_" value="1"${MS.use==='1'?' checked':''}><label>Use a background image</label>`+
+    `<input type="radio" name="usebgimage_" value="0"${MS.use==='0'?' checked':''}><label>Do not use a background image</label>`+
+    `<input type="file" name="upfile_"><input type="hidden" name="id" value="2252"></form>`;
+}
+function multipart(buf,ct){
+  const bd=(/boundary=([^;]+)/.exec(ct)||[])[1], out={};if(!bd||!buf)return out;
+  const s=buf.toString('latin1');
+  s.split('--'+bd).forEach(part=>{
+    const i=part.indexOf('\r\n\r\n');if(i<0)return;
+    const head=part.slice(0,i), body=part.slice(i+4).replace(/\r\n$/,''), n=(/name="([^"]*)"/.exec(head)||[])[1], fn=/filename="/.test(head);
+    if(!n)return;
+    out[n]=fn?{file:Buffer.from(body,'latin1'),type:(/Content-Type:\s*([^\r\n]+)/i.exec(head)||[])[1]||''}:Buffer.from(body,'latin1').toString('utf8');
+  });
+  return out;
+}
 function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec(raw)||[0,400])[1],height:+(/initialheight="(\d+)"/.exec(raw)||[0,300])[1],zindex:3,externallink:'',htmlbefore:before==null?"<b class='keep'>Hello</b>":before,htmlafter:''};posts=[];}
 
 (async()=>{
@@ -70,7 +91,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       /* PRTG's lines between map items (#mapsvg, one with a gradient, one in one colour), for the Link style */
       const svg=TYPE!=='links'||mode==='preview'?'':`<svg id="mapsvg" style="position:absolute;left:0;top:0;width:1200px;height:700px;pointer-events:none"><defs><linearGradient id="lg1"><stop offset="0" stop-color="#B8C419"/><stop offset="1" stop-color="#E30613"/></linearGradient></defs>`+
         `<line class="elmfrom2 elmto4 connectionline" id="connection_2_4" fromsubid="2" tosubid="4" x1="600" y1="150" x2="950" y2="420" stroke="url(#lg1)" stroke-width="2"/><line class="elmfrom5 elmto7 connectionline" id="connection_5_7" fromsubid="5" tosubid="7" x1="600" y1="500" x2="1000" y2="250" stroke="#B8C419" stroke-width="2"/></svg>`;   /* as PRTG 26.4 names them (1.24.0) */
-      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${body}
+      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${TYPE==='bg'&&mode!=='preview'?'<div id="mapview" style="position:absolute;left:0;top:0;width:1200px;height:700px;background-color:#FFFFFF"></div>':''}${body}
         <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');if(s.src)n.src=s.src;else n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
     if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
@@ -84,6 +105,18 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       store=Object.assign({},store,{htmlbefore:q.get('htmlbefore_').replace(/"/g,"'"),htmlafter:q.get('htmlafter_'),width:+q.get('width'),height:+q.get('height'),left:+q.get('left'),top:+q.get('top')});
       return r.fulfill({contentType:'text/html',body:'ok'});
     }
+    if(u.pathname==='/controls/objectdata.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:mapFormHtml()});}
+    if(u.pathname==='/editsettings'){
+      if(pub)return r.fulfill({status:401,body:'no'});
+      if(r.request().headers()['anti-csrf-token']!=='TOK123')return r.fulfill({status:403,body:'bad'});
+      const f=multipart(r.request().postDataBuffer(),r.request().headers()['content-type']||'');MS.sends++;
+      if(/^#[0-9a-f]{6}$/i.test(f.bgcolor_||''))MS.bgcolor=f.bgcolor_.toUpperCase();
+      if(f.usebgimage_==='0'||f.usebgimage_==='1')MS.use=f.usebgimage_;
+      if(f.upfile_&&f.upfile_.file&&f.upfile_.file.length){MS.pic=f.upfile_.file;MS.picType=f.upfile_.type;MS.cb++;}
+      return r.fulfill({contentType:'text/html',body:'<html>ok</html>'});
+    }
+    if(u.pathname==='/controls/mapview.htm')return r.fulfill({contentType:'text/html',body:`<div id="mapview" style="width:1200px;height:700px; background-color: ${MS.bgcolor};${MS.use==='1'&&MS.pic?' background-image:url(/mapbackground/abc.png?id=2252&cachebreaker='+MS.cb+');':''} background-repeat:no-repeat;"></div>`});
+    if(u.pathname.startsWith('/mapbackground/'))return MS.pic?r.fulfill({contentType:MS.picType||'image/png',body:MS.pic}):r.fulfill({status:404,body:''});
     if(/googleapis|gstatic/.test(u.host))return r.fulfill({contentType:'text/css',body:''});
     /* the shared code files, as PRTG serves webroot\javascript\ (to anyone, signed in or not) */
     if(u.pathname.startsWith('/javascript/mapstudio/obj/')){const f=path.join(__dirname,'..',...u.pathname.split('/').filter(Boolean));
@@ -144,6 +177,23 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const s2=await S();
     check('the markers are restyled by Map Studio’s CSS at the start ('+s0.mk+')',/24px\|24px|28px\|36px|22px/.test(s0.mk)||s0.mk.indexOf('rgb(227, 6, 19)')>=0,s0.mk);
     check('the menus change the markers ('+s2.mk+')',s2.mk!==s0.mk,{s0:s0.mk,s2:s2.mk});
+  }
+  if(TYPE==='bg'){   /* 1.25.0: Color, Patterns and Undo change the map's own settings, and the map on this page at once */
+    const live=()=>frame().evaluate(()=>{const m=document.getElementById('mapview');return m?[m.style.backgroundColor,m.style.backgroundImage.slice(0,40)].join('|'):'';});
+    const say=()=>inBar("var n=sh.querySelector('.msb-st');return n?n.textContent:'';");
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Color');await inBar("var b=sh.querySelector('.msb-sw button');b.click();");await p.waitForTimeout(1200);
+    const c1={color:MS.bgcolor,use:MS.use,live:await live(),say:await say()};
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Patterns');await inBar("var b=sh.querySelector('.msb-pt button');b.click();");await p.waitForTimeout(2500);
+    const pw=MS.pic?MS.pic.readUInt32BE(16):0, ph=MS.pic?MS.pic.readUInt32BE(20):0;
+    const c2={use:MS.use,type:MS.picType,size:pw+'x'+ph,color:MS.bgcolor,live:await live(),say:await say()};
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await inBar("var b=[].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Undo';});b.click();");await p.waitForTimeout(2000);
+    const c3={color:MS.bgcolor,use:MS.use,live:await live(),say:await say()};
+    check('Background: a colour sent to the map\u2019s settings and shown at once ('+c1.color+', '+c1.live+')',c1.color==='#14163A'&&c1.use==='0'&&/rgb\(20, 22, 58\)/.test(c1.live)&&/^Done/.test(c1.say),c1);
+    check('Background: a pattern sent as a picture of the map\u2019s size ('+c2.type+' '+c2.size+'), shown at once',c2.use==='1'&&c2.type==='image/png'&&c2.size==='1200x700'&&/url\(/.test(c2.live)&&/^Done/.test(c2.say),c2);
+    check('Background: Undo puts the map\u2019s background back ('+c3.color+', picture '+(c3.use==='1'?'on':'off')+')',c3.color==='#FFFFFF'&&c3.use==='0'&&/rgb\(255, 255, 255\)/.test(c3.live)&&/back to how it was/.test(c3.say),c3);
   }
   if(TYPE==='links'){
     const s2=await S();
