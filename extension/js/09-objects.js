@@ -5540,6 +5540,39 @@ try{
     }
     /* PRTG replaces the whole map, #mapsvg included, on every refresh (about every 30 s), and a new <svg> starts its animation clock at 0, so every moving line jumped back to its start. Each new #mapsvg is set to one clock kept on the top page (the public page reloads its frame), so the movement carries on. */
     function msClock(svg){try{var w=window,c;try{if(window.top&&window.top.document)w=window.top;}catch(x){}c=w.__msClock||(w.__msClock=Date.now());if(svg&&svg.setCurrentTime&&!svg.__msClk){svg.__msClk=1;svg.setCurrentTime((Date.now()-c)/1000);}}catch(e){}}
+    /* 1.24.0: a PRTG line knows the two items it joins (fromsubid, tosubid; id connection_from_to, measured on PRTG 26.4 in View
+       Map and the Map Designer): "from_to" keys the line's own text */
+    function keyOf(l){var a=l.getAttribute('fromsubid'), b=l.getAttribute('tosubid'), m;if(a&&b)return a+'_'+b;m=/connection_(\d+)_(\d+)/.exec(l.id||'');return m?m[1]+'_'+m[2]:'';}
+    /* the text in the middle of a line: in a pill, a filled pill or as text only, as Map Studio's connector labels */
+    /* where along the line its text goes: the middle of the part not covered by the two items it joins (PRTG draws the line from
+       centre to centre, and the items lie over it) */
+    function freeMid(p,key){
+      var L=p.getTotalLength(), sv=document.getElementById('mapsvg'), m=sv&&sv.getScreenCTM&&sv.getScreenCTM(), R=[], i, n=40, a=-1, b=-1, q;
+      if(!m||!key)return L/2;
+      key.split('_').forEach(function(s){
+        [].some.call(document.querySelectorAll('[id^="mapelement_"]'),function(x){
+          if(x.id.split('_').pop()!==s)return false;
+          var r=x.getBoundingClientRect();R.push([(r.left-m.e)/m.a,(r.top-m.f)/m.d,(r.right-m.e)/m.a,(r.bottom-m.f)/m.d]);return true;
+        });
+      });
+      function free(t){q=p.getPointAtLength(L*t/n);return !R.some(function(r){return q.x>=r[0]&&r[2]>=q.x&&q.y>=r[1]&&r[3]>=q.y;});}
+      for(i=0;n>=i;i++)if(free(i)){a=i;break;}
+      for(i=n;i>=0;i--)if(free(i)){b=i;break;}
+      return (a>=0&&b>=a)?L*(a+b)/(2*n):L/2;
+    }
+    function lblOn(g,p,tx,paint,key){
+      var L=p.getTotalLength(), m=p.getPointAtLength(freeMid(p,key)), fs=C.lsize||13, st=C.lbl, x=m.x, y=m.y, gr=el('g',{'class':'mls-lbl'}), t, r, bw;
+      t=el('text',{x:f(x),y:f(y+fs*0.35),'font-family':'Roboto,Segoe UI,Arial,sans-serif','font-size':fs,'font-weight':600,'text-anchor':'middle',fill:st==='solid'?'#ffffff':'#0f172a'});
+      if(st==='plain'){t.setAttribute('stroke','#ffffff');t.setAttribute('stroke-width',f(fs*0.3));t.setAttribute('paint-order','stroke');t.setAttribute('stroke-linejoin','round');}
+      t.textContent=tx;gr.appendChild(t);g.appendChild(gr);
+      if(st==='plain')return;
+      try{bw=t.getBBox().width;}catch(e){bw=0;}
+      if(!(bw>0))bw=tx.length*fs*0.58;
+      bw+=fs*1.3;
+      r=el('rect',{x:f(x-bw/2),y:f(y-fs*0.95),width:f(bw),height:f(fs*1.9),rx:f(fs*0.95),fill:st==='solid'?paint:'#ffffff'});
+      if(st!=='solid'){r.setAttribute('stroke',paint);r.setAttribute('stroke-width',f(Math.max(1.6,fs*0.14)));}
+      gr.insertBefore(r,t);
+    }
     function dashOf(w){
       if(C.dash==='dashed')return [w*2.6,w*1.8];
       if(C.dash==='dotted')return [0.1,w*2.2];
@@ -5548,7 +5581,7 @@ try{
     }
     function draw(){
       if(dead)return;
-      var svg=document.getElementById('mapsvg'), lines, g, old, i, l, x1, y1, x2, y2, paint, o, w=C.width, ds, sum, p, round, ce, lk;
+      var svg=document.getElementById('mapsvg'), lines, g, old, i, l, x1, y1, x2, y2, paint, o, w=C.width, ds, sum, p, round, ce, lk, key, LB=[], ED=window.__mlsEd||null;
       if(!svg)return;
       if(svg.closest&&svg.closest('#mapeditor'))return; /* the editor keeps PRTG's own lines, so a link can still be removed */
       if(mo)mo.disconnect();
@@ -5565,12 +5598,20 @@ try{
           if(isNaN(x1+y1+x2+y2)||(x1===x2&&y1===y2))continue;
           paint=C.color||l.getAttribute('stroke')||'#9aa4af';
           o=geo(C.type,x1,y1,x2,y2);
+          key=keyOf(l);
+          if(ED&&key){   /* the Link style's bar is open: each line can be clicked to give it its text, the chosen one is marked */
+            if(ED.sel===key)g.appendChild(el('path',{d:o,fill:'none',stroke:'#2563eb','stroke-width':f(w+8),'stroke-opacity':'.35','stroke-linecap':'round'}));
+            p=el('path',{d:o,fill:'none',stroke:'#000','stroke-opacity':'0','stroke-width':f(Math.max(18,w+12)),'data-k':key,'class':'mls-hit',style:'pointer-events:stroke;cursor:pointer'});
+            p.addEventListener('click',function(e){var k=e.currentTarget.getAttribute('data-k');e.stopPropagation();if(window.__mlsEd&&window.__mlsEd.pick)window.__mlsEd.pick(k);});
+            LB.push([null,p]);
+          }
           if(C.look&&typeof mkLook==='function'){   /* one of the Connector looks */
             ce=ends(paint);
             lk=mkLook({look:C.look,d:o,paint:paint,w:w,c1:ce[0],c2:ce[1],uid:'mls'+i,anim:!!C.flow,sp:C.sp||1.6});
             g.insertAdjacentHTML('beforeend',lk.defs+lk.body);
             p=el('path',{d:o,fill:'none',stroke:'none'});g.appendChild(p);
             capOn(g,p,false,C.start,w,ce[0]);capOn(g,p,true,C.end,w,ce[1]);
+            if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
             continue;
           }
           if(C.glow)g.appendChild(el('path',{d:o,fill:'none',stroke:paint,'stroke-width':f(w*2.2),'stroke-linecap':'round','class':'mls-glow'}));
@@ -5579,7 +5620,10 @@ try{
           g.appendChild(p);
           capOn(g,p,false,C.start,w,paint);
           capOn(g,p,true,C.end,w,paint);
+          if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
         }
+        for(i=0;i<LB.length;i++)if(LB[i][0])lblOn(g,LB[i][1],LB[i][0],LB[i][2],LB[i][3]);   /* the texts over every line */
+        for(i=0;i<LB.length;i++)if(!LB[i][0])g.appendChild(LB[i][1]);              /* and the places to click on top of them */
         svg.setAttribute('class',(svg.getAttribute('class')||'').replace(/\bmls-(on|off)\b/g,'').trim()+' mls-on');
         msClock(svg);
       }catch(e){
@@ -5612,7 +5656,7 @@ try{
       var svg=document.getElementById('mapsvg');
       if(svg&&!/\bmls-(on|off)\b/.test(svg.getAttribute('class')||''))schedule();
     },1500);
-    window.__mls={stop:function(){dead=true;if(mo)mo.disconnect();clearInterval(tick);var g=document.querySelector('#mapsvg g.mls-g');if(g)g.parentNode.removeChild(g);}};
+    window.__mls={stop:function(){dead=true;if(mo)mo.disconnect();clearInterval(tick);var g=document.querySelector('#mapsvg g.mls-g');if(g)g.parentNode.removeChild(g);},redraw:schedule};
     schedule();
   }
   var LKTYPES=[['straight','Straight (PRTG’s own shape)'],['curve','Curve'],['scurve','S-curve'],['elbow','Elbow (right angles)'],['relbow','Rounded elbow'],['arc','Arc']];
@@ -5621,7 +5665,7 @@ try{
   function blankLK(){
     return {type:'links',cat:'Links',name:'Map Studio Link style',fname:'',initW:48,initH:48,look:lookOf('Minimal'),
       line:'curve',dash:'solid',width:5,opacity:100,glow:true,round:true,colorMode:'status',color:'#2f80ed',bend:22,radius:20,
-      start:'none',end:'none',inset:28,flow:false,flowSec:1.4,calm:false,wait:4,lnlook:'plain'};
+      start:'none',end:'none',inset:28,flow:false,flowSec:1.4,calm:false,wait:4,lnlook:'plain',lbl:'none',lsize:13,texts:{}};
   }
   /* the Connector line looks (LNLOOKS, drawn by mkLook) for the Link style too; plain keeps the Link style's own drawing */
   function lkLook(L){var k=L&&L.lnlook;return (k&&k!=='plain'&&LNLOOKS.some(function(x){return x[0]===k;}))?k:'plain';}
@@ -5672,6 +5716,10 @@ try{
       bend:lkNum(L.bend,4,60,22),radius:lkNum(L.radius,2,80,20),start:end(L.start),end:end(L.end),inset:lkNum(L.inset,0,150,28),flow:!!L.flow};
     var lk=lkLook(L), sec=lkNum(L.flowSec,0.4,20,1.4);
     if(lk!=='plain'){o.look=lk;o.sp=sec>=2.2?3:(sec<=1.0?0.8:1.6);}   /* only then, so plain Link style files stay as they were */
+    if(L.lbl==='pill'||L.lbl==='solid'||L.lbl==='plain'){   /* 1.24.0: each line's own text (keyed "from_to"), set on the map */
+      o.lbl=L.lbl;o.lsize=lkNum(L.lsize,8,30,13);o.texts={};
+      if(L.texts&&typeof L.texts==='object')Object.keys(L.texts).forEach(function(k){var t=String(L.texts[k]||'').slice(0,60);if(/^\d+_\d+$/.test(k)&&t)o.texts[k]=t;});
+    }
     return o;
   }
   function linksCss(L){

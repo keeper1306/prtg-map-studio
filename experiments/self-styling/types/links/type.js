@@ -1,5 +1,5 @@
 /* Link style (restyles every line PRTG draws between the items of a map). Options as in Map Studio's Link style bar: the line look,
-   shape, width, line, colour, ends and motion.
+   shape, width, line, colour, ends and motion; since 1.24.0 also a text in the middle of each line (clicked on the map).
    As Map Studio's file: the item shows a small picture of the line only in PRTG's Map Designer, and nothing on the map itself.
    On the map its spot shows a thin dashed outline and the gear only while the mouse is over it, like the gear of the other objects. */
 const fs=require('fs'), path=require('path');
@@ -12,14 +12,15 @@ const pre=[
   part(/^var LNLOOKS=.*$/m,'LNLOOKS'),
   part(/^function mkLook\(S\)\{[\s\S]*?\n\}$/m,'mkLook'),
   part(/^var LKTH=0;$/m,'LKTH'),
-  part(/^function lookThumb\(look,W,H\)\{[\s\S]*?\n\}$/m,'lookThumb')
+  part(/^function lookThumb\(look,W,H\)\{[\s\S]*?\n\}$/m,'lookThumb'),
+  part(/^function lblThumb\(st\)\{[\s\S]*?\n\}$/m,'lblThumb')
 ].join('\n');
 const LOOKIDS=(new Function(part(/^var LNLOOKS=.*$/m,'LNLOOKS')+';return LNLOOKS;'))().map(x=>x[0]);
 const ids=l=>l.map(x=>x[0]);
 module.exports={
   mstype:'links', build:'buildLinks', blank:'blankLK', pfx:'msls.', noun:'link style', title:'Link style',
   pre:pre,
-  expose:['lkCfg','lkPic','lkAnimOk','lkLook','LKTYPES','LKDASH','LKENDS','LNLOOKS','lookThumb'],
+  expose:['lkCfg','lkPic','lkAnimOk','lkLook','LKTYPES','LKDASH','LKENDS','LNLOOKS','lookThumb','lblThumb'],
   extra:'extra.js',
   spec:{
     lnlook:['enum',LOOKIDS],
@@ -36,7 +37,12 @@ module.exports={
     flow:['bool'],
     flowSec:['enum',['0.8','1.4','3']],
     calm:['bool'],
-    wait:['int',1,10]
+    wait:['int',1,10],
+    /* 1.24.0: the text in the middle of each line: how it is shown, its size, and each line's own text (keyed "from_to" by the
+       two items the line joins; cleaned by cleanSpec in extra.js) */
+    lbl:['enum',['none','pill','solid','plain']],
+    lsize:['int',8,30],
+    texts:['texts',60]
   },
   /* Map Studio's file runs mlsRuntime(settings) with no root: compare files by those settings */
   scriptKey:function(b){const i=b.lastIndexOf(')({');if(i<0)throw new Error('links: no settings in the script');return b.slice(i+1).replace(/\}\)\(\);\s*$/,'').trim();},

@@ -30,6 +30,51 @@
       pfPics(U,pop,'End marker',EXP.LKENDS,function(id){return lkPicBox(EXP.lkPic('end',id));},'end');
       U.pfRange(pop,'Distance from the item centre','inset',0,150);showWhen(U,pop.lastChild,function(e){return e.start!=='none'||e.end!=='none';});
     },'shotsw');
+    /* 1.24.0: a text in the middle of each line. With this bar open on the map, every line can be clicked (the runtime adds a place
+       to click on each, window.__mlsEd); the clicked one is marked and its text is typed here. */
+    var LSEL=null, onMap=!!document.getElementById('mapsvg')&&!inDesigner(), tin=null;
+    function subName(s){
+      var e=null;[].some.call(document.querySelectorAll('[id^="mapelement_"]'),function(x){if(x.id.split('_').pop()===s){e=x;return true;}return false;});
+      var t=e&&e.querySelector('.gtitle,.mst-title'), n=t?String(t.textContent||'').replace(/\s+/g,' ').trim():'';
+      return n?n.slice(0,30):'item '+s;
+    }
+    var tb=U.menu(U.r1,'Text',function(pop){
+      pfPics(U,pop,'Text in the middle of each line',[['none','No text'],['pill','Pill'],['solid','Filled'],['plain','Text only']],function(id){return lkPicBox(EXP.lblThumb(id));},'lbl');
+      U.pfRange(pop,'Text size','lsize',8,30);showWhen(U,pop.lastChild,function(e){return e.lbl!=='none';});
+      var w=U.pf(pop,'Each line\u2019s own text'), info=el('div','note','');w.appendChild(info);
+      tin=el('input','ps');tin.type='text';tin.maxLength=60;tin.placeholder='Text for this line, e.g. 10 Gbps';w.appendChild(tin);
+      var rm=el('button','b','Remove this line\u2019s text');rm.type='button';w.appendChild(rm);
+      function put(v){
+        if(!LSEL)return;
+        var t=JSON.parse(JSON.stringify(U.E().texts||{}));v=String(v||'').replace(/["<>\\]/g,'').slice(0,60);
+        if(v.trim())t[LSEL]=v;else delete t[LSEL];
+        U.d.texts=t;if(v.trim()&&U.E().lbl==='none')U.d.lbl='pill';   /* typing a text shows it */
+        U.change();
+      }
+      tin.addEventListener('input',function(){put(tin.value);});
+      tin.addEventListener('change',function(){U.sync();});
+      rm.addEventListener('click',function(){tin.value='';put('');U.sync();});
+      U.syncs.push(function(){
+        var T=U.E().texts||{}, n=Object.keys(T).length, ab=LSEL?LSEL.split('_'):null;
+        info.textContent=LSEL?('The marked line, from '+subName(ab[0])+' to '+subName(ab[1])+'.'):
+          (onMap?'Click a line on the map to give it its own text.':'Open the map in PRTG and click a line there while this bar is open.')+
+          (n?' '+n+(n===1?' line has':' lines have')+' a text.':'');
+        tin.style.display=rm.style.display=LSEL?'':'none';
+        if(LSEL&&TOPDOC.activeElement!==U.host)tin.value=T[LSEL]||'';
+      });
+    });
+    if(onMap){
+      var ME={sel:null,host:U.host,pick:function(k){
+        ME.sel=LSEL=k;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();
+        if(tb.nextSibling.hidden)tb.click();
+        U.sync();setTimeout(function(){if(tin){tin.focus();tin.select();}},0);
+      }};
+      window.__mlsEd=ME;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();
+      var iv=setInterval(function(){   /* the bar is closed: the lines are no longer clickable */
+        if(U.host.isConnected)return;
+        clearInterval(iv);if(window.__mlsEd===ME){window.__mlsEd=null;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();}
+      },400);
+    }
     var mb=U.menu(U.r1,'Motion',function(pop){
       U.pfCheck(pop,'Animate: it flows along the line','flow');
       showWhen(U,U.pfSelect(pop,'Speed',[['0.8','Fast'],['1.4','Normal'],['3','Slow']],'flowSec').parentNode,function(e){return !!e.flow;});
