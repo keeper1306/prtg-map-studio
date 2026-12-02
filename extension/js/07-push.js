@@ -2705,7 +2705,7 @@ try{
      inside the same wrappers PRTG uses for a map (#mapshow > #mapview), because tables take their look from those. The object's own scripts run, as they do in PRTG;
      PRTG's page scripts are not loaded, so charts PRTG draws with its own plugins (the sparklines) stay empty. */
   var PAD=40, PV={cache:{},pending:{},inflight:{},queue:[],running:0,applied:{}};
-  function pvKeyOf(o,mode){return [o.file,o.target,mapId(),(mode||o.mode)==='content'?'natural':(o.w+'x'+o.h)].join('|');}
+  function pvKeyOf(o,mode){return [o.file,o.target,mapId(),(mode||o.mode)==='content'?'natural':(o.w+'x'+o.h)].concat(o.rows?['rows'+o.rows]:[]).join('|');}
   function pvOn(){return !!($('objlive').checked)&&!!(S.maps&&S.catalog&&mapId());}
   function pvLayer(){var c=$('dcanvas'),l=$('dprev');if(!l){l=document.createElement('div');l.id='dprev';c.insertBefore(l,c.firstChild);}return l;}
   function pvWrap(id){return pvLayer().querySelector('.dprevitem[data-id="'+id+'"]');}
@@ -2876,7 +2876,7 @@ try{
      1.27.1: also the list of sensors under an object (a Graph's bars), which asks for more columns and every row: before, that request
      was dropped here and the bars never drew on the canvas */
   window.addEventListener('message',function(e){
-    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors)$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/};
+    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors)$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas */
     if(!d||d.type!=='pm-hist'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;
@@ -2889,7 +2889,7 @@ try{
   });
   function pvAsk(o){   /* one request for PRTG's drawing of an object, as the designer makes it */
     return sampleGet({kind:'preview',label:'preview',path:'/controls/mapobjectpreview.htm',
-      params:{id:mapId(),count:pvCountFor(o.file),dependency_:o.target,width:o.w,height:o.h,selected:'',mapelements:',*'+o.file+'*',maptitles:',*'+o.name+'*'}}).then(function(r){
+      params:{id:mapId(),count:o.rows||pvCountFor(o.file),dependency_:o.target,width:o.w,height:o.h,selected:'',mapelements:',*'+o.file+'*',maptitles:',*'+o.name+'*'}}).then(function(r){
       var x;
       if(r.error)return {state:'error',msg:r.error};
       if(r.status===401){authNeeded();return {state:'error',msg:'PRTG asked for a login'};}
@@ -2903,7 +2903,7 @@ try{
     var key=pvKeyOf(o), p;
     if(PV.cache[key])return Promise.resolve(PV.cache[key]);
     if(PV.inflight[key])return PV.inflight[key];
-    p=pvAsk({file:o.file,name:o.name,target:o.target,w:o.w,h:o.h}).then(function(ent){
+    p=pvAsk({file:o.file,name:o.name,target:o.target,w:o.w,h:o.h,rows:o.rows||0}).then(function(ent){
       PV.cache[key]=ent;
       if(ent.state==='ok'&&ent.content)PV.cache[pvKeyOf(o,'content')]=ent;   /* a status icon needs no second request once we know it is one */
       delete PV.inflight[key];return ent;
@@ -3922,6 +3922,7 @@ try{
   }
   window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
+  PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
   updateButtons();
   storageGet(function(items){
     if(items.pm_lastServer){$('pushserver').value=items.pm_lastServer;$('pushserver').dispatchEvent(new Event('input'));}

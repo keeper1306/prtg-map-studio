@@ -419,6 +419,32 @@ async function waitForServer() {
       keys.slice(0, 16).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(16).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
+    /* 1.29.0: templates for scenarios in the Layouts panel; one look for every object; a template follows the canvas size */
+    const tp = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
+      window.confirm = () => true;   /* the template takes the place of what is on the canvas */
+      DASHAPI.select(null);
+      document.getElementById('dlaybtn').click(); await wait(400);
+      const grp = () => [].find.call(document.querySelectorAll('#dlaypop .ly-g'), (g) => /Templates for scenarios/.test(g.textContent));
+      const names = [].map.call(grp().querySelectorAll('.ly-n'), (x) => x.textContent);
+      [].find.call(grp().querySelectorAll('.ly-c'), (c) => c.querySelector('.ly-n').textContent === 'NOC wallboard').querySelector('.ly-t').click();
+      await wait(1200);
+      const read = () => DASHAPI.pushItems().filter((x) => DASHAPI.tplCfgOf(x.html)).map((x) => { const c = DASHAPI.tplCfgOf(x.html); return { look: c.look || '', x: x.left, y: x.top, w: x.width, h: x.height }; });   /* the objects (the page background has no settings of its own) */
+      const a = read();
+      const rows = DASHAPI.objectLayout().filter((o) => o.rows === 500).length;   /* the alarms table asks PRTG for more rows on the canvas */
+      const list = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent);
+      const lk = [].find.call(document.querySelectorAll('#dlaypop .ly-looks .ly-t'), (b) => b.getAttribute('data-look') === 'Dashboard light'); if (lk) lk.click();
+      await wait(600);
+      const b = read();
+      DASHAPI.setCanvasSize(1280, 1024); await wait(400);
+      const c = read();
+      return { names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
+    });
+    check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
+      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board' && tp.n === 7 && tp.rows === 1 &&
+      tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
