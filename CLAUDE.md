@@ -277,6 +277,10 @@ real PRTG, the new UI. Since 1.20.0 the gear also shows in PRTG's Map Designer (
 file on a map keep their own looks.
 
 Offered, no answer yet:
+- From the dashboard mockups review (2026-12-01, `docs/HISTORY.md` 1.26.0): a Tile "target" line (KPI tile), Graph Bars sorted top-N
+  with threshold colours, a dashed limit line on Graph, then a chart of several sensors on one time axis; maybe later a machine state
+  timeline and bars inside table cells; a look matching the mockups. Advised against: event list, phone alarm cards, header pickers.
+  Done from that list: the tile grid in Status counts (1.26.0, the owner's choice: in Status counts, not a new object).
 - Refuse http:// connections except localhost, drop `http://*/*` from the manifest (needs a reload),
   decide about the camera tile's http:// address.
 - Build the six "PRTG update test maps" in PRTG and record a "before" list of files with hashes.

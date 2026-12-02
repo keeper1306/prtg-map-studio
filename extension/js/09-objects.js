@@ -2621,7 +2621,7 @@ try{
     {id:'availability',name:'Availability',tiles:['pctup'],reqTag:'',nameHas:'',cap:'of'}
   ];
   function blankSC(){
-    return {type:'status',cat:'Status Counts',name:'Sensor status',fname:'',titleMode:'object',title:'',sub:'',tiles:['up','warning','down','paused'],quiet:true,cap:'of',
+    return {type:'status',cat:'Status Counts',name:'Sensor status',fname:'',titleMode:'object',title:'',sub:'',tiles:['up','warning','down','paused'],quiet:true,cap:'of',show:'counts',order:'worst',calm:false,
       mapTags:true,reqTag:'',nameHas:'',initW:420,initH:200,fit:true,fitW:420,fitH:200,look:lookOf('Corporate blue')};
   }
   function statusFromPreset(id){
@@ -3230,10 +3230,71 @@ try{
       if(mh>0)want=Math.min(want,Math.floor(mh-(root.getBoundingClientRect().top-pv.getBoundingClientRect().top)));
       if(want>0)root.style.height=want+'px';
     }
+    /* 1.26.0: one tile per device or per group under the object, coloured by its worst sensor (PRTG's own status of a device does
+       not say that), from the lists PRTG writes into the file next to the sensors */
+    function num(v){var n=parseInt(String(v==null?'':v).replace(/<[^>]*>/g,'').replace(/[^0-9]/g,''),10);return isNaN(n)?0:n;}   /* PRTG writes a count as a link to the sensors: only its text counts */
+    function tilesOf(list){
+      var RANK={down:0,ack:1,warning:2,unusual:3,unknown:4,paused:5,up:6}, me=String(root.getAttribute('objectid')||''), out=[], i, r, k, n, st, line, t;
+      for(i=0;i<list.length;i++){
+        r=list[i];if(!r||typeof r!=='object')continue;
+        if(C.show==='groups'&&String(r.parentid)!==me)continue;   /* the groups right under the object */
+        n={down:num(r.downsens)+num(r.partialdownsens),ack:num(r.downacksens),warning:num(r.warnsens),unusual:num(r.unusualsens),up:num(r.upsens),paused:num(r.pausedsens),total:num(r.totalsens)};
+        st=n.down?'down':(n.ack?'ack':(n.warning?'warning':(n.unusual?'unusual':(n.up?'up':(n.paused?'paused':'unknown')))));
+        k={down:'Down',ack:'Down (acknowledged)',warning:'Warning',unusual:'Unusual'}[st];
+        t=n[st];
+        line=k?(k+': '+t+(t===1?' sensor':' sensors')):(st==='up'?'Up':(st==='paused'?'Paused':(n.total?'Unknown':'No sensors')));
+        out.push({name:String(r.name||'').replace(/<[^>]*>/g,''),st:st,line:line,rank:RANK[st]});
+      }
+      out.sort(function(a,b){return (C.order==='name'?0:a.rank-b.rank)||a.name.localeCompare(b.name);});
+      return out;
+    }
+    function drawTiles(data){
+      var src=C.show==='groups'?(data.grps&&data.grps.groups):(data.devs&&data.devs.devices), L, i, x, tile, a, b, calm;
+      if(!src||typeof src.length!=='number'){say('This PRTG object file has no list of '+C.show+' yet: install it again');return;}
+      L=tilesOf(src);
+      if(!L.length){say(C.show==='groups'?'No groups under this object':'No devices under this object');return;}
+      clear(body);body.className='sbody sgrid';body.style.gridTemplateColumns='';body.style.gridAutoRows='';
+      /* the tiles fit the object: as many columns as make the tiles biggest; when even small tiles do not all fit, the last one says
+         how many more there are */
+      var W=body.clientWidth, Hh=body.clientHeight, cs=getComputedStyle(body), g=parseFloat(cs.columnGap)||8, n=L.length, best=null, c, rows, tw, th, sc, more=0, cap;
+      if(W>0&&Hh>0){
+        for(c=1;c<=n;c++){rows=Math.ceil(n/c);tw=(W-(c-1)*g)/c;th=C.rowH||(Hh-(rows-1)*g)/rows;if(c>1&&80>tw)break;sc=Math.min(tw/160,th/56);if(!best||sc>best.sc)best={c:c,th:th};}
+        if(best&&30>best.th&&!C.rowH){
+          c=Math.max(1,Math.floor((W+g)/(110+g)));rows=Math.max(1,Math.floor((Hh+g)/(34+g)));cap=c*rows;
+          if(n>cap){more=n-cap+1;L=L.slice(0,cap-1);}
+          best={c:c,th:(Hh-(rows-1)*g)/rows};
+        }
+        if(best){body.style.gridTemplateColumns='repeat('+best.c+',minmax(0,1fr))';body.style.gridAutoRows=Math.max(24,Math.floor(best.th))+'px';body.classList.toggle('tight',44>best.th);}
+      }
+      for(i=0;i<L.length;i++){
+        x=L[i];calm=C.calm&&x.st==='up';
+        tile=document.createElement('div');tile.className='stile sg'+(calm?' q0':'');tile.setAttribute('data-st',x.st);
+        if(!calm){tile.style.setProperty('--bg',C.c[x.st]);tile.style.setProperty('--fg',C.fg[x.st]||C.fg.up);}
+        a=document.createElement('span');a.className='sl';a.textContent=x.name;
+        b=document.createElement('span');b.className='sc';b.textContent=x.line;
+        tile.appendChild(a);tile.appendChild(b);body.appendChild(tile);
+      }
+      if(more){tile=document.createElement('div');tile.className='stile sg q0 smore';a=document.createElement('span');a.className='sl';a.textContent='+'+more+' more';tile.appendChild(a);body.appendChild(tile);}
+      root.setAttribute('data-status','ok');
+      /* drawn again when the object changes size (one watcher at a time) */
+      if(root.__sgRO){try{root.__sgRO.disconnect();}catch(e){}root.__sgRO=null;}
+      if(window.ResizeObserver){
+        var w0=root.offsetWidth, h0=root.offsetHeight, rt=0;
+        root.__sgRO=new ResizeObserver(function(){
+          if(root.offsetWidth===w0&&root.offsetHeight===h0)return;
+          w0=root.offsetWidth;h0=root.offsetHeight;clearTimeout(rt);
+          rt=setTimeout(function(){if(body.classList.contains('sgrid'))drawTiles(data);},150);
+        });
+        root.__sgRO.observe(root);
+      }
+    }
     try{
       var raw=C.full?'{}':findJson();
       if(!raw){say('No sensor data');return;}
       var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, list=C.full||(box&&box.sensors);
+      if(C.show==='devices'||C.show==='groups'){drawTiles(data);return;}
+      if(root.__sgRO){try{root.__sgRO.disconnect();}catch(e){}root.__sgRO=null;}
+      body.className='sbody';body.style.gridTemplateColumns='';body.style.gridAutoRows='';
       if(!list||typeof list.length!=='number'){say('No sensor data');return;}
       var counts={down:0,ack:0,warning:0,unusual:0,up:0,paused:0,unknown:0}, parsed=0, i, k;
       for(i=0;i<list.length;i++){k=classify(list[i]);if(k){counts[k]++;parsed++;}}
@@ -3271,8 +3332,11 @@ try{
     if(!tiles.length)tiles=['up'];
     for(k in c)fg[k]=readableOn(c[k]);
     fg.pctup=fg.up;
-    return {tiles:tiles,quiet:!!S.quiet,cap:(S.cap==='none')?'none':'of',c:c,fg:fg};
+    var o={tiles:tiles,quiet:!!S.quiet,cap:(S.cap==='none')?'none':'of',c:c,fg:fg};
+    if(S.show==='devices'||S.show==='groups'){o.show=S.show;o.order=(S.order==='name')?'name':'worst';o.calm=!!S.calm;var rh={small:64,medium:96,large:140}[S.boxH];if(rh)o.rowH=rh;}   /* 1.26.0 */
+    return o;
   }
+  var SSHOWS=[['counts','Counts of sensors by state'],['devices','One tile per device'],['groups','One tile per group']], SORDERS=[['worst','Worst first'],['name','By name']];   /* 1.26.0 */
   var SBOXH=[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']];
   function statusCss(S,cls,L){
     var r='.'+cls, c=gFrameCss({engine:'ring'},cls,L), muted=(L.muted||L.headColor), fillA=(L.cardA==null?100:L.cardA),
@@ -3288,6 +3352,12 @@ try{
     c.push(r+' .stile .sc{font-family:'+familyStack(L.font)+';font-size:11px;font-size:clamp(9px,min(6cqh,calc(11cqw / var(--n,4))),14px);line-height:1.15;opacity:.85;white-space:normal;max-width:100%;}');
     c.push(r+' .stile.q0{background:'+q0+';color:'+muted+';}');
     c.push(r+' .snone{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:'+muted+';font-size:13px;}');
+    /* 1.26.0: one tile per device or group: name and its worst state, as many columns as fit */
+    c.push(r+' .sbody.sgrid{grid-template-columns:repeat(auto-fill,minmax('+fpx(150)+',1fr));grid-auto-rows:'+(SBH?fpx(SBH):'minmax('+fpx(52)+',1fr)')+';align-content:start;overflow:hidden;}');
+    c.push(r+' .stile.sg{align-items:flex-start;justify-content:center;text-align:left;padding:'+fpx(8)+' '+fpx(12)+';gap:'+fpx(3)+';}');
+    c.push(r+' .stile.sg .sl{font-size:15px;max-width:100%;}');
+    c.push(r+' .stile.sg .sc{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92;}');
+    c.push(r+' .sgrid.tight .stile.sg{padding:'+fpx(2)+' '+fpx(8)+';}'+r+' .sgrid.tight .stile.sg .sc{display:none;}'+r+' .sgrid.tight .stile.sg .sl{font-size:13px;}'+r+' .stile.smore{align-items:center;}');
     return c.join('\n');
   }
   function statusScript(S,L){
@@ -3319,7 +3389,18 @@ try{
     o.push("      count='*'");
     tagFilters(S).forEach(function(tf){o.push('      filter_tags="'+tf+'"');});
     if(nm)o.push("      filter_name='@sub("+nm+")'");
-    o.push("      columns='objid,status=textraw'>");
+    o.push("      columns='objid,status=textraw'>,");
+    /* 1.26.0: the devices and the groups under the object, with their sensors counted by state, for one tile each (at most 100) */
+    [['devs','devices'],['grps','groups']].forEach(function(x){
+      o.push('      "'+x[0]+'":<#table');
+      o.push('      id="<@objectid>"');
+      o.push("      output='json'");
+      o.push("      noraw='1'");
+      o.push("      content='"+x[1]+"'");
+      o.push("      sortby='name'");
+      o.push("      count='100'");
+      o.push("      columns='objid,name,parentid,downsens,partialdownsens,downacksens,warnsens,unusualsens,upsens,pausedsens,totalsens'>"+(x[0]==='devs'?',':''));
+    });
     o.push('    }');
     o.push('    -->');
     o.push('  </div>');
@@ -7075,6 +7156,9 @@ try{
       }));
     }else if(TYPE==='status'){
       b.appendChild(obMenu('Tiles','Which counts to show',function(pop){
+        pfSel(pop,'Shows',function(){return SC.show||'counts';},function(v){SC.show=v;},SSHOWS);
+        pfSel(pop,'Order of the tiles',function(){return SC.order||'worst';},function(v){SC.order=v;},SORDERS);
+        pfChk(pop,'Grey out the tiles that are up',function(){return !!SC.calm;},function(v){SC.calm=v;});
         var SL={up:'Up',warning:'Warning',down:'Down',ack:'Down (acknowledged)',paused:'Paused',unusual:'Unusual',unknown:'Unknown',total:'Total',pctup:'Percent up'};
         pfList(pop,'Tiles shown',function(){return STILES.map(function(k){return [k,SL[k]||k];});},
           function(k){return (SC.tiles||[]).indexOf(k)>-1;},
@@ -8303,6 +8387,9 @@ try{
     sT.appendChild(inText('Subtitle',function(){return SC.sub;},function(v){SC.sub=v;},'for example: Interface sensors'));
     showIf(sT,isStatus);s2.appendChild(sT);
     var st1=section('Status tiles');secIf(st1,isStatus);
+    st1.appendChild(inSel('Shows',function(){return SC.show||'counts';},function(v){SC.show=v;},SSHOWS));
+    st1.appendChild(inSel('Order of the tiles (one tile per device or group)',function(){return SC.order||'worst';},function(v){SC.order=v;},SORDERS));
+    st1.appendChild(inChk('Grey out the tiles that are up (one tile per device or group)',function(){return !!SC.calm;},function(v){SC.calm=v;}));
     SKEYS.forEach(function(k){
       st1.appendChild(inChk('Tile: '+k[1],function(){return SC.tiles.indexOf(k[0])>-1;},function(v){
         var a=SKEYS.map(function(x){return x[0];}).filter(function(x){return x===k[0]?v:SC.tiles.indexOf(x)>-1;});

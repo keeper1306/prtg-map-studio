@@ -257,6 +257,44 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Status counts: one tile per device or group (1.26.0, 2026-12-01)
+
+- Came from the owner's review of 17 dashboard mockups made by another model (IT, OT and MSP; a PDF of pictures, not kept in the
+  repo). Compared with Map Studio's objects (from their option lists, not built): covered are status counts, alarm tables, sunburst,
+  Geo map, gauges with zones, the hour-by-day heatmap, one sensor's graph, process pictures. Missing, by how many mockups need them:
+  a status tile grid (7), a chart of several sensors with a dashed limit line (7), a KPI tile with a "target" line (most), a ranked
+  top-N bar list (8), a table with bars in cells (6), a machine state timeline (1), an event list (2); also phone alarm cards with
+  Acknowledge and header pickers (device, time range), and data PRTG does not have (tickets, SLA targets, OEE). Suggested to the
+  owner: the tile grid inside Status counts (accepted), then a Tile target line and Graph Bars top-N, then the multi-sensor chart;
+  skip the event list, phone cards and pickers. The rest waits for the owner (CLAUDE.md section 6, offered).
+- Measured on the lab PRTG first: `content=devices` under a group or probe lists every device below it (recursive; 21 under the
+  probe), `content=groups` gives each group's `parentid` (the object itself is in the list too); each row has the sensor counts per
+  state (downsens, partialdownsens, downacksens, warnsens, unusualsens, upsens, pausedsens, totalsens). A device's own status is not
+  its worst sensor (a device with 2 sensors down said Up), so a tile's colour comes from the counts. With `noraw='1'` (as Map
+  Studio's files ask) PRTG writes each count as a link to the sensors (`<a href="/sensors.htm?id=..&filter_status=5">2</a>`), empty
+  when 0: only the link's text is the number (the first version read the digits of the address too: fixed, and the harness now
+  writes counts that way).
+- `buildStatus` (09-objects.js) writes two more lists into the file next to the sensors (`"devs"` and `"grps"`, at most 100 rows each,
+  sorted by name, only the columns needed), in every Status counts file, so the choice can change on the map (variants: every choice
+  can change on the map) and it works where no call to PRTG can be made (public links, previews). Cost measured on map 2292 item 6
+  ("1st group", 20 devices): the sensor list 1.8 KB, the device list 7.4 KB, the group list 57 bytes, per refresh, also when it shows
+  counts.
+- `statusRuntime`: Shows counts (as before, the default), a tile per device, or a tile per group (the groups whose parent is the
+  object). Each tile: the name and "Down: 1 sensor", "Warning: 2 sensors", "Up", "Paused", "No sensors"; PRTG's state colours from
+  the look; Order worst first (down, ack, warning, unusual, unknown, paused, up) or by name; "Grey out the tiles that are up". The
+  tiles fit the object (the number of columns that makes them biggest, at least 80 px wide); below 30 px high the tiles are about
+  110 x 34 and the last says "+N more"; below 44 px only the name shows; Box height fixes the row height; a resize draws them again
+  (one ResizeObserver, `root.__sgRO`). Choices: Map Studio's Tiles menu and side panel (`SSHOWS`, `SORDERS`), the object's bar
+  (`types/status`: spec show, order, calm; Shows at the top of Tiles, the counts' own choices only for counts).
+- Checked: harness status ALL PASS (new: a tile per device, worst first, "Warning: 2 sensors", back to counts), compare all
+  identical, jqsim no script broken, Map Studio's tests 33 pass, only the status files changed. Lab PRTG, map 2292 item 6 (on "1st
+  group", 360 x 200; its empty HTML Before kept and written back after, read back identical): counts as before (Up 52, Warning 3,
+  Down 10, Paused 1); a tile per device from its bar: 20 tiles matching PRTG's own counts (10 down, 2 warning, RemoteProbe "No
+  sensors", 7 up, worst first); in 360 x 200: 3 columns, 8 tiles and "+12 more"; made 760 x 330 on screen: all 20 in 6 columns,
+  and back; the Map Designer draws the same.
+- Not checked: a tile per group on the real PRTG (the lab has no group with subgroups under that item; checked on the stand-in only),
+  public links, the new UI, the hover preview (PRTG cuts its lists to 5 rows there).
+
 ## Background as an object (1.25.0, 2026-12-01)
 
 - Step 5 of the owner's second list (CLAUDE.md section 6), the last one. Measured first on a new throwaway map (2294 "Map Studio
