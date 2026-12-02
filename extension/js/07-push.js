@@ -2872,9 +2872,11 @@ try{
     if(!sn)return 'Status: waiting for the preview to report.';
     return 'Status read from this preview: '+(st?(names[st]||st):'none found (this object\u2019s markup carries no status class the tool knows)')+'. Class names in the preview: '+(sn.length?sn.join(' '):'(none)');
   };
-  /* a graph drawn by the tool asks for its history from inside the preview frame; the tool makes the (read-only) request with its own login and answers */
+  /* a graph drawn by the tool asks for its history from inside the preview frame; the tool makes the (read-only) request with its own login and answers.
+     1.27.1: also the list of sensors under an object (a Graph's bars), which asks for more columns and every row: before, that request
+     was dropped here and the bars never drew on the canvas */
   window.addEventListener('message',function(e){
-    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^channels$/,columns:/^[a-z,_]{1,40}$/};
+    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors)$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/};
     if(!d||d.type!=='pm-hist'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;

@@ -257,6 +257,23 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## A Graph's bars on Map Studio's canvas (1.27.1, 2026-12-02)
+
+- Found in 1.27.0, fixed at the owner's request: a Graph set to Bars drew nothing on Map Studio's canvas (with old settings too).
+  Cause: an object in a preview frame gets PRTG data by asking Map Studio (`pm-hist` message; the page makes the read-only request
+  with its own login, `07-push.js`). That answer accepted only what a history graph asks (`content=channels`, columns up to 40
+  characters); the bars ask for `content=sensors`, longer columns and `count=*`, so the request was dropped without an answer and
+  the bars waited (data-g loading). Now `content` may be channels or sensors, columns up to 120 characters, and `count` `*` or a
+  number. Still only `/api/historicdata.json` and `/api/table.json`, still only from this page's own preview frames.
+- Stand-in: `/controls/mapobjectpreview.htm` now fills in `<@objectid>` from `dependency_` as PRTG does (it was left as it was,
+  so the object had no id to ask about); the 1028 sensors got a value and a device. New test: a Graph set to Bars of the sensors
+  below, named by device, on the canvas draws "PRTG Core Server 100 % ; App host 83 %" (read from the sandboxed preview frame with
+  Playwright); without the fix the same test fails. Map Studio's tests 34 pass.
+- Lab PRTG, web copy build 21 (= 1.27.1): a Graph on Root, bars of sensors named Ping, by device, by limits, 5 most: the canvas drew
+  the five highest pings with device names (108, 12, 9, 6, 5 ms) in the look's blue; deleted again. (Build 21's 01-config.js has the
+  changelog's apostrophe as the character, the repository as ’: same text on screen; the installed file was left as it is.)
+- Not checked: the extension itself in Chrome (web copy only, same code).
+
 ## Tile target line and top-N bars (1.27.0, 2026-12-01)
 
 - The two quick wins from the mockups review (1.26.0), as shown to the owner in a mockup first.
@@ -281,8 +298,8 @@ Also offered, not done: machine state in the floating bar (only the side panel h
   bars of sensors named Ping, by device, by limits, 5 most: View Map showed the five highest pings with their device names
   (64, 34, 8, 7, 3 ms), all in the look's blue (none past a limit); the item deleted again (the map's items as before). Web copy
   build 20 (= 1.27.0) runs.
-- Found, not changed: Map Studio's canvas preview of a Graph set to Bars draws no bars (also with the settings from before 1.27.0):
-  the bars are fetched live and show on the map only.
+- Found, not changed then: Map Studio's canvas preview of a Graph set to Bars drew no bars (also with the settings from before
+  1.27.0); fixed in 1.27.1.
 - Not checked: a bar past a limit in yellow or red on the real PRTG (no sensor past a limit among the pings; checked on the
   stand-in), public links (bars need a signed-in session, as before), the new UI.
 
