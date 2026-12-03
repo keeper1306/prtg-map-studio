@@ -248,8 +248,8 @@ async function waitForServer() {
         tiles: [].map.call(document.querySelectorAll('#dashpanel .addgrid .btn'), (b) => b.textContent.trim()) };
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
-    check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Link style|Text|Shape|Fence|Line|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', 'Public links', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       tplUi.panelHidden && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem, panelHidden: tplUi.panelHidden });
@@ -452,6 +452,31 @@ async function waitForServer() {
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
     check('1.29.1: Layouts panel: templates come first, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
+
+    /* 1.30.0: the page fits the window; tiles under three headings; a Look button; the Draft line; the bar under an item at the top
+       of the canvas (not over the toolbar); a gauge given a device opens the device's sensors instead of taking it */
+    const u30 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(300);
+      const pn = document.getElementById('panel'), fits = document.documentElement.scrollWidth <= document.documentElement.clientWidth && (!pn || pn.scrollWidth <= pn.clientWidth + 1);
+      const heads = [].map.call(document.querySelectorAll('#dashpanel .addgrid .addgh'), (x) => x.textContent);
+      const dr = document.getElementById('ddraft'), draft = !dr.hidden && dr.textContent;
+      const lb = document.getElementById('dlookbtn'); lb.click(); await wait(300);
+      const look = { title: document.getElementById('drtitle').textContent, looks: document.querySelectorAll('#dlaypop .ly-looks .ly-t').length, tmpl: document.querySelectorAll('#dlaypop .ly-tmpl').length };
+      lb.click(); await wait(200);
+      const top = [].slice.call(document.querySelectorAll('#dcanvas .ditem')).filter((n) => n.getClientRects().length).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+      DASHAPI.select(parseInt(top.getAttribute('data-id'), 10)); await wait(1200);
+      const fb = document.getElementById('dfbar'), bar = { hidden: fb.hidden, top: fb.getBoundingClientRect().top, scroll: document.getElementById('dscroll').getBoundingClientRect().top };
+      DASHAPI.add('tpl:gauge'); await wait(600);
+      const g = DASHAPI.selected(), dev = document.querySelector('#tgttree .trn[data-type="device"]');
+      if (dev) dev.click(); await wait(1000);
+      const g2 = DASHAPI.selected();
+      return { fits, heads, draft, look, bar, gauge: { dev: !!dev, before: g.p.target.id, after: g2.p.target.id, msg: document.getElementById('tgtmsg').textContent, sensors: document.querySelectorAll('#tgttree .trn[data-type="sensor"]').length } };
+    });
+    check('1.30.0: page and side panel fit (no sideways scroll), tiles in three groups, Look button, Draft line, bar not over the toolbar, a gauge asks for a sensor',
+      u30.fits && u30.heads.join('|') === 'Live data|Text and shapes|Map tools' && u30.draft === 'Draft: publish to update PRTG' &&
+      u30.look.title === 'Look' && u30.look.looks > 0 && u30.look.tmpl === 0 && !u30.bar.hidden && u30.bar.top >= u30.bar.scroll &&
+      u30.gauge.dev && u30.gauge.after === u30.gauge.before && /^A gauge needs a sensor, not a device/.test(u30.gauge.msg) && u30.gauge.sensors > 0, u30);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {

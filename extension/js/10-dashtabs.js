@@ -94,6 +94,17 @@ try{
     });
     ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
     ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
+    /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
+       A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
+    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
+      ['Text and shapes',['tpl:text','tpl:shape']],['Map tools',['tpl:links','mapdir','#mapbgbtn','#showexisting']]], used=[];
+    GROUPS.forEach(function(G){
+      var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
+      if(!bs.length)return;
+      var hd=document.createElement('div');hd.className='addsub addgh';hd.textContent=G[0];grid.appendChild(hd);
+      bs.forEach(function(b,i){grid.appendChild(b);b.classList.add(i%4>=2?'tipr':'tipl');used.push(b);});
+    });
+    [].forEach.call(grid.querySelectorAll('.btn'),function(b){if(used.indexOf(b)<0&&!b.classList.contains('tplt')){grid.appendChild(b);}});   /* any tile not named above stays, at the end */
   })();
   /* the same line icons the Objects tab uses, on the Build buttons */
   (function(){
