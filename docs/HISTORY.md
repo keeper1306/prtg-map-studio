@@ -257,6 +257,37 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Install state in step 1, empty canvas start, a stand-in with a reading (1.32.0, 2026-12-02)
+
+The third release from the two UI reviews, with a request the owner added while it was being made: step 1 should say that the
+objects must be installed and whether they are up to date. What changed:
+- **Setup box first in step 1** (`#tsbox` moved to the top of `#mapfs`), titled "Map Studio's objects on your PRTG server", with
+  why ("must be installed on the PRTG server once, and again after a Map Studio update"). Green with a check mark when all 16 are
+  up to date (the install script button and the why are hidden then), amber with the summary and the install script otherwise.
+  When some are missing or older (`tsWarn` in 07): a chip in the canvas toolbar row ("Objects not installed: step 1" or "Objects
+  need an update: step 1", `#tschip`) and a line before "Publishing to" (`#tswarn-pub`), each going back to step 1. A first try
+  put a line above the Design tiles: that sticky area grew and covered the background panel (a test caught it); a line above the
+  canvas pushed it down so the object's bar had no room (the 1.30.0 test caught it); hence the chip.
+- **Empty canvas** (`#dempty` in `#dscroll`, `emptySync` in 06, called from `draftSync` and on `exchanged`): "Start your map" with
+  A template (opens Layouts, scrolled to the templates), An object (Design step, the tiles flash), An existing map (step 1, the map
+  list focused and flashing). Hidden as soon as there is an item, or a loaded map's items show on the canvas.
+- **Stand-in sensor with a reading** (`resolveDefaults` in 07): the owner had chosen "sample data" for objects waiting for a
+  sensor. Measured first on the lab PRTG with all ten data objects on their stand-ins: Table, Donut, Sunburst, Status counts, Icon
+  and Geo map showed real data; Graph ("No data yet"), Gauge ("No data"), Tile (a big red "No data") and Industrial (lamps grey)
+  showed nothing, because the stand-in sensor, PRTG's Probe Health, had no reading there. On System Health the same objects drew
+  real data. So instead of invented numbers (which would have meant changing every object's code and reinstalling), the stand-in is
+  now the first of System Health, Probe Health, Core Health, any sensor, that has a reading (`hasReading`: a digit in `lastvalue`,
+  not Disabled or No data; 25 per name). System Health first: a gauge on Core Health (main channel Age of Code, in days) drew
+  nothing at all. Industrial stays grey on any ordinary sensor (its lamps need a machine-state sensor): calm, not alarming.
+  A stand-in you chose yourself (Preview with) is kept as before.
+
+Checked: 40 tests (new: the box first in step 1 and amber on the stand-in PRTG, the chip, the Publish line, the empty canvas and its
+three buttons). Playwright at 1390x800. On the lab PRTG (web copies 35 and 36, the same code): the box green ("All 16 ... up to
+date"), no chip, the start card on the empty canvas and An object; Graph, Gauge and Tile on the System Health stand-in drew 100 %
+with a reading, Industrial grey. Not checked: the amber state on the real PRTG (all objects there are up to date), the Chrome
+extension itself.
+Found, not fixed: the Gauge draws nothing (not even "No data") on Core Health.
+
 ## Typing a Text object's words on the canvas (1.31.1, 2026-12-02)
 
 The owner asked (while 1.31.0 was being released) for the words of a Text object to be editable right on the canvas.

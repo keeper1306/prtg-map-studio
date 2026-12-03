@@ -3125,9 +3125,12 @@ try{
     $('defsname').textContent=on?(s?(s.name+(DEF.sUser?'':' (found automatically)')):(DEF.looking?'looking\u2026':'none found')):'\u2013';
     ['defgchange','defschange','defreset'].forEach(function(id){$(id).disabled=!on;});
   }
-  /* the sensor to preview with: PRTG's own Probe Health or Core Health sensor if there is one, else the first sensor there is */
+  /* the sensor to preview with: PRTG's own System Health, Probe Health or Core Health sensor with a reading, else the first sensor there is
+     (1.32.0: System Health first, a percentage every object can show; on the lab PRTG Probe Health had no reading and a gauge on Core
+     Health, whose main channel is Age of Code in days, drew nothing) */
   function resolveDefaults(){
-    var sv={}, tries=['Probe Health','Core Health',''], i=0, pending=0;
+    var sv={}, tries=['System Health','Probe Health','Core Health',''], i=0, pending=0;
+    function hasReading(x){var v=String(x&&x.lastvalue==null?'':x.lastvalue);return /[0-9]/.test(v)&&!/disabled|no data/i.test(v);}
     try{sv=JSON.parse(localStorage.getItem(defKey())||'{}')||{};}catch(e){}
     DEF.gUser=sv.g||null;DEF.sUser=sv.s||null;DEF.sAuto=null;DEF.dAuto=null;DEF.gAuto=null;
     if(!S.catalog){DEF.looking=false;defShow();pvPaneShow();return;}
@@ -3146,10 +3149,12 @@ try{
     function nextSensor(){
       var nm, p;
       if(i>=tries.length){done();return;}
-      nm=tries[i++];p={content:'sensors',columns:tgtColumns('sensors'),count:1};if(nm)p.filter_name='@sub('+nm+')';
+      nm=tries[i++];p={content:'sensors',columns:tgtColumns('sensors')+',lastvalue',count:25};if(nm)p.filter_name='@sub('+nm+')';
       http('GET','/api/table.json',p).then(function(t){
-        var j=parseJson(t,'The sensor list'), a=(j&&j.sensors)||[];
-        if(a.length){DEF.sAuto={id:a[0].objid,name:tgtLabel('sensors',a[0])};done();}
+        var j=parseJson(t,'The sensor list'), a=(j&&j.sensors)||[], b=a.filter(hasReading);
+        /* 1.32.0: a sensor with a reading, so a gauge, graph or tile shows real data at once (measured: PRTG's Probe Health can have
+           none, and every sensor object then showed No data); a name with none of them tries the next name */
+        if(b.length||(a.length&&i>=tries.length)){DEF.sAuto={id:(b[0]||a[0]).objid,name:tgtLabel('sensors',b[0]||a[0])};done();}
         else nextSensor();
       },function(){nextSensor();});
     }
@@ -3945,19 +3950,40 @@ try{
     if(!box)return;
     box.hidden=!L.length;
     list.textContent='';
-    if(!TS.cat){sum.textContent='Connect to PRTG to see which of Map Studio\u2019s '+L.length+' objects are installed there.';sum.className='note pst';return;}
+    box.classList.remove('ok','warn');
+    if(!TS.cat){sum.textContent='Connect to PRTG to check whether Map Studio\u2019s '+L.length+' objects are installed there and up to date.';sum.className='note pst';tsWarn(null);return;}
     L.forEach(function(T){
       var k=TS.st[T.t]||'checking', w=TSWORD[k], li=document.createElement('li'), b=document.createElement('b'), s=document.createElement('span');
       n[k]++;b.textContent=T.title;s.textContent=w[0];s.className='tsst '+w[1];li.appendChild(b);li.appendChild(s);list.appendChild(li);
     });
     if(n.checking)sum.textContent='Checking what is installed in PRTG\u2026';
-    else if(n.ok===L.length)sum.textContent='All '+L.length+' objects are installed in PRTG and up to date.';
+    else if(n.ok===L.length)sum.textContent='\u2713 All '+L.length+' Map Studio objects are installed on this PRTG server and up to date.';
     else{
       if(n.ok)parts.push(n.ok+' up to date');if(n.old)parts.push(n.old+' older version');if(n.missing)parts.push(n.missing+' not installed');if(n.there)parts.push(n.there+' installed (version not checked)');
-      sum.textContent=parts.join(', ')+'. '+(n.old||n.missing?'Install them with the script below, then press Check again.':'');
+      sum.textContent=parts.join(', ')+'. '+(n.old||n.missing?'Download the install script below, run it on the PRTG server, then press Check again.':'Choose a map to check their versions.');
     }
     sum.className='note pst'+((n.old||n.missing)&&!n.checking?' warn':(n.ok===L.length?' ok':''));
     $('tsdet').open=!!((n.old||n.missing)&&!n.checking)||$('tsdet').open;
+    if(!n.checking){box.classList.toggle('ok',n.ok===L.length);box.classList.toggle('warn',!!(n.old||n.missing));}
+    tsWarn(n.checking?null:n);
+  }
+  /* 1.32.0: the canvas and the Publish step say so too when objects are missing or older, with a way back to step 1 */
+  function tsWarn(n){
+    var bad=n?(n.old||0)+(n.missing||0):0, what=bad?(n.missing&&n.old?'not installed or older':(n.missing?'not installed':'an older version')):'';
+    var long=bad?(bad+(bad===1?' Map Studio object is ':' Map Studio objects are ')+what+' on this PRTG server, so '+(bad===1?'it':'they')+' may not show. Install them in step 1 (Map).'):'';
+    function go(){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));$('tsbox').scrollIntoView({block:'nearest'});}catch(e){}}
+    /* over the canvas: a short chip in the toolbar row (a line there would move the canvas down) */
+    var row=document.querySelector('#dashstage .stage-head .undoredo'), c=$('tschip');
+    if(row&&!c){c=document.createElement('button');c.type='button';c.id='tschip';c.hidden=true;c.addEventListener('click',go);row.appendChild(c);}
+    if(c){c.hidden=!bad;c.textContent=bad?(n.missing?'Objects not installed: step 1':'Objects need an update: step 1'):'';c.title=long;}
+    /* in the Publish step: a line before "Publishing to" */
+    var pt=$('pushto'), w=$('tswarn-pub'), bt;
+    if(!w&&pt){
+      w=document.createElement('div');w.id='tswarn-pub';w.className='tswarn';w.setAttribute('role','status');w.appendChild(document.createElement('span'));
+      bt=document.createElement('button');bt.type='button';bt.className='btn ghost sm';bt.textContent='Go to step 1';bt.addEventListener('click',go);
+      w.appendChild(bt);pt.parentNode.insertBefore(w,pt);
+    }
+    if(w){w.hidden=!bad;w.firstChild.textContent=long;}
   }
   /* every object file and its code file, as Map Studio carries them */
   function tsFiles(){

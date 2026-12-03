@@ -276,12 +276,12 @@ item. The new types carry Map Studio's own builder code (copied from 09-objects.
 real PRTG, the new UI. Since 1.20.0 the gear also shows in PRTG's Map Designer (see E above). Still open: moving the item. Each item keys its CSS on its own id (`scopeCss` in `common/kit.js`), so two copies of one
 file on a map keep their own looks.
 
-**UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases. 1.30.0 and
-1.31.0 done. Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas
+**UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,
+1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas
 objects; the owner does not use the Object builder (kept, as a small Advanced tab); objects waiting for a sensor show sample data,
-not a "Choose a sensor" card. Next, 1.32.0 (ask before starting): an empty canvas offering a template, an object or an existing
-map, and sample data for objects without a sensor, in Map Studio only with a small "Sample" tag (the tag is Claude's suggestion,
-not yet confirmed). Later: measure why objects on a loaded map show empty. Left as they are: the Table bar's first level, Public links.
+not a "Choose a sensor" card. Instead of invented sample data, 1.32.0 starts sensor objects on a stand-in that has a reading
+(measured: the empty ones were a stand-in with no reading). Later: measure why objects on a loaded map show empty; the Gauge
+draws nothing on Core Health (Age of Code channel). Left as they are: the Table bar's first level, Public links.
 
 Offered, no answer yet:
 - From the dashboard mockups review (2026-12-01, `docs/HISTORY.md` 1.26.0): a dashed limit line on Graph, then a chart of several

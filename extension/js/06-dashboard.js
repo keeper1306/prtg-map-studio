@@ -3532,7 +3532,27 @@ try{
     el.hidden=!(dirty||pub);el.classList.toggle('ok',pub);
     el.textContent=pub?'Published to PRTG':'Draft: publish to update PRTG';
     el.title=pub?'The canvas is as it was when you last published it.':'What is on this canvas is kept in this browser only. The PRTG map changes when you publish (step 3).';
+    emptySync();
   }
+  /* 1.32.0: an empty canvas offers three ways to start: a template, an object, or a map already in PRTG */
+  function emptySync(){
+    var e=document.getElementById('dempty');if(!e)return;
+    e.hidden=D.items.length>0||!!canvas.querySelector('.dexitem');   /* a loaded map's own items count too */
+  }
+  (function(){
+    var e=document.getElementById('dempty');if(!e)return;
+    function flash(sel){var g=document.querySelector(sel);if(!g)return;g.classList.remove('deflash');void g.offsetWidth;g.classList.add('deflash');setTimeout(function(){g.classList.remove('deflash');},1800);}
+    e.addEventListener('click',function(ev){
+      var b=ev.target.closest?ev.target.closest('button[data-go]'):null, k=b&&b.getAttribute('data-go');
+      if(!k)return;
+      if(k==='tmpl'){railOpen('layouts');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
+      else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
+      else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}
+    });
+    ['mousedown','dblclick'].forEach(function(n){e.addEventListener(n,function(ev){ev.stopPropagation();});});
+    document.addEventListener('exchanged',emptySync);
+    emptySync();
+  })();
   function commit(){
     var now=snapModel();
     if(now!==committed){

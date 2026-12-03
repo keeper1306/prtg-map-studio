@@ -526,6 +526,24 @@ async function waitForServer() {
     check('1.31.1: double-click a Text object to type its words on the canvas; Enter keeps them, Esc does not, Undo takes them back',
       u311.opened && u311.barHidden && u311.a === 'Core network\nBuilding A' && u311.gone && u311.barBack && u311.b === u311.a && u311.undone !== u311.a, u311);
 
+    /* 1.32.0: step 1 starts with the objects' install state (the stand-in has most of them missing), a chip over the canvas and a
+       line in Publish say so; an empty canvas offers a template, an object or an existing map */
+    const u32 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
+      const ts = $('tsbox'), prev = ts.previousElementSibling, chip = $('tschip'), pw = $('tswarn-pub');
+      const st = { top: !prev && ts.parentNode.parentNode.id === 'mapfs', warn: ts.classList.contains('warn'), why: /must be installed/.test(ts.textContent),
+        chip: !!chip && !chip.hidden && chip.textContent, pub: !!pw && !pw.hidden && /not installed/.test(pw.textContent) };
+      const full = !$('dempty').hidden;
+      $('dlayout').value = JSON.stringify({ w: 1920, h: 1080, items: [], nextId: 1 }); $('dload').click(); await wait(300);
+      const empty = !$('dempty').hidden, btns = [].map.call(document.querySelectorAll('#dempty button[data-go]'), (b) => b.getAttribute('data-go')).join(',');
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(200);
+      document.querySelector('#dempty button[data-go=obj]').click(); await wait(200);
+      const step = document.body.getAttribute('data-dstep');
+      return { st, full, empty, btns, step };
+    });
+    check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers three ways to start',
+      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'tmpl,obj,map' && u32.step === 'add', u32);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
