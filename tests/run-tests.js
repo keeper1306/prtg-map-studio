@@ -622,6 +622,23 @@ async function waitForServer() {
     check('1.36.0: all 18 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
       u36.n === 18 && u36.pics === 18 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
+    /* 1.37.0: the dark look's palette; the header's name in two lines; nothing faded with transparency in the dark look */
+    const u37 = await page.evaluate(() => {
+      const H = document.documentElement, cs = (el) => getComputedStyle(el), q = (s) => document.querySelector(s);
+      const was = H.getAttribute('data-theme'); MSTHEME.set('dark');
+      const ico = [].slice.call(document.querySelectorAll('.ico')).filter((b) => b.offsetParent), on = ico.filter((b) => !b.disabled)[0], off = ico.filter((b) => b.disabled)[0];
+      const fake = document.createElement('button'); fake.className = 'btn'; fake.disabled = true; fake.textContent = 'x'; document.getElementById('dashpanel').appendChild(fake);
+      const r = { wm1: q('header h1 .wm1').textContent, wm2: cs(q('header h1 .wm2')).color, ver: !!q('header h1 .wm2 #ver'), text: cs(H).getPropertyValue('--ms-text').trim(),
+        icon: on && cs(on).color, offColor: off && cs(off).color, offOpacity: off && cs(off).opacity, btnOff: cs(fake).opacity + ' ' + cs(fake).color,
+        canvasText: cs(document.getElementById('dcanvas')).getPropertyValue('--fg-ink').trim() };
+      fake.remove(); MSTHEME.set('light'); r.lightWm2 = cs(q('header h1 .wm2')).color; MSTHEME.set(was || 'dark');
+      return r;
+    });
+    check('1.37.0: dark look from one palette (icons #cbd5e1, disabled #536174 without fading); header "PRTG Map" over a cyan "Studio"; the canvas keeps the light colours',
+      u37.wm1 === 'PRTG Map' && u37.wm2 === 'rgb(34, 197, 234)' && u37.ver && u37.text === '#f1f5f9' && u37.icon === 'rgb(203, 213, 225)' &&
+      (!u37.offColor || (u37.offColor === 'rgb(83, 97, 116)' && u37.offOpacity === '1')) && u37.btnOff === '1 rgb(83, 97, 116)' &&
+      u37.canvasText !== '' && !/ms-/.test(u37.canvasText) && u37.lightWm2 === 'rgb(0, 174, 239)', u37);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
