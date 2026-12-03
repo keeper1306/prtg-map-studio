@@ -505,6 +505,27 @@ async function waitForServer() {
       u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 0 &&
       /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && u31.obj === 'Advanced: Object builder' && u31.objW < u31.dashW, u31);
 
+    /* 1.31.1: a Text object's words are typed right on the canvas (double-click; Enter keeps them, Esc does not; one Undo step) */
+    const u311 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(300);
+      DASHAPI.add('tpl:text'); await wait(800);
+      const id = DASHAPI.selected().id, txt = () => JSON.parse(DASHAPI.layoutText()).items.find((x) => x.id === id).p.cfg.txt;
+      const key = (t, k, sh) => t.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: !!sh, bubbles: true, cancelable: true }));
+      const dbl = () => document.querySelector('#dcanvas .ditem[data-id="' + id + '"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+      dbl(); await wait(200);
+      let ta = document.querySelector('textarea.txedit');
+      const opened = !!ta && document.activeElement === ta, barHidden = document.getElementById('dfbar').style.opacity === '0';
+      ta.value = 'Core network\nBuilding A'; key(ta, 'Enter'); await wait(300);
+      const a = txt(), gone = !document.querySelector('textarea.txedit'), barBack = document.getElementById('dfbar').style.opacity === '';
+      dbl(); await wait(200); ta = document.querySelector('textarea.txedit'); ta.value = 'not kept'; key(ta, 'Escape'); await wait(300);
+      const b = txt();
+      document.getElementById('dundo').click(); await wait(300);
+      return { opened, barHidden, a, gone, barBack, b, undone: txt() };
+    });
+    check('1.31.1: double-click a Text object to type its words on the canvas; Enter keeps them, Esc does not, Undo takes them back',
+      u311.opened && u311.barHidden && u311.a === 'Core network\nBuilding A' && u311.gone && u311.barBack && u311.b === u311.a && u311.undone !== u311.a, u311);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
