@@ -62,6 +62,7 @@ extension/            the extension itself; no build step, no dependencies
   js/10-dashtabs.js   Map / Design / Push tabs
   js/11-start.js      buildPresets(); render();  (must stay last)
   icons/, img/        PNGs
+tools/darklook.js     writes the dark look’s colours into app.html from the light list (node tools/darklook.js)
 tests/                stand-in PRTG server (mock-prtg.py) + Playwright checks (run-tests.js); not shipped logic
 dashboards/mockups/   generator for the three "mockup" dashboard objects (node gen.js <out>)
 .github/ISSUE_TEMPLATE/  problem.yml and idea.yml (the in-tool Feedback button fills them)
@@ -131,6 +132,9 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   stylesheet is a name in one list (`--bg-`/`--fg-`/`--bd-`/`--sh-` + the colour) with a dark value in the `html[data-theme="dark"]`
   block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map. Since 1.36.0 the page font is
   Roboto Condensed 400 and the Design tiles have coloured pictures (`CI` in 10-dashtabs.js); the canvas keeps Roboto 300.
+  Since 1.37.0 the dark values come from a small palette at the top of the dark block (`--ms-text`, `--ms-muted`, `--ms-icon`,
+  `--ms-accent`, `--ms-border`, `--ms-disabled` ...), written by `tools/darklook.js`: run it after adding a colour, don't edit the
+  block by hand. The dark look fades nothing with opacity (disabled = `--ms-disabled`).
 - **Status colours are always PRTG's own** (up `#B8C419`, warning `#F5C500`, down `#E30613`, unusual
   `#F59C00`, paused `#477EC0`, unknown `#878787`). A look never changes them; only the Colors menu does.
   New objects start in the Corporate blue look.
@@ -288,6 +292,13 @@ item. The new types carry Map Studio's own builder code (copied from 09-objects.
 `docs/HISTORY.md`, "Self-styling test objects" and "Self-styling Geo map and Link style"); not checked: public links on the
 real PRTG, the new UI. Since 1.20.0 the gear also shows in PRTG's Map Designer (see E above). Still open: moving the item. Each item keys its CSS on its own id (`scopeCss` in `common/kit.js`), so two copies of one
 file on a map keep their own looks.
+
+**Owner’s dark-look review (2026-12-03)**, three releases agreed (`docs/HISTORY.md` 1.37.0); ask before each of 2 and 3:
+1. Done in 1.37.0: contrast and palette (`--ms-*`), no purple-blue, nothing faded, header "PRTG Map" over a cyan "Studio".
+2. Button looks (default #CBD5E1 on #172436, hover white on #25364A, on #22C5EA on #103B4D, disabled #536174, delete #EF4444),
+   the 1-2-3 steps as plain numbered tabs with a thin cyan underline (no circles, no green), the zoom bar with - and +, a cyan
+   track and white thumb (double-click the number for 100 %; typing a number stays), the Connect button's contrast.
+3. Spacing and text sizes on a 4 px grid (12/13/14 px, radius 6 and 8), keeping the four-column tiles and the compact page.
 
 **UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,
 1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas

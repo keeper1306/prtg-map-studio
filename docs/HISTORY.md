@@ -257,6 +257,42 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Dark look review, release 1: contrast, palette, header (1.37.0, 2026-12-03)
+
+The owner brought a review of the dark look (contrast, purple toolbar accents, spacing and type, zoom bar, the 1-2-3 steps) with a
+suggested palette, and asked what Claude thought. Agreed plan, three releases: 1 colours, contrast and header (this one); 2 button
+looks, the 1-2-3 steps as plain numbered tabs, the zoom bar; 3 spacing and text sizes. Owner: "Yes, start release 1".
+
+Measured before: 8 text colours of the dark look were below WCAG AA (4.5:1) on its panels, the worst about 2.8:1 (hints, disabled
+labels). The "purple" was not a purple: it was Map Studio's navy `--blue` (#050F34) lightened by the 1.35.0 colour maths to
+#617ff0, used for headings and the round toolbar buttons (`.ico`); the light blue tints had become royal blue (#13xx5b) and the
+light red tints purple (red mixed over navy).
+
+What changed (dark look only, apart from the header):
+- The dark block starts with a small palette, `--ms-text` #f1f5f9, `--ms-text2` #b0bece, `--ms-muted` #8b9bb0, `--ms-icon`
+  #cbd5e1, `--ms-accent` #22c5ea, `--ms-border` #334155, `--ms-disabled` #536174 and a few more (button states for release 2,
+  header, soft bands, cyan tints); every grey text, icon and border of the dark look points at one of them. The block is written by
+  `tools/darklook.js` (new in the repository; it was a scratch script in 1.35.0), which reads the light list and rewrites only the
+  block between "dark: begin" and "dark: end". Running it twice changes nothing (checked).
+- Grey text by its light-look lightness: dark text to `--ms-text`, mid greys to `--ms-text2` and `--ms-muted`, the palest
+  (used only for disabled things) to `--ms-disabled`. The navy headings and toolbar icons to `--ms-icon`; cyan text and the cyan
+  and strong blue borders to `--ms-accent`. Blue tints to slate (`--ms-soft`, `--ms-soft2`), cyan tints to `--ms-cyantint`,
+  warm tints mixed over a neutral base (no purple). Status colours (red, amber, green) only lighter; reds to at least 71 % lightness.
+- The small purple "MS" tags (Map Studio's own objects in lists) keep their purple: they mark something. Their bold label text in the
+  dark look is a lighter purple (#a78bfa).
+- Nothing faded with opacity in the dark look: disabled buttons (`.btn`, `.ico` and five more) are opacity 1, `--ms-disabled`
+  text, no fill; switched-off groups (`.offgroup`, `.objlist.off`, `.bgesec.bgeoff`, ...) use `filter:grayscale(.8)
+  brightness(.78)` instead. The light look keeps its own opacity rules.
+- Header (both looks; it is navy in both): the owner's logo at 40 px, "PRTG Map" (13 px, white) over "Studio" (23 px, cyan:
+  `--fg-cyan2`, #00AEEF light, #22C5EA dark), the version small and grey after "Studio" (still opens the changes window), the
+  tagline after a thin line. The header is 6 px lower than before.
+
+Checked: 47 tests (new: the palette, the header, a disabled button without fading, the canvas keeping its light colours). A scan of
+every visible text on the Map, Design and Publish steps and the Feedback window in the dark look: all at 4.5:1 or more except the
+green "done" step numbers (white on green, 3.5:1), which release 2 replaces. Light look: every screen pixel-identical to 1.36.2
+with the header hidden (only the animated connection dot differs). Not checked on the real PRTG (nothing that goes into PRTG changed).
+Left for release 2: the Connect button (white on bright cyan, also in the light look).
+
 ## No separate Camera tile (1.36.2, 2026-12-03)
 
 The owner: "wasn't the camera a tile option? I don't want it as a separate object", and asked whether Industrial would suit it better.

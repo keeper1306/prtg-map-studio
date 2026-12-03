@@ -274,186 +274,219 @@
   --sh-000000-25:rgba(0,0,0,.25);
   --sh-000000-35:rgba(0,0,0,.35);
 }
-
 /* dark: begin */
-/* 1.35.0: the dark look (the switch in the header). Each colour of the list above, as it is in the dark look. */
+/* 1.35.0: the dark look (the switch in the header). Each colour of the list above, as it is in the dark look.
+   1.37.0: made from one small palette, the --ms- names first; change a colour there and every part using it follows.
+   Made by a script from the light list: text, icons and borders meet WCAG AA on the dark panels. */
 html[data-theme="dark"]{color-scheme:dark;
+  --ms-text:#f1f5f9;   /* main text */
+  --ms-text2:#b0bece;   /* secondary text */
+  --ms-muted:#8b9bb0;   /* hints, muted text */
+  --ms-icon:#cbd5e1;   /* icons and headings */
+  --ms-accent:#22c5ea;   /* the active colour */
+  --ms-border:#334155;   /* panel borders */
+  --ms-border2:#2a374a;   /* thin dividers */
+  --ms-border3:#475569;   /* outlines of fields */
+  --ms-disabled:#536174;   /* disabled controls */
+  --ms-btn:#172436;   /* button */
+  --ms-btnhover:#25364a;   /* button under the mouse */
+  --ms-btnon:#103b4d;   /* button that is on */
+  --ms-danger:#ef4444;   /* delete, confirm */
+  --ms-head:#0b1220;   /* the header */
+  --ms-soft:#1b2a3e;   /* soft bands and cards */
+  --ms-soft2:#182638;   /* very light tints */
+  --ms-cyantint:#103b4d;   /* cyan tints */
+  --ms-cyantint2:#14303f;   /* light cyan tints */
+  --bg-blue:var(--ms-head);
   --bg-g10:#0f1728;
   --bg-g20:#0b111e;
   --bg-g5:#121c2f;
-  --bg-soft:#132d5b;
-  --fg-blue:#617ff0;
-  --fg-cyan:#52c7ff;
-  --fg-cyan2:#52d0ff;
-  --fg-g90:#c6cddd;
-  --fg-ink:#8394ce;
-  --bd-g10:#263758;
-  --bd-g20:#2c3f67;
-  --bd-line:#193b89;
-  --sh-g20:#263759;
+  --bg-soft:var(--ms-soft2);
+  --fg-blue:var(--ms-icon);
+  --fg-cyan:var(--ms-accent);
+  --fg-cyan2:var(--ms-accent);
+  --fg-g90:var(--ms-text);
+  --fg-ink:var(--ms-text);
+  --bd-blue:var(--ms-accent);
+  --bd-cyan:var(--ms-accent);
+  --bd-cyan2:var(--ms-accent);
+  --bd-g10:var(--ms-border);
+  --bd-g20:var(--ms-border);
+  --bd-line:var(--ms-border);
+  --sh-g20:var(--ms-border);
   --bg-ffffff:#152137;
   --bg-ffffff-14:rgba(18,28,48,0.14);
   --bg-ffffff-60:rgba(18,28,48,0.6);
   --bg-ffffff-70:rgba(18,28,48,0.7);
   --bg-ffffff-94:rgba(18,28,48,0.94);
-  --bg-fbfcfe:#132a5b;
-  --bg-fafbfc:#13305b;
-  --bg-f0fdf4:#134143;
-  --bg-ecfdf5:#13414a;
-  --bg-f3fafe:#13355b;
-  --bg-f5f9ff:#132d5b;
-  --bg-fff8e8:#363738;
-  --bg-fff7ed:#363238;
-  --bg-f7f8fa:#132a5b;
-  --bg-f5f8fc:#132e5b;
-  --bg-f1faf3:#134140;
-  --bg-fff7e6:#363638;
-  --bg-fff7e0:#363938;
+  --bg-fbfcfe:var(--ms-soft2);
+  --bg-fafbfc:var(--ms-soft2);
+  --bg-f0fdf4:#163e2f;
+  --bg-ecfdf5:#163e36;
+  --bg-f3fafe:var(--ms-cyantint2);
+  --bg-f5f9ff:var(--ms-soft2);
+  --bg-fff8e8:#383424;
+  --bg-fff7ed:#382f24;
+  --bg-f7f8fa:var(--ms-soft2);
+  --bg-f5f8fc:var(--ms-soft2);
+  --bg-f1faf3:#163e2b;
+  --bg-fff7e6:#383324;
+  --bg-fff7e0:#383524;
   --bg-f6f7f9:#131e33;
-  --bg-f5f7fa:#132d5b;
-  --bg-f0f8fc:#13365b;
-  --bg-fff7d6:#363b38;
-  --bg-eef8fd:#13365b;
-  --bg-f2f7fb:#13325b;
-  --bg-f4f6fa:#132a5b;
-  --bg-f4f6f9:#132d5b;
-  --bg-f4f5f8:#13275b;
-  --bg-f3f5f9:#132a5b;
-  --bg-eaf7fd:#13365b;
-  --bg-fff4dc:#363738;
-  --bg-fef2f2:#361f38;
-  --bg-fdf2f2:#361f38;
-  --bg-fff3e0:#363438;
-  --bg-eaf6fd:#13355b;
-  --bg-e9f7ee:#134144;
-  --bg-eaf5fc:#13345b;
-  --bg-eef3ff:#13295b;
-  --bg-eef3f7:#13325b;
-  --bg-fef3c7:#363b38;
-  --bg-eaf6e4:#1f4138;
-  --bg-e8f4fb:#13355b;
-  --bg-fbf1dc:#363638;
-  --bg-e6f4fb:#13365b;
-  --bg-fdf0d5:#363638;
-  --bg-e6f3fa:#13355b;
-  --bg-eef1f6:#132c5b;
-  --bg-eef1f5:#132e5b;
-  --bg-e6f4ea:#134142;
-  --bg-eef0f4:#132a5b;
-  --bg-fdecec:#361f38;
-  --bg-e7f0ff:#132c5b;
-  --bg-dcf5e3:#134142;
-  --bg-e9ecf1:#132c5b;
-  --bg-ffe8c7:#363338;
-  --bg-e3e8f4:#13295b;
-  --bg-fde2e2:#361f38;
-  --bg-d6e8fa:#13305b;
+  --bg-f5f7fa:var(--ms-soft2);
+  --bg-f0f8fc:var(--ms-cyantint2);
+  --bg-fff7d6:#383724;
+  --bg-eef8fd:var(--ms-cyantint2);
+  --bg-f2f7fb:var(--ms-soft2);
+  --bg-f4f6fa:var(--ms-soft2);
+  --bg-f4f6f9:var(--ms-soft2);
+  --bg-f4f5f8:var(--ms-soft);
+  --bg-f3f5f9:var(--ms-soft);
+  --bg-eaf7fd:var(--ms-cyantint2);
+  --bg-fff4dc:#383324;
+  --bg-fef2f2:#381b24;
+  --bg-fdf2f2:#381b24;
+  --bg-fff3e0:#383124;
+  --bg-eaf6fd:var(--ms-cyantint2);
+  --bg-e9f7ee:#163e30;
+  --bg-eaf5fc:var(--ms-cyantint2);
+  --bg-eef3ff:var(--ms-soft2);
+  --bg-eef3f7:var(--ms-soft);
+  --bg-fef3c7:#383724;
+  --bg-eaf6e4:#213e24;
+  --bg-e8f4fb:var(--ms-cyantint);
+  --bg-fbf1dc:#383324;
+  --bg-e6f4fb:var(--ms-cyantint);
+  --bg-fdf0d5:#383324;
+  --bg-e6f3fa:var(--ms-cyantint);
+  --bg-eef1f6:var(--ms-soft);
+  --bg-eef1f5:var(--ms-soft);
+  --bg-e6f4ea:#163e2e;
+  --bg-eef0f4:var(--ms-soft);
+  --bg-fdecec:#381b24;
+  --bg-e7f0ff:var(--ms-soft);
+  --bg-dcf5e3:#163e2e;
+  --bg-e9ecf1:var(--ms-soft);
+  --bg-ffe8c7:#383024;
+  --bg-e3e8f4:var(--ms-soft);
+  --bg-fde2e2:#381b24;
+  --bg-d6e8fa:var(--ms-soft);
   --bg-e3e5e9:#0f1727;
-  --bg-dfe3ea:#132b5b;
+  --bg-dfe3ea:var(--ms-soft);
   --bg-dad7d7:#0c121e;
   --bg-c5cad4:#0b111e;
   --bg-b9bfcc:#0b111e;
   --bg-000000:#090f1b;
-  --fg-c0c3cc:#54678d;
-  --fg-b6bcc8:#586c93;
-  --fg-a9adb8:#6075a0;
-  --fg-9aa3b8:#677ba4;
-  --fg-8a93a8:#7588ac;
-  --fg-8b93a3:#7789ad;
-  --fg-8b90a0:#788aae;
+  --fg-c0c3cc:var(--ms-disabled);
+  --fg-b6bcc8:var(--ms-disabled);
+  --fg-a9adb8:var(--ms-muted);
+  --fg-9aa3b8:var(--ms-muted);
+  --fg-8a93a8:var(--ms-muted);
+  --fg-8b93a3:var(--ms-muted);
+  --fg-8b90a0:var(--ms-muted);
   --fg-b7791f:#e6b46b;
   --fg-3a9d23:#86df71;
-  --fg-6b7380:#95a3c0;
-  --fg-4b7a91:#8db2c4;
+  --fg-6b7380:var(--ms-text2);
+  --fg-4b7a91:var(--ms-text2);
   --fg-b26a00:#ffb952;
-  --fg-6b7280:#95a3c0;
-  --fg-6c7183:#93a2be;
-  --fg-6b7080:#95a3c0;
-  --fg-686b76:#9ba8c3;
-  --fg-5b6aa6:#8f99c2;
-  --fg-5b6a8a:#97a2ba;
-  --fg-007db8:#52c7ff;
-  --fg-007db8-70:rgba(82,199,255,0.7);
-  --fg-5b6684:#9ba8c3;
-  --fg-5f6674:#a0adc6;
+  --fg-6b7280:var(--ms-text2);
+  --fg-6c7183:var(--ms-text2);
+  --fg-6b7080:var(--ms-text2);
+  --fg-686b76:var(--ms-text2);
+  --fg-5b6aa6:var(--ms-text2);
+  --fg-5b6a8a:var(--ms-text2);
+  --fg-007db8:var(--ms-accent);
+  --fg-007db8-70:var(--ms-accent);
+  --fg-5b6684:var(--ms-text2);
+  --fg-5f6674:var(--ms-text);
   --fg-b45309:#f79e5a;
   --fg-1e7b34:#74dd8d;
   --fg-9a5b00:#ffb852;
   --fg-1c7a3f:#72df9a;
-  --fg-5b6075:#a1aec7;
-  --fg-59616d:#a6b2ca;
-  --fg-5b6070:#a4b0c8;
-  --fg-0f67ff:#5291ff;
+  --fg-5b6075:var(--ms-text);
+  --fg-59616d:var(--ms-text);
+  --fg-5b6070:var(--ms-text);
+  --fg-0f67ff:var(--ms-accent);
   --fg-8a5a12:#ebb666;
   --fg-8a5a00:#ffc352;
   --fg-7a5a12:#e9c168;
-  --fg-575b6b:#a8b3cb;
+  --fg-575b6b:var(--ms-text);
   --fg-2e6b1e:#8cd978;
   --fg-9a4b00:#ffa652;
-  --fg-4b5563:#b1bbd0;
-  --fg-4b5263:#b1bbd0;
-  --fg-6d3bd4:#9571e0;
+  --fg-4b5563:var(--ms-text);
+  --fg-4b5263:var(--ms-text);
+  --fg-6d3bd4:#a78bfa;
   --fg-166534:#71e09b;
   --fg-7a4b00:#ffbc52;
-  --fg-4a4f5e:#b3bdd2;
-  --fg-44505e:#b6c0d3;
+  --fg-4a4f5e:var(--ms-text);
+  --fg-44505e:var(--ms-text);
   --fg-92400e:#f09761;
-  --fg-0b5c85:#5fc0f2;
+  --fg-0b5c85:var(--ms-accent);
   --fg-065f46:#5cf5ca;
   --fg-14532d:#73dd9d;
-  --fg-0b4f6c:#62c5ef;
-  --fg-b4232b:#e36e74;
-  --fg-b42318:#eb6f66;
+  --fg-0b4f6c:var(--ms-accent);
+  --fg-b4232b:#e78389;
+  --fg-b42318:#ee847c;
   --fg-78350f:#ec9665;
-  --fg-374151:#c2cada;
-  --fg-3a3f55:#bfc7d8;
-  --fg-b91c1c:#e86868;
-  --fg-383b47:#c6cddd;
-  --fg-9c1f27:#e26e76;
-  --fg-991b1b:#e56c6c;
-  --fg-31343f:#cdd3e1;
-  --fg-2a3358:#8a96c7;
-  --fg-8a1c1c:#e26f6f;
-  --fg-333333:#d1d7e3;
-  --fg-2b3242:#96a1bb;
-  --fg-08354a:#63c2ee;
-  --fg-1f2937:#90a4c0;
-  --fg-1d2433:#90a0c0;
-  --fg-1b2333:#8e9fc3;
-  --fg-0b1b3a:#6d95e3;
-  --fg-111827:#869cca;
-  --fg-050f34:#617ff0;
-  --bd-ffffff:#1f2c47;
+  --fg-374151:var(--ms-text);
+  --fg-3a3f55:var(--ms-text);
+  --fg-b91c1c:#ec7f7f;
+  --fg-383b47:var(--ms-text);
+  --fg-9c1f27:#e6848a;
+  --fg-991b1b:#e98181;
+  --fg-31343f:var(--ms-text);
+  --fg-2a3358:var(--ms-text);
+  --fg-8a1c1c:#e68484;
+  --fg-333333:var(--ms-text);
+  --fg-2b3242:var(--ms-text);
+  --fg-08354a:var(--ms-accent);
+  --fg-1f2937:var(--ms-text);
+  --fg-1d2433:var(--ms-text);
+  --fg-1b2333:var(--ms-text);
+  --fg-0b1b3a:var(--ms-text);
+  --fg-111827:var(--ms-text);
+  --fg-050f34:var(--ms-icon);
+  --bd-ffffff:var(--ms-border2);
   --bd-ffffff-30:rgba(148,170,210,0.3);
   --bd-ffffff-70:rgba(148,170,210,0.5);
-  --bd-f1f3f7:#193e89;
-  --bd-eef0f4:#193e89;
-  --bd-e5e7eb:#263658;
-  --bd-e3e6ec:#263658;
-  --bd-e3e5e9:#263759;
-  --bd-dfe3ec:#193c89;
-  --bd-a7f3d0:#197563;
-  --bd-bfe3f4:#195a89;
-  --bd-d8dce6:#193a89;
-  --bd-bfe5cc:#197552;
-  --bd-d6dbe6:#193c89;
-  --bd-f3d9a4:#6b5a36;
-  --bd-d5dae3:#293b60;
-  --bd-c9d8ff:#193989;
-  --bd-cfd9e2:#194e89;
-  --bd-cfd5e3:#193b89;
-  --bd-b7dfc1:#19754b;
-  --bd-cdd3dd:#2b3e65;
-  --bd-f3c6c6:#6b2336;
-  --bd-c9ced9:#2c4068;
-  --bd-c5cbd9:#193b89;
-  --bd-9bd0e8:#195b89;
-  --bd-b9bfcc:#314672;
-  --bd-b8bccb:#314772;
-  --bd-b9bbc4:#324875;
-  --bd-9aa4af:#3a5387;
-  --sh-ffffff:#263759;
-  --sh-ffffff-80:#263759;
+  --bd-f1f3f7:var(--ms-border2);
+  --bd-eef0f4:var(--ms-border2);
+  --bd-e5e7eb:var(--ms-border);
+  --bd-e3e6ec:var(--ms-border);
+  --bd-e3e5e9:var(--ms-border);
+  --bd-dfe3ec:var(--ms-border);
+  --bd-a7f3d0:#1a7253;
+  --bd-bfe3f4:#1e5a6e;
+  --bd-d8dce6:var(--ms-border);
+  --bd-bfe5cc:#1a7243;
+  --bd-d6dbe6:var(--ms-border);
+  --bd-f3d9a4:#6c5727;
+  --bd-d5dae3:var(--ms-border);
+  --bd-c9d8ff:var(--ms-border);
+  --bd-cfd9e2:var(--ms-border);
+  --bd-cfd5e3:var(--ms-border);
+  --bd-b7dfc1:#1a723b;
+  --bd-cdd3dd:var(--ms-border);
+  --bd-f3c6c6:#6c1f27;
+  --bd-c9ced9:var(--ms-border);
+  --bd-c5cbd9:var(--ms-border);
+  --bd-9bd0e8:#1e5a6e;
+  --bd-b9bfcc:var(--ms-border3);
+  --bd-b8bccb:var(--ms-border3);
+  --bd-b9bbc4:var(--ms-border3);
+  --bd-9bb8d6:var(--ms-border3);
+  --bd-9aa4af:var(--ms-border3);
+  --bd-94a3b8:var(--ms-border3);
+  --bd-00aeef:var(--ms-accent);
+  --bd-7b8cc4:var(--ms-border3);
+  --bd-00a3da:var(--ms-accent);
+  --bd-2f80ed:var(--ms-accent);
+  --bd-3b6fe0:var(--ms-accent);
+  --bd-007db8:var(--ms-accent);
+  --bd-0f67ff:var(--ms-accent);
+  --bd-006a9b:var(--ms-accent);
+  --sh-ffffff:var(--ms-border);
+  --sh-ffffff-80:var(--ms-border);
   --sh-141e46-5:rgba(0,0,0,0.09);
   --sh-0f172a-12:rgba(0,0,0,0.22);
   --sh-0f172a-14:rgba(0,0,0,0.25);
@@ -753,14 +786,24 @@ html[data-theme="dark"] :is(#dcanvas,#dempty){color-scheme:light;
   --sh-000000-35:rgba(0,0,0,.35);
 }
 /* dark: end */
+/* 1.37.0: the dark look fades nothing with transparency (on a dark page it made text unreadable). Disabled controls take the
+   disabled colour of the palette; groups that are switched off are greyed by a filter and keep readable text. The light look keeps its own. */
+html[data-theme="dark"] :is(.btn,.ico,#dalign button,.drow .lyr,.mmbtn,.dellink,.lgbtn):disabled{opacity:1;color:var(--ms-disabled);border-color:var(--ms-border);background:transparent;box-shadow:none}
+html[data-theme="dark"] .pbmap select:disabled{opacity:1;color:var(--ms-disabled);border-color:var(--ms-border)}
+html[data-theme="dark"] :is(.objlist.off,.objchips.off,.offgroup,.bgesec.bgeoff,.tgt.na,.trn.bad,.mcrow.skip,#pushlist tr.same td){opacity:1;filter:grayscale(.8) brightness(.78)}
+
 
 
 *{box-sizing:border-box} 
 body{margin:0;font-family:'Roboto Condensed','Roboto',Arial,Helvetica,sans-serif;font-weight:400;color:var(--fg-g90);background:var(--bg-ffffff);font-size:15px;line-height:1.5}
-header{background:var(--bg-blue);color:var(--fg-ffffff);padding:18px 28px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
-header .applogo{align-self:center;width:34px;height:34px;border-radius:8px;margin:-6px -4px -6px -6px;flex-shrink:0}   /* 1.36.1: the owner's logo */
-header h1{font-size:19px;font-weight:500;margin:0;letter-spacing:.2px} 
-header p{margin:0;font-size:13px;color:var(--fg-9aa3b8)}
+header{background:var(--bg-blue);color:var(--fg-ffffff);padding:10px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--bd-ffffff-30)}
+header .applogo{width:40px;height:40px;border-radius:8px;margin:0 -6px 0 -4px;flex-shrink:0}   /* 1.36.1: the owner's logo */
+/* 1.37.0: the name in two lines like the owner's logo picture: "PRTG Map" small and white, "Studio" large and cyan */
+header h1{display:flex;flex-direction:column;margin:0;line-height:1;font-weight:700}
+header h1 .wm1{font-size:13px;font-weight:700;letter-spacing:.4px;color:var(--fg-ffffff)}
+header h1 .wm2{font-size:23px;font-weight:700;letter-spacing:.2px;color:var(--fg-cyan2);margin-top:1px}
+header h1 #ver{font-size:11px;font-weight:400;letter-spacing:.2px;color:var(--fg-9aa3b8);margin-left:7px;cursor:pointer}
+header p{margin:0;font-size:12.5px;color:var(--fg-9aa3b8);padding-left:12px;border-left:1px solid var(--bd-ffffff-30);line-height:1.3}
 /* 1.5.95: Feedback */
 .fbbtn[data-tip]:not([data-tip=""])::after{left:auto;right:0}   /* 1.30.0: their hidden tips made the page and the side panel wider than they are */
 #themebtn{margin-left:8px;padding:5px 8px}   /* 1.35.0: the light and dark switch, next to Feedback */
@@ -1971,7 +2014,7 @@ body.pkopen #obar{visibility:hidden!important}
 
 <header id="appHeader" hidden>
   <img class="applogo" src="img/logo.png" width="34" height="34" alt="">
-  <h1>PRTG Map Studio <span id="ver" style="font-weight:300;color:#9aa3b8;"></span></h1>
+  <h1><span class="wm1">PRTG Map</span><span class="wm2">Studio<span id="ver"></span></span></h1>
   <button type="button" class="updbtn" id="updbtn" hidden><i aria-hidden="true"></i><span>Update available</span></button>
   <p>Design PRTG maps: add objects, style them, publish</p>
   <button type="button" class="fbbtn" id="fbopen" data-tip="Report a problem or suggest an idea on GitHub"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Feedback</button>
@@ -2487,12 +2530,12 @@ body.pkopen #obar{visibility:hidden!important}
 <div id="stage">
   <div id="objstage">
     <div class="stage-head">
-      <h2>Preview <span style="font-weight:300;color:#8b90a0;font-size:12px;">&mdash; sample data, PRTG shows live values</span></h2>
+      <h2>Preview <span style="font-weight:300;color:var(--fg-8b90a0);font-size:12px;">&mdash; sample data, PRTG shows live values</span></h2>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><label for="owidth" id="owlabel" style="margin:0;font-size:12px">Width, blank = fit</label><input type="number" id="owidth" placeholder="fit" min="120" max="3000" step="20" style="width:84px"><span id="ogauge" hidden><span style="display:flex;gap:10px;align-items:center"><label for="oheight" style="margin:0;font-size:12px">Height</label><input type="number" id="oheight" placeholder="280" min="100" max="2000" step="20" style="width:84px"><span id="osamplebox"><label for="osample" style="margin:0 8px 0 0;font-size:12px">Sample</label><select id="osample" style="width:auto;padding:5px 8px"><option value="ok" selected>Normal</option><option value="warn">Warning</option><option value="crit">Critical</option><option value="paused">Paused</option></select></span></span></span><span id="ocsetw" style="display:inline-flex;gap:10px;align-items:center"><label for="ocset" style="margin:0;font-size:12px">Colors</label><span id="ocset"></span></span><label for="ozoom" style="margin:0;font-size:12px">Zoom</label><select id="ozoom" style="width:auto;padding:5px 8px"><option value="fit" selected>Fit</option><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option></select><label style="margin:0;font-size:12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="ogridchk" style="width:auto;margin:0"> Pixel grid</label><label for="obg" style="margin:0;font-size:12px">Background</label><select id="obg" style="width:auto;padding:5px 8px"><option value="white" selected>PRTG white map</option><option value="look">The look&rsquo;s own</option><option value="dark">Dark</option></select></div>
     </div>
     <div id="ocanvas"><div id="opreview"></div></div>
     <div class="stage-head" style="margin-top:26px">
-      <h2><span id="ofheadtext">File</span> <span id="ofname" style="font-weight:500;color:var(--cyan)"></span> <span id="ofnote" style="font-weight:300;color:#8b90a0;font-size:12px"></span></h2>
+      <h2><span id="ofheadtext">File</span> <span id="ofname" style="font-weight:500;color:var(--cyan)"></span> <span id="ofnote" style="font-weight:300;color:var(--fg-8b90a0);font-size:12px"></span></h2>
       <div style="display:flex;gap:10px"><button class="btn primary" id="oadd" type="button" title="Keeps this object in Your objects, ready to install">Add to this list</button><button class="btn ghost" id="opack" type="button" title="A ready-made set of this object, in the look and colors on screen, to install in one go">Download a pack</button><button class="btn ghost" id="oshowcode" type="button" aria-expanded="false">Show code</button></div>
     </div>
     <div id="ocodebox" hidden><div class="ocodebar"><button class="btn ghost sm" id="ocopy" type="button">Copy code</button><button class="btn ghost sm" id="odl" type="button">Download .htm</button></div><textarea id="ocode" readonly spellcheck="false"></textarea></div>
@@ -2521,7 +2564,7 @@ body.pkopen #obar{visibility:hidden!important}
   </div>
   <div id="dashstage">
     <div class="stage-head">
-      <h2>Canvas <span style="font-weight:300;color:#8b90a0;font-size:12px;">&mdash; drag items, drag the square corner to resize, Shift+click to select several, double-click a text to type in it</span></h2>
+      <h2>Canvas <span style="font-weight:300;color:var(--fg-8b90a0);font-size:12px;">&mdash; drag items, drag the square corner to resize, Shift+click to select several, double-click a text to type in it</span></h2>
       <div class="undoredo"><button class="ico" id="dundo" type="button" data-tip="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="ico" id="dredo" type="button" data-tip="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button><button class="ico" id="dfit" type="button" data-tip="Fit to window" aria-label="Fit the canvas to the window"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button><button class="ico" id="dgridbtn" type="button" data-tip="Grid and snapping" aria-label="Grid and snapping"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></svg></button><button class="ico" id="dlaybtn" type="button" data-tip="Layouts" aria-label="Layouts"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M12 4v16M12 12h8"/></svg></button><button class="ico" id="dlookbtn" type="button" data-tip="Look for the whole map" aria-label="Look for the whole map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.7 1.7-1.7H17a4 4 0 0 0 4-4c0-4.4-4-8.2-9-8.2z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button><button class="ico" id="dclean" type="button" data-tip="Remove every item from the canvas: click twice (Undo brings them back)" aria-label="Remove every item from the canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6"/><path d="M17.5 6.5 9 15"/><path d="M9 15l-4.5 1.5L3 21l4.5-1.5L9 15z"/><path d="M5 20h15"/></svg></button><span id="ddraft" hidden></span></div>
     </div>
     <div id="exbar" hidden><span id="exbartext"></span><label id="exbarrmrow" hidden><input type="checkbox" id="exbarrm"> Also delete the items marked for deletion (a backup file is saved first)</label><button class="btn ghost" id="exbarrev" type="button">Review changes</button><button class="btn" id="exbarapply" type="button" hidden>Apply</button><button class="btn ghost" id="exbardisc" type="button">Discard all</button></div>
@@ -2546,7 +2589,7 @@ body.pkopen #obar{visibility:hidden!important}
   </div>
   <div id="pinned">
     <div class="stage-head">
-      <h2>Preview <span style="font-weight:300;color:#8b90a0;font-size:12px;">&mdash; drag the handles to resize</span></h2>
+      <h2>Preview <span style="font-weight:300;color:var(--fg-8b90a0);font-size:12px;">&mdash; drag the handles to resize</span></h2>
       <button class="btn ghost" id="toggledark" type="button">Dark background</button>
     </div>
     <div id="canvas"><div id="previewwrap"><div id="preview"></div><div class="rsz r" data-ax="w"></div><div class="rsz b" data-ax="h"></div><div class="rsz br" data-ax="wh"></div><div class="rsz tr" data-ax="fs" title="Drag up or down to resize the text"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4.5 5.5h15M12 5.5v13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></div><div class="rsz tl" data-ax="rot" title="Drag to rotate (hold Shift for 15° steps)"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 5.5a6.5 6.5 0 1 0 6.1 4.3" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M11.2 2.2 15 5.5l-3.8 3.3z" fill="currentColor"/></svg></div><div id="sizetag"></div></div></div>
