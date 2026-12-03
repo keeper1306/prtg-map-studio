@@ -141,7 +141,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 - **Files in `webroot\javascript\mapstudio\` are public and cached a day** (no sign-in needed); a map's `maponly.htm` is resent
   on every refresh. Shared object code belongs in the first, not copied into every object file (measured 1.15.9).
 - **The hover preview cuts tables to 5 rows** (`count=5`); objects that count sensors fetch the full list
-  when inside `.previewloading`.
+  when inside `.previewloading`. The Gauge fetches every channel when its main channel is not among the 5 (1.32.1).
 - **Gauges work only on sensors** (1.8.1): only a sensor has one value against a range. Status counts
   and donuts cover groups and devices.
 - **The default table works on probe, group, device and sensor** with CSS only, so it shows in the
@@ -280,8 +280,8 @@ file on a map keep their own looks.
 1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas
 objects; the owner does not use the Object builder (kept, as a small Advanced tab); objects waiting for a sensor show sample data,
 not a "Choose a sensor" card. Instead of invented sample data, 1.32.0 starts sensor objects on a stand-in that has a reading
-(measured: the empty ones were a stand-in with no reading). Later: measure why objects on a loaded map show empty; the Gauge
-draws nothing on Core Health (Age of Code channel). Left as they are: the Table bar's first level, Public links.
+(measured: the empty ones were a stand-in with no reading). Later: measure why objects on a loaded map show empty. The Gauge
+blank on Core Health was the 5-row preview missing the main channel (fixed 1.32.1). Left as they are: the Table bar's first level, Public links.
 
 Offered, no answer yet:
 - From the dashboard mockups review (2026-12-01, `docs/HISTORY.md` 1.26.0): a dashed limit line on Graph, then a chart of several

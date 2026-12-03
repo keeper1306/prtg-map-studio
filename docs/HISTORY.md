@@ -257,6 +257,31 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The Gauge blank on Core Health (1.32.1, 2026-12-03)
+
+Found while making 1.32.0: the Gauge drew nothing at all (not even "No data") on Core Health. Measured on the lab PRTG: PRTG's
+Map Designer, its hover preview and Map Studio's canvas all ask `/controls/mapobjectpreview.htm` with `count=5`, which cuts the
+gauge's channel list (sorted by name) to 5 rows. Core Health's main channel is "Health" (channel 0, the 10th by name), so the list
+had only Age of Code, Committed Memory, ... and PRTG's own dial (`channelgauges`, `data-mapview="primaryonly"`) found no main
+channel and drew nothing; the "Age of Code" channel and its empty limits were not the cause. View Map gets every channel and was
+fine. PRTG's API ignores `filter_objid` for channels, so a single channel cannot be asked for. Fix:
+- `mainChannel` in `types/gauge/extra.js` (called from `markupApply`): when the gauge's own copy of the list (the comment in
+  `.gwrap`) has no channel marked `primary` or with the id in `data-primarychannel`, it asks
+  `/api/table.json?content=channels&...&columns=name,info=treejson,...` once (`root.__gfull`; about 7 KB for Core Health), keeps
+  the answer in that comment, and for PRTG's dial replaces the plugin's div with a fresh `.prtg-plugin` holding the full list and
+  calls `_Prtg.initPlugins` on its parent (measured: `{objects:<the whole API answer>}`, not only its channels array). On View Map
+  nothing is asked. The ring faces keep their first drawing (a shown channel) until the next refresh.
+- `CFG.preview.countPattern` gets `gauge`, so Map Studio's canvas asks every channel of a gauge (its preview frames cannot call
+  PRTG's API).
+
+Checked: 41 tests (new: a gauge's canvas preview asks more than 5 rows; it fails without the fix); every other object file
+byte-identical (only `map-studio-object-gauge.htm`, `obj/ms-gauge-f701d180e6.js` and `index.js` changed). On the lab PRTG (new
+gauge files installed, the old `.htm` kept aside first, both compared byte for byte): the 5-row preview answer for Core Health,
+started as PRTG does, now draws "Health 100 %"; PRTG's real Map Designer hover preview with Core Health and with Application
+Server Health selected fetched the full list and drew the dial. Not checked: Map Studio's canvas in the extension itself (the
+test checks the request; the full answer was seen to hold Health), the ring faces, the new UI. Seen, not changed: in PRTG's hover
+preview the dial is small (about 40 px in a 232 x 83 box), the same on System Health before this fix.
+
 ## Install state in step 1, empty canvas start, a stand-in with a reading (1.32.0, 2026-12-02)
 
 The third release from the two UI reviews, with a request the owner added while it was being made: step 1 should say that the
