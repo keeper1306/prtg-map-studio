@@ -257,6 +257,13 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Canvas centred (1.38.2, 2026-12-03)
+
+Owner: the start card and the zoom bar were not centred on the canvas. The canvas (`#dwrap`) sat at the left of `#dscroll`, while
+the card (absolute, 50 % of `#dscroll`) and the zoom bar (margin auto in the stage) are centred on the whole space. Fix:
+`#dwrap{margin:0 auto}`; when the canvas is wider than the space the margins are 0, so scrolling and zooming around the pointer
+are as before. Checked: 49 tests, a picture at 1900 x 950. Not checked on the real PRTG (nothing that goes into PRTG changed).
+
 ## Dark start card (1.38.1, 2026-12-03)
 
 Owner (with a mockup): "Forget about step 3" (release 3 of the dark-look review, spacing and text sizes, is dropped), and the
