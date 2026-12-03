@@ -250,7 +250,8 @@ their look in HTML Before (`mst-cfg`); Review warns about a look saved with the 
 makes one install script. Owner's decisions: last save wins, with that warning; PRTG's own rights decide who may Save for
 everyone; frames hold items only when asked. Left out on purpose: the device gauge, PRTG's own picture graph, icons and
 classic sunburst, the Geo map's legend size (the owner confirmed on 2026-12-03: these are PRTG's own, in Native PRTG Objects).
-Since 1.34.0 the camera is a Tile kind (and a Camera tile under Live data), and the Object builder tab is gone (its code stays:
+Since 1.34.0 the camera is a Tile kind (only that: the owner did not want a Camera tile of its own, removed in 1.36.2; not
+Industrial either), and the Object builder tab is gone (its code stays:
 OBJAPI and LIBAPI are used elsewhere). Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
 Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target); since 1.17.1 they replace the pasted-HTML Label,
 Button, Banner and Shape tiles (their code stays for older canvases). Since 1.33.0 a Text's words can be typed on the PRTG map too

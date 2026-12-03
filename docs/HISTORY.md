@@ -257,6 +257,15 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## No separate Camera tile (1.36.2, 2026-12-03)
+
+The owner: "wasn't the camera a tile option? I don't want it as a separate object", and asked whether Industrial would suit it better.
+Answered: it stays a kind of the Tile (one sensor as a card in its state colour, which is what the camera is; Industrial draws a
+process), and only the Design step's Camera tile (1.34.0, a shortcut adding a Tile set to Camera) is removed, with the owner's yes.
+`10-dashtabs.js`: the button, its place in Live data, both icons and its name are gone; `addItem` (06) is back to what it was before
+1.34.0 (no `tpl:tile:camera`). The Tile object files are unchanged. Checked: 46 tests (the tiles without Camera; a Tile switched to
+Camera in its bar saves `kind:'camera'` and shows the address and its warning).
+
 ## The logo in the header (1.36.1, 2026-12-03)
 
 The owner sent a logo (a folded map with three joined points inside cyan corner marks, and the words PRTG Map Studio below, on navy)

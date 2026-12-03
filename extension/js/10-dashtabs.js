@@ -92,17 +92,11 @@ try{
       b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
-    /* 1.34.0: Camera, a Tile already set to its Camera kind (the camera was kept when the Object builder tab went) */
-    if(MSTPL.some(function(T){return T.t==='tile'&&!T.own;})){
-      var cb=document.createElement('button');cb.className='btn ghost';cb.type='button';cb.setAttribute('data-add','tpl:tile:camera');
-      cb.setAttribute('data-tip','A picture from a camera, refreshed, framed in the colour of the camera’s sensor (for example its Ping). It is a Tile set to Camera: click it on the canvas to give it the camera’s address with its bar.');
-      cb.textContent='Camera';grid.appendChild(cb);
-    }
     ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
     ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
     /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
        A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
-    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline','tpl:tile:camera']],
+    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
       ['Text and shapes',['tpl:text','tpl:shape']],['Map tools',['tpl:links','mapdir','#mapbgbtn','#showexisting']]], used=[];
     GROUPS.forEach(function(G){
       var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
@@ -140,7 +134,6 @@ try{
       'tpl:geomap':'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
       'tpl:text':'<path d="M5 6h14M12 6v13M9 19h6"/>',
       'tpl:shape':'<path d="M3 9.5h10V6l8 6-8 6v-3.5H3z"/>',
-      'tpl:tile:camera':'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
       'tpl:links':'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16c6 0 4-8 10-8" stroke-dasharray="2 2.5"/>'
     };
     /* 1.36.0: the Design tiles' own coloured pictures (Map Studio's own drawings, in PRTG's status colours where it fits), larger,
@@ -158,7 +151,6 @@ try{
       'tpl:geomap':'<path d="M4 9.5l7.5-3 9 3 7.5-3v17l-7.5 3-9-3-7.5 3z" fill="#DCEFD0" stroke="#6E9B48" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 26.5s-6.2-6.2-6.2-11.2a6.2 6.2 0 0 1 12.4 0c0 5-6.2 11.2-6.2 11.2z" fill="#E30613"/><circle cx="16" cy="15.2" r="2.4" fill="#FFFFFF"/>',
       'fence':'<path d="M11.5 5h9l6.5 6.5v9L20.5 27h-9L5 20.5v-9z" fill="#B8C419" fill-opacity=".2" stroke="#8FA012" stroke-width="2" stroke-dasharray="3.2 2.2" stroke-linejoin="round"/><circle cx="16" cy="16" r="3" fill="#8FA012"/>',
       'fline':'<path d="M5.5 24c5 0 6-9 10.5-9s5.5-8 10.5-8" fill="none" stroke="#2F80ED" stroke-width="2.6" stroke-linecap="round"/><circle cx="5.5" cy="24" r="2.8" fill="#2F80ED"/><circle cx="26.5" cy="7" r="2.8" fill="#2F80ED"/>',
-      'tpl:tile:camera':'<path d="M5 11h4.5l2-3h9l2 3H27v15H5z" fill="#64779A" stroke="#64779A" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.2" fill="#00AEEF"/><circle cx="16" cy="18" r="2.2" fill="#0B1F3A"/><circle cx="23.5" cy="14" r="1.6" fill="#E30613"/>',
       'tpl:text':'<path d="M6 6h20v6.5h-2.6l-1-3.5H18.5v15H22V27H10v-3h3.5V9H9.6l-1 3.5H6z" fill="#00AEEF"/>',
       'tpl:shape':'<path d="M4 12.5h13V7l11 9-11 9v-5.5H4z" fill="#8E7CFF"/>',
       'tpl:links':'<path d="M9 16l14-7.5M9 16l14 7.5" stroke="#00AEEF" stroke-width="2.2"/><circle cx="8" cy="16" r="4.2" fill="#007DB8"/><circle cx="24" cy="8.5" r="3.6" fill="#00AEEF"/><circle cx="24" cy="23.5" r="3.6" fill="#00AEEF"/>',
@@ -190,7 +182,7 @@ try{
     var grid=document.querySelector('#dashpanel .addgrid'), wrapEl=document.getElementById('dwrap');
     if(!grid||!wrapEl||!window.DASHAPI||!DASHAPI.addAt)return;
     var NAMES={frame:'frame',label:'label',button:'button',banner:'banner',bg:'background',shape:'shape',connector:'connector',fence:'fence',fline:'line',mapdir:'map directory'}, armed=null, tiles=[].slice.call(grid.querySelectorAll('[data-add]'));
-    (window.MSTPL||[]).forEach(function(T){NAMES['tpl:'+T.t]=T.title.toLowerCase();});NAMES['tpl:tile:camera']='camera';
+    (window.MSTPL||[]).forEach(function(T){NAMES['tpl:'+T.t]=T.title.toLowerCase();});
     var hint=document.createElement('p');hint.id='addhint';hint.className='note pst';
     var base='';   /* the tiles' own tooltips explain how to add; the line shows only while a tile is armed */
     hint.textContent=base;hint.hidden=true;grid.parentNode.insertBefore(hint,grid.nextSibling);
