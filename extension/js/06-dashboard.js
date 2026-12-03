@@ -2033,7 +2033,8 @@ try{
     kept.forEach(function(x){var c=JSON.parse(JSON.stringify(gearCfg(x[0])||{})), k;for(k in x[1])c[k]=x[1][k];gearSet(x[0],c);});
     if(ML)bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
     D.sel=null;renderAll();buildForm();commit();
-    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Layouts panel lists what each one should show'+(miss.length?'. Missing here: '+miss.join(', '):''));
+    try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
+    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Layouts panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
   }
   /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
   function tmplChecklist(pop){
@@ -3980,6 +3981,8 @@ try{
     DASHAPI.pv=DASHAPI.pv||{};
     DASHAPI.markSaved=function(src){savedSnap=snapModel();savedSrc=src||'';draftSync();};
     DASHAPI.isDirty=function(){return D.items.length>0&&snapModel()!==savedSnap;};
+    DASHAPI.count=function(){return D.items.length;};
+    DASHAPI.size=function(){return {w:D.w,h:D.h};};
     window.addEventListener('beforeunload',function(e){if(DASHAPI.isDirty()){e.preventDefault();e.returnValue='';return '';}});   /* the browser asks before an unsaved layout is lost */
     /* 1.15.6: an object added by a double-click (no place given) goes into the first empty layout cell, not on top of whatever
        sits at the canvas's top-left corner (often inside a cell's frame) */

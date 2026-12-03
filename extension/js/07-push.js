@@ -250,7 +250,7 @@ try{
   function dropRec(){var o=loadSync();delete o[syncKey()];saveSync(o);}
   function hasRec(){return Object.keys(getRec().items).length>0;}
   function updateButtons(){
-    var ready=!!(S.maps&&S.objFile&&mapId());
+    var ready=!!(S.maps&&S.objFile&&(mapId()||tnewOn()));
     $('pushmap').disabled=!(S.maps&&S.maps.length)||S.busy;
     $('newmapToggle').disabled=!S.maps||S.busy;
     $('deleteMapBtn').disabled=!S.maps||S.busy||!$('pushmap').value;
@@ -540,21 +540,79 @@ try{
   function updateTarget(){
     var m=$('pushmap'), t=$('pushtarget');
     if(!t)return;
-    var has=!(m.disabled||!m.options.length||m.selectedIndex<0);
-    t.textContent=has?'Pushes to the map \u201C'+m.options[m.selectedIndex].text+'\u201D. Change it in the Map step.':'No map chosen yet. Choose one in the Map step.';
+    var has=!(m.disabled||!m.options.length||m.selectedIndex<0), tn=tnewOn();
+    t.textContent=tn?'Review first makes the new map in PRTG, the size of the canvas, then lists what will go on it.':has?'Pushes to the map \u201C'+m.options[m.selectedIndex].text+'\u201D. Change it in the Map step.':'No map chosen yet. Choose one in the Map step.';
     /* the same, shown plainly at the top of the Push step */
-    var pt=document.getElementById('pushto'), host=document.getElementById('pushfs')&&document.querySelector('#pushfs .row3');
+    var pt=document.getElementById('pushto'), host=document.getElementById('pushmore')||(document.getElementById('pushfs')&&document.querySelector('#pushfs .row3'));   /* 1.31.0: before More options, not folded inside it */
     if(!pt&&host){pt=document.createElement('div');pt.id='pushto';pt.setAttribute('aria-live','polite');host.parentNode.insertBefore(pt,host);}
     if(pt){
       pt.textContent='';
-      var lb=document.createElement('span');lb.className='pt-l';lb.textContent='Pushing to';pt.appendChild(lb);
+      var lb=document.createElement('span');lb.className='pt-l';lb.textContent='Publishing to';pt.appendChild(lb);
       var nm=document.createElement('strong');nm.textContent=has?m.options[m.selectedIndex].text:'no map chosen yet';pt.appendChild(nm);
       if(has&&m.value){var idn=document.createElement('small');idn.textContent='map '+m.value;pt.appendChild(idn);}
-      pt.classList.toggle('none',!has);
+      pt.classList.toggle('none',!has&&!tn);
+      if(TNEW&&S.maps){nm.textContent=tn?'a new map':m.options[m.selectedIndex].text;if(tn&&idn)idn.remove();pt.appendChild(tnewBox(has?m.options[m.selectedIndex].text:''));}
     }
   }
+  /* 1.31.0: after a template, Publish offers a new map for it (the owner's usual case) or the map that is open. Kept until the
+     template is published, another map is chosen or loaded, or the page is closed. */
+  var TNEW=null, TNBOX=null;
+  function tnewOn(){return !!(TNEW&&TNEW.on&&S.maps);}
+  function tnewName(base){
+    var n=String(base||'').trim()||'New map', taken={}, k=2, out=n;
+    (S.maps||[]).forEach(function(x){taken[String(x.name).toLowerCase()]=1;});
+    while(taken[out.toLowerCase()])out=n+' ('+(k++)+')';
+    return out;
+  }
+  function tnewBox(openName){
+    if(!TNBOX){
+      TNBOX=document.createElement('div');TNBOX.className='pt-ch';TNBOX.setAttribute('role','radiogroup');TNBOX.setAttribute('aria-label','Where the template goes');
+      TNBOX.innerHTML='<label class="pt-o"><input type="radio" name="ptwhere" value="new"> <span>A new map, named</span></label><input type="text" id="ptname" spellcheck="false" aria-label="Name of the new map">'+
+        '<label class="pt-o" id="ptopen"><input type="radio" name="ptwhere" value="open"> <span></span></label><small class="pt-n"></small>';
+      TNBOX.addEventListener('change',function(e){
+        var v=e.target&&e.target.name==='ptwhere'?e.target.value:null;
+        if(v&&TNEW){TNEW.on=(v==='new');S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;updateTarget();updateButtons();}
+      });
+      TNBOX.addEventListener('input',function(e){if(e.target&&e.target.id==='ptname'&&TNEW)TNEW.name=e.target.value;});
+    }
+    var r=TNBOX.querySelectorAll('input[name="ptwhere"]'), nm=TNBOX.querySelector('#ptname'), op=TNBOX.querySelector('#ptopen');
+    r[0].checked=!!TNEW.on;r[1].checked=!TNEW.on;
+    if(document.activeElement!==nm)nm.value=TNEW.name;
+    nm.disabled=!TNEW.on;
+    op.hidden=!openName;op.querySelector('span').textContent='The open map \u201C'+openName+'\u201D';
+    var z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():null;
+    TNBOX.querySelector('.pt-n').textContent=TNEW.on?('Review first makes this map in PRTG'+(z?', '+z.w+' \u00D7 '+z.h:'')+', then lists what goes on it.'):'The template\u2019s objects go on the open map.';
+    if(!openName&&!TNEW.on){TNEW.on=true;r[0].checked=true;nm.disabled=false;}
+    return TNBOX;
+  }
+  document.addEventListener('mstemplate',function(e){
+    TNEW={on:true,name:tnewName(e.detail&&e.detail.name)};
+    S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
+    updateTarget();updateButtons();
+  });
+  function tnewOff(){if(!TNEW)return;TNEW.on=false;updateTarget();}   /* the choice stays, set to the open map */
+  /* Review with "A new map" chosen: make the map (canvas size), select it, then review as usual */
+  function reviewGo(){
+    if(!tnewOn()){review();return;}
+    if(S.busy||!S.objFile)return;
+    var name=String(TNEW.name||'').trim(), z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():{w:1920,h:1080};
+    if(!name){say('Enter a name for the new map.','err');try{$('ptname').focus();}catch(e){}return;}
+    if(!(DASHAPI.count&&DASHAPI.count())){review();return;}   /* nothing to publish: Review says so, and no empty map is made */
+    S.busy=true;updateButtons();say('Making the map \u201C'+name+'\u201D in PRTG\u2026','');
+    scCreate(name,z.w,z.h).then(function(id){
+      $('pushmap').value=id;TNEW=null;
+      try{$('pushmap').dispatchEvent(new Event('change'));}catch(e){}   /* everything that follows the chosen map (size, background, loaded map) */
+      S.busy=false;updateTarget();updateButtons();
+      say('Made the new map \u201C'+name+'\u201D in PRTG ('+z.w+' \u00D7 '+z.h+'). Check the list, then press Publish.','ok');
+      review();
+    }).catch(function(err){
+      S.busy=false;updateButtons();
+      if(err&&err.status===401)authNeeded();
+      say((err&&err.message)||'Could not make the new map.','err');
+    });
+  }
   document.addEventListener('prtgstate',function(){updateTarget();});
-  $('pushmap').addEventListener('change',function(){updateTarget();});
+  $('pushmap').addEventListener('change',function(e){if(e.isTrusted&&TNEW)TNEW.on=false;updateTarget();});   /* 1.31.0: a map picked by hand after a template is where it goes */
   /* PRTG's own "Add Map" dialog (addmap.htm) posts to addmap2.htm with these
      exact field names; mapurl_ is a GUID PRTG's page normally generates
      server-side into a hidden field, so we generate one the same shape here.
@@ -777,7 +835,7 @@ try{
     return http('POST','/api/editmapobject.htm',{subid:sub,id:id,top:v.top!==undefined?v.top:v.top,left:v.left,width:v.width,height:v.height,zindex:v.z,htmlbefore_:qfix(v.html),htmlafter_:qfix(v.after||''),ElementLink:v.link||''});
   }
   /* the layout data carries the layout's identity: keep it, and the pushed items can be updated later */
-  function offerLayout(){try{$('dlayout').value=DASHAPI.layoutText();DASHAPI.markSaved('prtg');}catch(e){}}
+  function offerLayout(){TNEW=null;try{$('dlayout').value=DASHAPI.layoutText();DASHAPI.markSaved('prtg');}catch(e){}}
   function addParams(it){
     var o={objectid:0,top:it.top,left:it.left,id:mapId(),width:it.width,height:it.height,mapobject_:S.objFile,noautoposition:1,result:'html'};
     if(it.kind==='object'){o.objectid=it.object.target.id;o.mapobject_=it.object.value;}
@@ -2106,11 +2164,13 @@ try{
       exlSettle(id,rendered,named);
       $('exsize').hidden=!(EX.mapW&&EX.mapH);
       $('exmsg').textContent=EX.items.length?(EX.items.length+(EX.items.length===1?' item':' items')+' on \u201C'+mapName()+'\u201D'+(EX.mapW?'. The map is '+EX.mapW+' \u00D7 '+EX.mapH+' px.':'.')+' Click one in the list to find it on the canvas.'):('There is nothing on \u201C'+mapName()+'\u201D yet.');
+      var nc=(window.DASHAPI&&DASHAPI.count)?DASHAPI.count():0;   /* 1.31.0: what was on the canvas is kept (the owner's choice); say so */
+      if(nc)$('exmsg').textContent+=' Your '+nc+(nc===1?' object':' objects')+' on the canvas '+(nc===1?'stays':'stay')+': Publish puts '+(nc===1?'it':'them')+' on this map.';
       $('exmsg').className='note pst ok';
     });
   }
   $('exload').addEventListener('click',function(){
-    $('exfs').hidden=false;
+    $('exfs').hidden=false;tnewOff();   /* 1.31.0: loading a map means working on that map */
     exLoad();
   });
   $('exunload').addEventListener('click',exUnload);
@@ -3752,7 +3812,7 @@ try{
   });
   document.addEventListener('dashselect',pickerSync);
   $('pushconnect').addEventListener('click',connect);
-  $('pushreview').addEventListener('click',review);
+  $('pushreview').addEventListener('click',reviewGo);
   $('pushgo').addEventListener('click',push);
   $('pushundo').addEventListener('click',undo);
   $('pushforget').addEventListener('click',forget);
