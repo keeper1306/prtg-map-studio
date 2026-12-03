@@ -1,7 +1,7 @@
   /* the Tile menu: the kind as Map Studio's pictures, then what that kind needs (from Map Studio's side panel) */
   function typeMenus(U){
     U.menu(U.r1,'Tile',function(pop){
-      pfPics(U,pop,'Kind',EXP.TKINDS.filter(function(k){return k[0]!=='camera';}),EXP.tKindSvg,'kind');
+      pfPics(U,pop,'Kind',EXP.TKINDS,EXP.tKindSvg,'kind');
       function part(kinds){var w=el('div');pop.appendChild(w);showWhen(U,w,function(e){return kinds.indexOf(e.kind)>-1;});return w;}
       var a=part(['stat','bar']);
       pfText(U,a,'Channel (name or number; blank = the main channel)','channel','Traffic Total',60);
@@ -25,5 +25,15 @@
       pfText(U,c,'Show only these channels (blank = all)','only','',120);
       var cw=part(['chips']);U.pfRange(cw,'Chip width','chipw',60,400);
       var cf=part(['chipsfit']);pfText(U,cf,'Columns (blank = automatic)','cols','',4);pfText(U,cf,'Chip shape (wide : high)','ratio','2.4',8);
+      var k=part(['camera']);k.style.maxWidth='482px';   /* 1.34.0: the camera, with the words of Map Studio's side panel (as wide as the pictures) */
+      pfText(U,k,'Camera picture address','camUrl','https://camera/snapshot.jpg',300);
+      U.note(k,'A web address that gives a picture (JPEG or PNG) or a picture stream (MJPEG). It is kept in the map, where every PRTG user who can see the map can read it: use one that needs no password. PRTG pages on https may block a camera on plain http.');
+      U.pfSeg(k,'Picture',[['snap','A snapshot, refreshed'],['stream','A stream (MJPEG)']],'camMode');
+      var ks=el('div');k.appendChild(ks);showWhen(U,ks,function(e){return e.camMode!=='stream';});   /* a stream refreshes itself */
+      U.pfRange(ks,'Refresh every','camSec',1,60,' s');
+      U.pfSeg(k,'Fit',[['cover','Fill the box (may crop)'],['contain','The whole picture']],'camFit');
+      U.pfCheck(k,'REC mark','camRec');U.pfCheck(k,'Clock','camClock');U.pfCheck(k,'Night look (black and white)','camGray');
+      pfText(U,k,'Label on the picture','camLabel','for example: PADDOCK 1',60);
+      U.note(k,'Put it on the camera’s sensor in PRTG, for example a Ping or HTTP sensor: the frame takes its state’s colour, and while it is down the picture says NO SIGNAL.');
     },'shotsw');
   }

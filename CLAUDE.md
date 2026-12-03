@@ -58,7 +58,7 @@ extension/            the extension itself; no build step, no dependencies
   js/06-dashboard.js  Map designer: canvas, layouts, backgrounds, connectors; fills DASHAPI
   js/07-push.js       connect, push, Undo, existing maps, background picture, feedback; PUSHAPI
   js/08-library.js    "Your objects", install script, ZIP; LIBAPI
-  js/09-objects.js    Object builder: every object type, looks, packs; fills OBJAPI
+  js/09-objects.js    Object builder (no tab since 1.34.0): every object type, looks, packs; fills OBJAPI
   js/10-dashtabs.js   Map / Design / Push tabs
   js/11-start.js      buildPresets(); render();  (must stay last)
   icons/, img/        PNGs
@@ -245,8 +245,9 @@ shared code or a builder) are added in the Map designer, styled with their own b
 their look in HTML Before (`mst-cfg`); Review warns about a look saved with the gear; Setup (Map step) says what is installed and
 makes one install script. Owner's decisions: last save wins, with that warning; PRTG's own rights decide who may Save for
 everyone; frames hold items only when asked. Left out on purpose: the device gauge, PRTG's own picture graph, icons and
-classic sunburst, the camera tile, the Geo map's legend size. Map Studio opens on the Map designer; the Object builder stays as
-the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
+classic sunburst, the Geo map's legend size (the owner confirmed on 2026-12-03: these are PRTG's own, in Native PRTG Objects).
+Since 1.34.0 the camera is a Tile kind (and a Camera tile under Live data), and the Object builder tab is gone (its code stays:
+OBJAPI and LIBAPI are used elsewhere). Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
 Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target); since 1.17.1 they replace the pasted-HTML Label,
 Button, Banner and Shape tiles (their code stays for older canvases). Since 1.33.0 a Text's words can be typed on the PRTG map too
 (double-click, View Map only; through its bar), and a Shape added in Map Studio starts as the left arrow (the file's own default stays
@@ -256,6 +257,8 @@ Not objects: Frame (could be, like Text), Connector (PRTG's own link). Backgroun
 setting itself).
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
+Owner's ideas for later (2026-12-03, from a dark-look mockup; explore later, ask first): a user button in the header showing who is
+signed in to the PRTG server, the connection state and the connection controls; a bell for the update notice.
 
 Agreed order of the OT plan (ask before starting each):
 1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.
@@ -280,7 +283,7 @@ file on a map keep their own looks.
 
 **UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,
 1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas
-objects; the owner does not use the Object builder (kept, as a small Advanced tab); objects waiting for a sensor show sample data,
+objects; the owner does not use the Object builder (its tab removed in 1.34.0); objects waiting for a sensor show sample data,
 not a "Choose a sensor" card. Instead of invented sample data, 1.32.0 starts sensor objects on a stand-in that has a reading
 (measured: the empty ones were a stand-in with no reading). Later: measure why objects on a loaded map show empty. The Gauge
 blank on Core Health was the 5-row preview missing the main channel (fixed 1.32.1). Left as they are: the Table bar's first level, Public links.

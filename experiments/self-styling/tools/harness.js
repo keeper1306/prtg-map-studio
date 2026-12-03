@@ -78,8 +78,10 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const b=await chromium.launch();const p=await b.newPage({viewport:{width:1500,height:950}});
   const errs=[];p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errs.push(m.text());});
   let mode='view';
+  const camHits=[];   /* 1.34.0: the pictures a Camera tile asked for */
   await p.route('**/*',async r=>{
     const u=new URL(r.request().url());
+    if(u.pathname.startsWith('/cam/')){camHits.push(u.pathname);return u.pathname==='/cam/ok.png'?r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')}):r.fulfill({status:404,body:'no'});}
     const pub=u.pathname.startsWith('/public');
     if(/\/(public\/)?mapshow\.htm$/.test(u.pathname)){
       const inner=(pub?'/public':'/controls')+'/maponly.htm?id=2252';
@@ -320,6 +322,14 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const tgt=async(c)=>{await withCfg(c);return frame().evaluate(()=>{const t=document.querySelector('#mapitem_7 .tl-tgt');return t?t.getAttribute('data-t')+'|'+t.textContent:'none';});};
     const t1=await tgt({kind:'stat',tgt:'10'}), t2=await tgt({kind:'stat',tgt:'10',tgtGood:'low'}), t3=await tgt({kind:'stat',tgt:'10',tgtNear:'5'}), t4=await tgt({kind:'stat',tgt:'15'}), t5=await tgt({kind:'stat'});
     check('Tile: target line ('+[t1,t2,t3,t4,t5].join(' / ')+')',t1==='up|target 10 Mbit/s'&&t2==='down|limit 10 Mbit/s, missed'&&t3==='warning|target 10 Mbit/s, close'&&t4==='down|target 15 Mbit/s, missed'&&t5==='none',{t1,t2,t3,t4,t5});
+    /* 1.34.0: the Camera kind: no address yet; a picture, refreshed; one that cannot be reached; back to a Stat tile, which asks for no more pictures */
+    const cam=async(c,ms)=>{await withCfg(c);await p.waitForTimeout(ms);return frame().evaluate(()=>{const r=document.querySelector('#mapitem_7'), b=r.querySelector('.cam-box'), i=r.querySelector('.cam-img'), k=r.querySelector('.cam-clk'),
+      m=b?[].find.call(b.querySelectorAll('.cam-msg'),x=>getComputedStyle(x).display!=='none'):null;
+      return {box:b?b.className:'none',body:getComputedStyle(r.querySelector('.tbody')).display,img:i?i.getAttribute('src'):'',clk:k?k.textContent:'',msg:m?m.textContent:'',lab:(r.querySelector('.cam-lab')||{}).textContent||''};});};
+    const c1=await cam({kind:'camera'},1200), h0=camHits.length, c2=await cam({kind:'camera',camUrl:'http://prtg.test/cam/ok.png',camSec:1,camLabel:'GATE 1'},3200), h2=camHits.length-h0;
+    const c3=await cam({kind:'camera',camUrl:'http://prtg.test/cam/none.jpg',camRec:false,camClock:false},1500), c4=await cam({kind:'stat'},300), h4=camHits.length;await p.waitForTimeout(2200);
+    check('Tile: Camera ('+[c1.msg,c2.lab+' '+h2+' pictures',c3.msg,c4.box].join(' / ')+')',/cam-none/.test(c1.box)&&c1.body==='none'&&c1.msg==='No camera address yet'&&/^\d\d:\d\d:\d\d$/.test(c1.clk)&&
+      c2.msg===''&&c2.lab==='GATE 1'&&c2.img.indexOf('http://prtg.test/cam/ok.png')===0&&h2>=3&&/can.t be reached/.test(c3.msg)&&c3.clk===''&&c4.box==='none'&&c4.body!=='none'&&camHits.length===h4,{c1,c2,c3,c4,h2,after:camHits.length-h4});
   }
   if(TYPE==='graph'){
     await withCfg({kind:'bars',bsrc:'sensors',blab:'device',bord:'low',bmax:3,bcolor:'limits'});await p.waitForTimeout(600);

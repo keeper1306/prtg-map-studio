@@ -9406,7 +9406,7 @@ try{
     if(!OBJAPI.active)return;
     OBJAPI.active=false;
     document.body.classList.remove('objs');
-    document.getElementById('mObj').classList.remove('on');
+    var b=document.getElementById('mObj');if(b)b.classList.remove('on');   /* 1.34.0: the tab is gone; the builder's code stays (Map Studio's other parts use it) */
   };
   edWire();eoWire();
     hWire();

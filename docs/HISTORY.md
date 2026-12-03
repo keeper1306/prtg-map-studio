@@ -257,6 +257,36 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Camera as a Tile kind, no Object builder tab (1.34.0, 2026-12-03)
+
+The owner: "Get rid of the advanced object builder tab ... We're sticking to the pre-built objects". Asked which of the four things
+the PRTG objects had left out were worth keeping (device gauge, PRTG's picture graph, classic sunburst and icons, camera tile),
+the owner kept only the camera ("a gauge for anything but a sensor is stupid"; the others are PRTG's own objects, in Native PRTG
+Objects) and asked where it belongs: a kind of the Tile, as in the Object builder, plus a tile of its own.
+- **The Object builder tab is gone** (`#mObj` and its CSS in app.html; the Native PRTG Objects note no longer mentions it). Only
+  the tab: `09-objects.js` still runs (OBJAPI and LIBAPI are used by the Map designer, the install script and the ZIP), opens its
+  tab at startup as before and leaves it for the Map designer; `OBJAPI.leave` no longer needs the button.
+- **Camera in the Tile object**: `types/tile/type.js` gains the kind `camera` and its settings (`camUrl` 300, `camMode` snap|stream,
+  `camSec` 1-3600, `camFit` cover|contain, `camRec`, `camClock`, `camGray`, `camLabel` 60; defaults snap, 5 s, cover, REC and clock on).
+  The Tile menu's Kind pictures now include Camera, with the fields and both notes of the Object builder's side panel (the address
+  is readable by everyone who can see the map; put it on the camera's sensor). The camera part of the menu is kept as wide as the
+  pictures. New `types/tile/extra.js`: `markupApply` puts Map Studio's own `camBoxHtml` after the hidden `.tbody` (the file is the
+  Stat tile's), and `camRuntime` (the builder's, already in the tile code) refreshes it; its timers are recorded and stopped when it
+  runs again or the kind changes, so a camera switched off asks for no more pictures. The address is checked by the builder's
+  `camNorm` (http or https, no quotes or angle brackets).
+- **A Camera tile under Live data** (after Line): `tpl:tile:camera` in `addItem` (06) adds a Tile with `cfg {kind:'camera'}`, 420 x 300.
+Only the Tile's files changed (`map-studio-object-tile.htm`, `obj/ms-tile-2b61fe04ae.js`, `index.js`).
+
+Checked: 44 tests (tiles order with Camera, 14 template tiles, no Object builder tab, the Camera tile adds a Tile set to Camera and
+its menu has the address, its warning and Refresh every, narrower than 560 px); `tools/harness.js tile` all pass, with a new
+Camera check (no address: "No camera address yet" and a running clock; a picture refreshed every second, 4 asked in 3 s, with its
+label; a bad address: "can't be reached"; back to Stat: no camera box and no more picture requests). On the lab PRTG (new Tile
+installed, the old `.htm` kept aside, both new files compared by hash), map 2292's Tile in View Map: Camera chosen in the bar showed
+"No camera address yet" and the clock; a picture PRTG serves from `/images` showed with REC, clock and label and was refreshed; a
+missing picture said "can't be reached"; after a reload the settings were back; PRTG's Map Designer drew it too. The tile was put
+back to Stat afterwards. Not checked: a real camera, a stream (MJPEG), a camera on plain http from an https PRTG, NO SIGNAL on a
+down sensor on the real PRTG, the hover preview, public links, the new UI.
+
 ## "Show the gear on public links" as a checkbox (1.33.1, 2026-12-03)
 
 The owner found the bar's "Public links" button unclear and chose the words: a checkbox "Show the gear on public links", with the
