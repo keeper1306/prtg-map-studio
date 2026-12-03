@@ -257,6 +257,22 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Icon style pictures in status colours (1.32.2, 2026-12-03)
+
+The owner: the pictures in the Icon's Style menu were all black; they should show PRTG's green, yellow and red. They were meant
+to: `iconPic` (`types/icon/menus.js`) draws each style three times with the icon's own CSS in up, warning and down. But it gave
+the pictures the first class of `BASECLS` starting with `pst_`, which is `pst_obj`, while the CSS is keyed on
+`pst_status_dot`; no colour rule matched and SVG's default fill (black) showed. The picture CSS was also unscoped, so its rules
+could reach the icon on the map. Now each picture has a class of its own (`pstpic_<style>`) and its CSS is rewritten to it.
+Status bar and Status pill are a word in a coloured box (no SVG), so their pictures were empty: they now show three small boxes
+one under the other (Up, Warning, Down; font 7 px).
+
+Checked: 42 tests (new: the Dot picture's three fills are PRTG's up, warning and down colours and the Status pill has three
+coloured boxes; it fails on 1.32.1); every other object file byte-identical (only `map-studio-object-icon.htm`,
+`obj/ms-icon-09c06f7160.js`, `index.js`). On the lab PRTG (new icon installed, the old `.htm` kept aside, both compared byte for
+byte): map 2292's icon loads the new code, its Icon menu shows every picture in the three colours, Status bar and pill included,
+and the icon on the map keeps its colour. Not checked: the Map Designer, the new UI.
+
 ## The Gauge blank on Core Health (1.32.1, 2026-12-03)
 
 Found while making 1.32.0: the Gauge drew nothing at all (not even "No data") on Core Health. Measured on the lab PRTG: PRTG's
