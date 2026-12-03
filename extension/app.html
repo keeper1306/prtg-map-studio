@@ -180,6 +180,15 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 .pcap{font:11px/1.2 "Segoe UI",Arial,sans-serif;color:#8b90a0;max-width:150px;text-align:center}
 .icstock{margin:14px;padding:16px 18px;border:1px dashed #b8bccb;border-radius:6px;background:rgba(255,255,255,.7);color:#575b6b;font:13px/1.5 "Segoe UI",Arial,sans-serif;max-width:560px}
 #dscroll{overflow:auto;max-width:100%}
+#dempty{position:absolute;left:50%;top:48px;transform:translateX(-50%);z-index:30;width:min(560px,calc(100% - 32px));box-sizing:border-box;padding:16px 18px;background:#fff;border:1px solid var(--g20);border-radius:12px;box-shadow:0 8px 28px rgba(5,15,52,.12);text-align:center}   /* 1.32.0: an empty canvas offers three ways to start */
+#dempty[hidden]{display:none}#dempty .de-h{font-weight:600;font-size:15px;margin:0 0 12px;color:#1D2433}
+#dempty .de-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#dempty button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1px solid var(--g20);border-radius:10px;background:#fbfcfe;cursor:pointer;font:inherit;color:#1D2433}
+#dempty button:hover,#dempty button:focus-visible{border-color:var(--cyan);background:#eef8fd}
+#dempty svg{width:26px;height:26px;fill:none;stroke:var(--cyan);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#dempty b{font-size:13px;font-weight:600}#dempty span{font-size:11.5px;color:#6b7280;line-height:1.3}
+@keyframes deflash{0%,100%{box-shadow:0 0 0 0 rgba(0,163,224,0)}30%{box-shadow:0 0 0 4px rgba(0,163,224,.45)}}
+.deflash{animation:deflash .9s ease 2;border-radius:10px}
 #dwrap{position:relative;overflow:hidden;border:1px solid var(--g20);background:#fff}
 #dcanvas{position:absolute;left:0;top:0;transform-origin:0 0;background-color:#fff;background-image:radial-gradient(var(--g20) 1px,transparent 1px);background-size:20px 20px}
 #dcanvas.dark{background-color:#0d1b2a;background-image:radial-gradient(#26384d 1px,transparent 1px)}
@@ -933,7 +942,13 @@ fieldset{border-bottom-color:var(--line)}
 #dform .tplbar{margin:2px 0 8px}
 #dform .tpldata{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:8px 10px;border-radius:8px;background:#f2f7fb;font-size:12px}
 #dform .tpldata .tpldt{flex:1;min-width:0}#dform .tpldata .tplnote{color:#59616d}
-.tsbox{margin:14px 0 4px;padding:10px 12px;border:1px solid var(--g20);border-radius:10px;background:#fbfcfe}
+.tsbox{margin:0 0 14px;padding:10px 12px;border:1px solid var(--g20);border-radius:10px;background:#fbfcfe}
+.tsbox.ok{border-color:#b7dfc1;background:#f1faf3}.tsbox.warn{border-color:#f3d9a4;background:#fff8e8}   /* 1.32.0: green when all are up to date, amber when not */
+.tsbox.ok .tswhy,.tsbox.ok #tsscript,.tsbox.ok .tsscriptrow{display:none}
+.tsbox .note.pst.tswhy{margin:2px 0 4px;color:#59616d}
+.tswarn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:8px 10px;border:1px solid #f3d9a4;border-radius:8px;background:#fff8e8;color:#7a5a12;font-size:12.5px}
+.tswarn[hidden]{display:none}.tswarn button{margin-left:auto}
+#tschip{font:inherit;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid #f3c38a;background:#fff3e0;color:#9a4b00;cursor:pointer;white-space:nowrap}#tschip:hover{background:#ffe8c7}#tschip[hidden]{display:none}
 .tsbox .tshead{font-weight:600;font-size:12.5px;margin:0 0 2px}
 .tsbox .note.warn{color:#9a5b00}.tsbox .note.ok{color:#1e7b34}
 .tsbox details summary{cursor:pointer;font-size:12px;color:#59616d;margin:4px 0}
@@ -1233,6 +1248,15 @@ body.pkopen #obar{visibility:hidden!important}
   <div id="dashpanel">
 <fieldset id="mapfs">
       <legend>Map</legend>
+      <div id="tsbox" class="tsbox" hidden>
+        <div class="tshead">Map Studio&rsquo;s objects on your PRTG server</div>
+        <p class="note pst tswhy">They must be installed on the PRTG server once (and again after a Map Studio update) before they show on the canvas and on your maps.</p>
+        <p class="note pst" id="tssum"></p>
+        <details id="tsdet"><summary>Each object</summary><ul id="tslist" class="tslist"></ul></details>
+        <div class="row tsscriptrow" style="margin-top:6px"><button type="button" class="btn" id="tsscript" data-tip="One script for every object and its code. Run it once on the PRTG server; run it again after a Map Studio update.">Download the install script</button></div>
+        <div class="tslinks"><button type="button" class="linkbtn" id="tscheck">Check again</button><button type="button" class="linkbtn" id="tszip">Or download a ZIP to copy by hand</button></div>
+        <p class="note pst" id="tsmsg"></p>
+      </div>
       <div class="mapmode" role="tablist">
         <button type="button" class="mmbtn on" id="mapopenTab" role="tab" aria-selected="true">Open</button>
         <button type="button" class="mmbtn" id="newmapToggle" role="tab" aria-selected="false" disabled>New</button>
@@ -1313,14 +1337,6 @@ body.pkopen #obar{visibility:hidden!important}
           <div class="row" style="margin-top:8px"><button class="btn" id="xeapply" type="button" hidden>Apply</button></div>
         </div>
         <p class="note pst" id="xemsg"></p>
-      </div>
-      <div id="tsbox" class="tsbox" hidden>
-        <div class="tshead">Map Studio's objects in PRTG</div>
-        <p class="note pst" id="tssum"></p>
-        <details id="tsdet"><summary>Each object</summary><ul id="tslist" class="tslist"></ul></details>
-        <div class="row" style="margin-top:6px"><button type="button" class="btn ghost" id="tsscript" data-tip="One script for every object and its code. Run it once on the PRTG server; run it again after a Map Studio update.">Download the install script</button></div>
-        <div class="tslinks"><button type="button" class="linkbtn" id="tscheck">Check again</button><button type="button" class="linkbtn" id="tszip">Or download a ZIP to copy by hand</button></div>
-        <p class="note pst" id="tsmsg"></p>
       </div>
       <div class="row stepnextrow"><button type="button" class="btn" data-goto="add" id="next2" disabled>Next</button></div>
     </fieldset>
@@ -1768,7 +1784,7 @@ body.pkopen #obar{visibility:hidden!important}
       <button type="button" data-al="dv" data-dist="1" title="Space out vertically (3 or more)" aria-label="Distribute vertically"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="7" y="9" width="10" height="6"/></svg></button>
       <button type="button" id="dalignclear" title="Clear the selection" aria-label="Clear selection">Clear</button>
     </div>
-    <div id="dscroll"><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
+    <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="obj"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
     <div id="dzoombar"><span class="dzdot"></span><input type="range" id="dzslider" min="0" max="1000" step="any" value="624" aria-label="Zoom"><span class="dzdot"></span><label id="dzval" title="Type a zoom from 10 to 400 and press Enter"><input id="dzin" type="text" inputmode="numeric" value="100" maxlength="4" aria-label="Zoom in per cent"><span>%</span></label></div>
     <p class="note"><strong>Guides:</strong> while you drag or resize, an item snaps to the edges and centres of the others, and a dashed line shows what it lines up with. Hold Alt to move freely. Shift+click adds items to a selection: they move together, and the bar above the canvas aligns or spaces them out.</p>
     <p class="note"><strong>Keys:</strong> arrow keys nudge the selected item (Shift = 10 px), Delete removes it, Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste. Double-click a label or button to type its text; its style is open under it. Moving a frame moves what is inside it.</p>
