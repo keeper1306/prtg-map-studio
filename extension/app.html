@@ -2202,6 +2202,44 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 #pushto.done .pt-l{color:var(--ms-ok);font-weight:700}
 #pushto.failed{background:var(--ms-dangertint);border-color:var(--ms-danger)}
 #pushto.failed .pt-l{color:var(--ms-danger);font-weight:700}
+
+/* 1.40.0: the header's user button (who is signed in to PRTG, the connection, its controls) and the bell for updates */
+#userwrap{margin-left:auto;position:relative;align-self:center}
+#userwrap+.bellbtn+.fbbtn{margin-left:8px}
+#userbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--bd-ffffff-30);background:transparent;color:var(--fg-dfe4ee);border-radius:999px;padding:3px 10px 3px 3px;font:inherit;font-size:12.5px;cursor:pointer;max-width:240px}
+#userbtn:hover,#userbtn[aria-expanded="true"]{border-color:var(--bd-ffffff);color:var(--fg-ffffff)}
+.ub-av{position:relative;flex:none;width:26px;height:26px;border-radius:50%;background:#007DB8;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;letter-spacing:.3px}
+.ub-av.big{width:38px;height:38px;font-size:15px}
+.ub-av.none{background:#536174}
+.ub-dot{position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;border:2px solid #050F34;background:#878787}
+.ub-av.big .ub-dot{width:11px;height:11px}
+.ub-dot.ok{background:#22C55E}.ub-dot.busy{background:#F5C500}.ub-dot.err{background:#E30613}
+.ub-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.ub-ch{flex:none;opacity:.8}
+#usermenu{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;width:290px;background:var(--ms-btn);color:var(--ms-text);border:1px solid var(--ms-border);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:12px;font-size:13px}
+#usermenu[hidden]{display:none}
+#usermenu .um-h{display:flex;gap:10px;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--ms-border)}
+#usermenu .um-h>div{min-width:0}
+#usermenu .um-nm{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#usermenu .um-st{display:block;color:var(--ms-muted);font-size:12px}
+#usermenu .um-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:12px}
+#usermenu .um-dl dt{color:var(--ms-muted)}
+#usermenu .um-dl dd{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#usermenu .um-b{display:grid;gap:6px;padding-top:10px;border-top:1px solid var(--ms-border)}
+#usermenu .um-b button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--ms-border);background:transparent;color:var(--ms-text);border-radius:6px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer}
+#usermenu .um-b button:hover{background:var(--ms-btnhover)}
+#usermenu .um-b button.main{background:#007DB8;border-color:#007DB8;color:#FFFFFF}
+#usermenu .um-b button.danger{color:var(--ms-danger)}
+#usermenu .um-b svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bellbtn{position:relative;align-self:center;margin-left:8px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--bd-ffffff-30);background:transparent;color:var(--fg-dfe4ee);border-radius:50%;cursor:pointer;padding:0}
+.bellbtn[hidden]{display:none}
+.bellbtn:hover{border-color:var(--bd-ffffff);color:var(--fg-ffffff)}
+.bellbtn i{display:none;position:absolute;right:3px;top:3px;width:9px;height:9px;border-radius:50%;background:#00AEEF;border:2px solid #050F34}
+.bellbtn.has{color:#FFFFFF;border-color:#00AEEF}
+.bellbtn.has i{display:block}
+.bellbtn.has svg{animation:msbell 1.2s ease-in-out 2}
+@keyframes msbell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
+.bellbtn[data-tip]:not([data-tip=""])::after{left:auto;right:0}
 </style>
 </head>
 <body>
@@ -2224,8 +2262,10 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 <header id="appHeader" hidden>
   <img class="applogo" src="img/logo.png" width="34" height="34" alt="">
   <h1><span class="wm1">PRTG Map</span><span class="wm2">Studio<span id="ver"></span></span></h1>
-  <button type="button" class="updbtn" id="updbtn" hidden><i aria-hidden="true"></i><span>Update available</span></button>
   <p>Design PRTG maps: add objects, style them, publish</p>
+  <div id="userwrap"><button type="button" id="userbtn" aria-haspopup="true" aria-expanded="false"><span class="ub-av"><span class="ub-in"></span><i class="ub-dot"></i></span><span class="ub-nm"></span><svg class="ub-ch" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="usermenu" role="menu" hidden><div class="um-h"><span class="ub-av big"><span class="ub-in"></span><i class="ub-dot"></i></span><div><b class="um-nm"></b><small class="um-st"></small></div></div><dl class="um-dl"></dl><div class="um-b"></div></div></div>
+  <button type="button" class="bellbtn" id="updbtn" data-tip="Updates" aria-label="Updates"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><i aria-hidden="true"></i></button>
   <button type="button" class="fbbtn" id="fbopen" data-tip="Report a problem or suggest an idea on GitHub"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Feedback</button>
   <button type="button" class="fbbtn" id="themebtn" data-tip="Switch to the light look" aria-label="Switch to the light look"></button>
 </header>

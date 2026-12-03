@@ -9,7 +9,8 @@ const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 /* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
 const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true},
-  bg:{pfx:'msb.',noun:'background',kitcss:true,pre:bgCode}};
+  bg:{pfx:'msb.',noun:'background',kitcss:true,pre:bgCode},
+  gif:{pfx:'msg.',noun:'picture',kitcss:true,looks:true}};
 /* Map Studio's 13 looks, as the hand-written objects carry them (looks: common/looks.js) */
 const LOOKTXT=()=>'{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
 /* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
@@ -227,7 +228,7 @@ function extIndex(){
     let ks=ot?ot[1].split(',').map(k=>KINDS[k.trim()]).filter(Boolean):['s','d','g','p'];
     if(!(ks.length===1&&ks[0]==='s'))ks=['d','g','p','s'].filter(k=>ks.includes(k));
     if(!ot&&src[2]==='graph')ks=['s','d','g','p'];   /* a sensor's history first */
-    if(['links','text','shape','mapdir','bg'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape, Map directory and Background show no PRTG object */
+    if(['links','text','shape','mapdir','bg','gif'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape, Map directory, Background and GIF show no PRTG object */
     out.push({t:src[2],file:f,cat:head[1].trim(),name:head[2].trim(),title:(/^Map Studio (.+?) - /.exec(head[2])||[,src[2]])[1],
       code:'obj/'+src[1],kinds:ks,w:sz?+sz[1]:0,h:sz?+sz[2]:0,own:!/^map-studio-object-/.test(f)||undefined});   /* own: Map Studio's own file, added by its own tile */
   });
