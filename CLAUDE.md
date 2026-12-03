@@ -130,7 +130,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   split into regions at 1.5.44-1.5.53 without changing a character.
 - **Map Studio's page has a dark and a light look** (1.35.0, dark by default, the switch next to Feedback). Every colour in app.html's
   stylesheet is a name in one list (`--bg-`/`--fg-`/`--bd-`/`--sh-` + the colour) with a dark value in the `html[data-theme="dark"]`
-  block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map. Since 1.36.0 the page font is
+  block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map (the start card over it is dark since 1.38.1). Since 1.36.0 the page font is
   Roboto Condensed 400 and the Design tiles have coloured pictures (`CI` in 10-dashtabs.js); the canvas keeps Roboto 300.
   Since 1.37.0 the dark values come from a small palette at the top of the dark block (`--ms-text`, `--ms-muted`, `--ms-icon`,
   `--ms-accent`, `--ms-border`, `--ms-disabled` ...), written by `tools/darklook.js`: run it after adding a colour, don't edit the
@@ -297,7 +297,8 @@ file on a map keep their own looks.
 **Owner’s dark-look review (2026-12-03)**, three releases agreed (`docs/HISTORY.md` 1.37.0); ask before each of 2 and 3:
 1. Done in 1.37.0: contrast and palette (`--ms-*`), no purple-blue, nothing faded, header "PRTG Map" over a cyan "Studio".
 2. Done in 1.38.0: one button look, the 1-2-3 steps as plain tabs, the zoom bar with - and +, calmer greens, Connect's contrast.
-3. Spacing and text sizes on a 4 px grid (12/13/14 px, radius 6 and 8), keeping the four-column tiles and the compact page.
+3. Spacing and text sizes on a 4 px grid: dropped by the owner ("Forget about step 3", 2026-12-03). Don’t start it unasked.
+   Done instead in 1.38.1: the "Start your map" card is dark in the dark look (only the canvas itself stays light).
 
 **UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,
 1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas

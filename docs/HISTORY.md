@@ -257,6 +257,21 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Dark start card (1.38.1, 2026-12-03)
+
+Owner (with a mockup): "Forget about step 3" (release 3 of the dark-look review, spacing and text sizes, is dropped), and the
+"Start your map" card over the empty canvas should be dark like the theme, with the mockup's pictures.
+
+- `tools/darklook.js` now keeps only `#dcanvas` on the light colours (before: `#dcanvas` and `#dempty`), so the card takes the
+  dark look's values; a short dark-only section at the end of app.html's stylesheet: card `--ms-btn` with `--ms-border`, the three
+  choices on `--ms-soft2` with a 1 px cyan-to-violet edge (a gradient border: two backgrounds, padding-box and border-box), light
+  text, `--ms-accent` pictures; under the mouse `--ms-btnhover` and a stronger edge. The light look keeps its light card.
+- Pictures (both looks, 32 px): four equal rounded squares (template), a cube with three gradient faces (object; the only coloured
+  one, `svg.de-cube`, gradients `decT`/`decL`/`decR`), the folded map as before, slightly redrawn.
+
+Checked: 49 tests (new: the card's colours in both looks and the pictures); pictures of both looks. Not checked on the real PRTG
+(nothing that goes into PRTG changed).
+
 ## Dark look review, release 2: buttons, steps, zoom bar, calmer greens (1.38.0, 2026-12-03)
 
 Owner: "Do step 2, these greens are also horrible" (a screenshot of the Map step: the green "all installed" box and the green

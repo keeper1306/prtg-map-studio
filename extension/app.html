@@ -547,8 +547,8 @@ html[data-theme="dark"]{color-scheme:dark;
   --sh-000000-25:rgba(0,0,0,0.45);
   --sh-000000-35:rgba(0,0,0,0.63);
 }
-/* the canvas is the PRTG map: it keeps the light colours, and so does the start card over it */
-html[data-theme="dark"] :is(#dcanvas,#dempty){color-scheme:light;
+/* the canvas is the PRTG map: it keeps the light colours (the start card over it is dark since 1.38.1) */
+html[data-theme="dark"] #dcanvas{color-scheme:light;
   --ms-text:#1a2342;
   --ms-text2:#4b5563;
   --ms-muted:#6b7380;
@@ -1040,7 +1040,7 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 #dempty .de-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 #dempty button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1px solid var(--bd-g20);border-radius:10px;background:var(--bg-fbfcfe);cursor:pointer;font:inherit;color:var(--fg-1d2433)}
 #dempty button:hover,#dempty button:focus-visible{border-color:var(--bd-cyan);background:var(--bg-eef8fd)}
-#dempty svg{width:26px;height:26px;fill:none;stroke:var(--fg-cyan);stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#dempty svg{width:32px;height:32px;margin-bottom:4px;fill:none;stroke:var(--fg-cyan);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
 #dempty b{font-size:13px;font-weight:600}#dempty span{font-size:11.5px;color:var(--fg-6b7280);line-height:1.3}
 @keyframes deflash{0%,100%{box-shadow:0 0 0 0 var(--sh-00a3e0-0)}30%{box-shadow:0 0 0 4px var(--sh-00a3e0-45)}}
 .deflash{animation:deflash .9s ease 2;border-radius:10px}
@@ -2135,6 +2135,14 @@ body.pkopen #obar{visibility:hidden!important}
 #dzval{min-width:50px;font-size:14px;font-weight:600;color:var(--ms-text);font-variant-numeric:tabular-nums}
 #dzin:hover{border-color:var(--ms-border3)}
 #dzin:focus{border-color:var(--ms-accent);background:var(--ms-btn)}
+/* 1.38.1: the start card over the empty canvas follows the dark look (the owner's mockup): a dark card, choices with a thin
+   cyan-to-violet edge, light text; the light look keeps its light card. Pictures: four squares, a coloured cube, a map. */
+html[data-theme="dark"] #dempty{background:var(--ms-btn);border-color:var(--ms-border);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+html[data-theme="dark"] #dempty .de-h{color:var(--ms-text)}
+html[data-theme="dark"] #dempty button{color:var(--ms-text);border:1px solid transparent;background:linear-gradient(var(--ms-soft2),var(--ms-soft2)) padding-box,linear-gradient(135deg,rgba(34,197,234,.6),rgba(167,139,250,.45)) border-box}
+html[data-theme="dark"] #dempty button:hover,html[data-theme="dark"] #dempty button:focus-visible{background:linear-gradient(var(--ms-btnhover),var(--ms-btnhover)) padding-box,linear-gradient(135deg,var(--ms-accent),#a78bfa) border-box;outline:none}
+html[data-theme="dark"] #dempty svg{stroke:var(--ms-accent)}
+html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
 </style>
 </head>
 <body>
@@ -2723,7 +2731,7 @@ body.pkopen #obar{visibility:hidden!important}
       <button type="button" data-al="dv" data-dist="1" title="Space out vertically (3 or more)" aria-label="Distribute vertically"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="7" y="9" width="10" height="6"/></svg></button>
       <button type="button" id="dalignclear" title="Clear the selection" aria-label="Clear selection">Clear</button>
     </div>
-    <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="obj"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
+    <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="obj"><svg class="de-cube" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="decT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f472b6"/></linearGradient><linearGradient id="decL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#34d399"/></linearGradient><linearGradient id="decR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><path d="M12 2.5l8.5 4.8L12 12.1 3.5 7.3z" fill="url(#decT)" stroke="none"/><path d="M3.5 7.3L12 12.1v9.4l-8.5-4.8z" fill="url(#decL)" stroke="none"/><path d="M20.5 7.3L12 12.1v9.4l8.5-4.8z" fill="url(#decR)" stroke="none"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
     <div id="dzoombar"><button type="button" class="dzb" id="dzminus" data-tip="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="range" id="dzslider" min="0" max="1000" step="any" value="624" aria-label="Zoom"><button type="button" class="dzb" id="dzplus" data-tip="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button><span class="dzsep"></span><label id="dzval" title="Type a zoom from 10 to 400 and press Enter; double-click for 100 %"><input id="dzin" type="text" inputmode="numeric" value="100" maxlength="4" aria-label="Zoom in per cent"><span>%</span></label></div>
     <p class="note"><strong>Guides:</strong> while you drag or resize, an item snaps to the edges and centres of the others, and a dashed line shows what it lines up with. Hold Alt to move freely. Shift+click adds items to a selection: they move together, and the bar above the canvas aligns or spaces them out.</p>
     <p class="note"><strong>Keys:</strong> arrow keys nudge the selected item (Shift = 10 px), Delete removes it, Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste. Double-click a label or button to type its text; its style is open under it. Moving a frame moves what is inside it.</p>

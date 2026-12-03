@@ -660,6 +660,16 @@ async function waitForServer() {
       u38.ico === '32px 6px 18px' && u38.z0 === '68' && u38.z1 === '70' && u38.z2 === '50' && u38.z3 === '100' &&
       u38.okBg === 'rgb(23, 42, 44)' && u38.okFg === 'rgb(134, 207, 160)' && u38.connect === 'rgb(0, 125, 184)' && u38.bar === '44px', u38);
 
+    /* 1.38.1: the start card is dark in the dark look and light in the light look, with the new pictures */
+    const u381 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), e = document.getElementById('dempty'), cs = (x) => getComputedStyle(x);
+      MSTHEME.set('dark'); await wait(200); const dark = cs(e).backgroundColor, darkH = cs(e.querySelector('.de-h')).color;
+      MSTHEME.set('light'); await wait(200); const light = cs(e).backgroundColor; MSTHEME.set('dark');
+      return { dark, darkH, light, cube: !!e.querySelector('svg.de-cube path[fill^="url"]'), squares: e.querySelectorAll('button[data-go=tmpl] svg rect').length };
+    });
+    check('1.38.1: the start card is dark in the dark look (light text), light in the light look; four squares, a coloured cube, a map',
+      u381.dark === 'rgb(23, 36, 54)' && u381.darkH === 'rgb(241, 245, 249)' && u381.light === 'rgb(255, 255, 255)' && u381.cube && u381.squares === 4, u381);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

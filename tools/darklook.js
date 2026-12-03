@@ -89,7 +89,7 @@ blk += '}\nhtml[data-theme="dark"]{color-scheme:dark;\n';
 PAL.forEach((p) => { blk += '  --ms-' + p[0] + ':' + p[1] + ';   /* ' + p[3] + ' */\n'; });
 const res = {};
 names.forEach((m) => { let v = m[3].trim(); const b = /^var\(--(\w+)\)$/.exec(v); if (b) v = BASEV[b[1]]; const name = m[1].slice(2); const d = dark(m[2], v, name); res[name] = [v, d]; if (d.toLowerCase() !== v.toLowerCase()) blk += '  ' + m[1] + ':' + d + ';\n'; });
-blk += '}\n/* the canvas is the PRTG map: it keeps the light colours, and so does the start card over it */\nhtml[data-theme="dark"] :is(#dcanvas,#dempty){color-scheme:light;\n';
+blk += '}\n/* the canvas is the PRTG map: it keeps the light colours (the start card over it is dark since 1.38.1) */\nhtml[data-theme="dark"] #dcanvas{color-scheme:light;\n';
 PAL.forEach((p) => { blk += '  --ms-' + p[0] + ':' + p[2] + ';\n'; });
 names.forEach((m) => { blk += '  ' + m[1] + ':' + m[3].trim() + ';\n'; });
 blk += '}\n/* dark: end */\n';
