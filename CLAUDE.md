@@ -187,7 +187,7 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 **Owner's second list of 2026-12-01: all done (1.21.0 to 1.25.0).** (Planned in five steps, each its own release tested on the lab PRTG; ask before starting each
 of steps 2 to 5). The owner accepted all suggested answers:
 1. Done in 1.21.0: the gear bar saves every change for everyone by itself (1 s after the last change), no Save menu, Undo (back
-   to when the bar was opened), Public links a switch of its own; visitors of a public link change only their own screen.
+   to when the bar was opened), Public links a switch of its own (since 1.33.1 the checkbox "Show the gear on public links"); visitors of a public link change only their own screen.
    Start over and "Only on this browser" are gone (offer Start over back if the owner misses it).
 2. Done in 1.22.0 (1.22.1: the device tree in its own column right of the canvas, Devices button folds it; the owner's choice,
    keeping the tree's format). Map Studio's Design step like the owner's screenshot: tiles for the 15 objects (Fence and Line two tiles), Background and a new

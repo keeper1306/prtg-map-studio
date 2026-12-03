@@ -233,7 +233,8 @@ async function waitForServer() {
       const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
       [].find.call(sr.querySelectorAll('button.t'), (x) => /^Looks/.test(x.textContent)).click();
       const lk = sr.querySelectorAll('.looks .lk')[2]; lk.click();
-      return { look: lk.getAttribute('data-v'), menus: [].map.call(sr.querySelectorAll('.r button.t'), (x) => x.textContent.replace(/\s*▾$/, '')) };
+      const ck = sr.querySelector('.r label.t.ck');
+      return { look: lk.getAttribute('data-v'), menus: [].map.call(sr.querySelectorAll('.r button.t'), (x) => x.textContent.replace(/\s*▾$/, '')), ck: ck && [ck.textContent, ck.title, !!ck.querySelector('input[type=checkbox]')] };
     });
     await page.waitForTimeout(400);
     const tplItem = await page.evaluate(() => DASHAPI.pushItems()[0]);
@@ -251,7 +252,9 @@ async function waitForServer() {
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
       tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
-      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', 'Public links', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
+      tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
+      /* 1.33.1: a checkbox with its words, no longer a button named Public links */
+      tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
       tplUi.panelHidden && tplItem.object.value === 'map-studio-object-graph.htm', { tplTiles, tplPick, tplCfg, tplItem, panelHidden: tplUi.panelHidden });
     /* 1.22.0: typing in the bar is not a shortcut (Backspace in a text box did delete the item); a click in the device tree sets what it shows */
     const tplKeys = await page.evaluate(async () => {

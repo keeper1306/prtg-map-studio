@@ -145,7 +145,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   check('gear is there',s0&&s0.gear);
   await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
   const menus=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\\s*\\u25BE/,'').trim();}).join('|');");
-  check('bar opens: '+menus,!!menus&&!/Save/.test(menus)&&/\|Undo\|Public links\|/.test(menus));
+  check('bar opens: '+menus,!!menus&&!/Save/.test(menus)&&/\|Undo\|Show the gear on public links\|/.test(menus));
   const stTxt=()=>inBar("var s=sh.querySelector('.st');return s?s.textContent:'';");
   check('the bar says it is saved ('+(await stTxt())+'), Undo off',(await stTxt())==='Saved'&&await inBar("return [].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Undo';}).disabled;"));
   check('size outline shows',await frame().evaluate(()=>!!document.querySelector('.mst-sel')));
@@ -160,7 +160,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     check('a look changes it ('+looks+')',s1.cssText!==s0.cssText||s1.bg!==s0.bg||s1.cls!==s0.cls,{bg0:s0.bg,bg1:s1.bg});
   }
   /* the type's own menu: every control once, no errors */
-  const own=menus.split('|').filter(m=>!/^(Looks|Colors|Title|Save|Undo|Public links|Ã—|Fixed|Flexible|Text|Corners)$/.test(m)&&!/^[A-Z][a-z]+$/.test('')).filter(m=>m&&m.length>1&&!['Title','Legend','Axis','Grid','Header','Stripes','Lines','Tint'].includes(m));
+  const own=menus.split('|').filter(m=>!/^(Looks|Colors|Title|Save|Undo|Show the gear on public links|Ã—|Fixed|Flexible|Text|Corners)$/.test(m)&&!/^[A-Z][a-z]+$/.test('')).filter(m=>m&&m.length>1&&!['Title','Legend','Axis','Grid','Header','Stripes','Lines','Tint'].includes(m));
   for(const m of own.slice(0,6)){
     if(/Save|Looks|Colors|^Title$/.test(m))continue;
     await openMenu(m);await p.waitForTimeout(150);
@@ -269,7 +269,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const cssSaved=(await S()).cssText;
   /* 5b: Public links is its own switch, saved by itself; Undo goes back to how it was when the bar was opened, and saves that */
   const before5=store.htmlbefore, n5=posts.length;
-  await inBar("[].find.call(sh.querySelectorAll('.t'),function(x){return x.textContent==='Public links';}).click();");
+  await inBar("sh.querySelector('.ck input').click();");
   await p.waitForTimeout(1600);
   const cfgOf=()=>decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
   const pg=cfgOf();
@@ -340,7 +340,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   if(sp.gear){await frame().hover(TYPE==='fence'?'#mapitem_7 .mst-gear':'#mapitem_7',{force:TYPE==='fence'});await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(200);
     pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\s*\u25BE/,'').trim();}).join('|')+' / '+sh.querySelector('.st').textContent;");
     if(/Looks/.test(pubBtns)){await openMenu('Looks');await inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();");await p.waitForTimeout(1500);}}
-  check('public link with the option: gear, only this screen, nothing sent to PRTG ('+pubBtns+')',sp.gear&&!/Public links/.test(pubBtns)&&/Only on your screen/.test(pubBtns)&&posts.length===np,{pubBtns,sent:posts.length-np});
+  check('public link with the option: gear, only this screen, nothing sent to PRTG ('+pubBtns+')',sp.gear&&!/Show the gear on public links/.test(pubBtns)&&/Only on your screen/.test(pubBtns)&&posts.length===np,{pubBtns,sent:posts.length-np});
   /* 9: Map Designer and hover preview: drawn, no gear */
   reset();mode='designer';
   await p.goto('http://prtg.test/controls/mapdesigner.htm?id=2252');await p.waitForTimeout(600);

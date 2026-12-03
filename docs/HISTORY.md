@@ -257,6 +257,19 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## "Show the gear on public links" as a checkbox (1.33.1, 2026-12-03)
+
+The owner found the bar's "Public links" button unclear and chose the words: a checkbox "Show the gear on public links", with the
+hover text "Allow styling on public links (changes stay on their screen)". `check()` in `common/bar.js` (a `label.t.ck` with a
+checkbox; CSS `.t.ck` in `tools/barcss.js` EXTRA) replaces `toggle()` for this option only, in the bar on the map and in Map
+Studio's floating bar; the other on/off buttons (Title, Header, Stripes, Glow ...) stay buttons. The saved setting is the same
+(`publicGear`). Shared code, so all 16 object files changed (only the code file name in each `.htm`).
+
+Checked: 43 tests (the bar test now looks for the checkbox, its words and hover text); `tools/harness.js` updated and passing on
+all 16 types (the checkbox saves `publicGear`; a public link visitor's bar has no checkbox). On the lab PRTG (all 16 installed,
+the old `.htm` files kept aside, all 32 files compared byte for byte): map 2292's gauge bar shows the checkbox with its words and
+hover text. Not checked: ticking it on the real PRTG, the new UI.
+
 ## Typing a Text object on the PRTG map, left arrow Shape, "Publishing to" (1.33.0, 2026-12-03)
 
 Three requests from the owner:

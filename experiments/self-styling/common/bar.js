@@ -64,6 +64,12 @@
       b.addEventListener('click',function(){d[key]=!E()[key];change();sync();});
       syncs.push(function(){b.classList.toggle('on',!!E()[key]);});row.appendChild(b);return b;
     }
+    /* 1.34.0: an option that is on or off, as a checkbox with its words (the owner found a button with only a name unclear) */
+    function check(row,text,key,tip){
+      var w=el('label','t ck'), i=el('input');i.type='checkbox';w.appendChild(i);w.appendChild(el('span','',esc(text)));if(tip)w.title=tip;
+      i.addEventListener('change',function(){d[key]=i.checked;change();sync();});
+      syncs.push(function(){i.checked=!!E()[key];});row.appendChild(w);return w;
+    }
     function sel(opts,key,cls){
       var s=el('select',cls||'s');
       opts.forEach(function(o){var op=el('option');op.value=o[0];op.textContent=o[1];s.appendChild(op);});
@@ -143,7 +149,7 @@
     var U={d:d,E:E,sync:sync,change:change,syncs:syncs,r1:r1,r2:r2,host:host,view:view,pub:pub,sep:sep,lab:lab,numBox:numBox,toggle:toggle,sel:sel,
       menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg};
 
-    /* ---- row 1: the type's menus, then Undo, Public links, what was saved, and close ----
+    /* ---- row 1: the type's menus, then Undo, Show the gear on public links, what was saved, and close ----
        1.21.0: there is no Save menu. Every change is saved for everyone by itself (in the item's HTML Before), once the changes
        have paused for SAVEMS: one call to PRTG per pause, not one per step of a slider or a drag. On a public link nothing can be
        saved in PRTG, so a visitor's changes are kept on their own screen (this browser) only. Undo goes back to how the object
@@ -151,7 +157,7 @@
     barMenus(U);
     if(FL){
       sep(r1);if(ED.extra)ED.extra(U);
-      toggle(r1,'Public links','publicGear','Show the gear on public links of this map too. Visitors can then change only their own screen; nobody can change the shared look without signing in to PRTG.');
+      check(r1,'Show the gear on public links','publicGear','Allow styling on public links (changes stay on their screen)');
       var fx=el('button','t x','×');fx.type='button';fx.title='Close';r1.appendChild(fx);
       fx.addEventListener('click',function(){closePops();if(ED.close)ED.close();});
       /* typing in the bar is not one of Map Studio's shortcuts (Delete, Ctrl+Z); Escape closes an open menu */
@@ -171,7 +177,7 @@
         if(u.size&&R.size){R.size=mix(u.size);sizeApply();selPlace();}
         closePops();change();sync();
       });
-      if(!pub)toggle(r1,'Public links','publicGear','Show the gear on public links of this map too. Visitors can then change only their own screen; nobody can change the shared look without signing in to PRTG.');
+      if(!pub)check(r1,'Show the gear on public links','publicGear','Allow styling on public links (changes stay on their screen)');
       stEl=el('span','st');stEl.setAttribute('aria-live','polite');r1.appendChild(stEl);
       stEl.addEventListener('click',function(){if(R.err){R.err=null;saveNow();}});   /* after a refusal: try again */
       var x=el('button','t x','×');x.type='button';x.title='Close';r1.appendChild(x);
