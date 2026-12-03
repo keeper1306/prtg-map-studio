@@ -1361,8 +1361,14 @@ function hex(v){
   function iconPic(id){
     var m=modelOf(eff(mix(U0.d,{style:id,text:'none',card:false})));
     var t=BUILD(m), css=(/<style>([\s\S]*?)<\/style>/.exec(t)||[])[1]||'', sv=(/<svg class="pst-ic"[\s\S]*?<\/svg>/.exec(t)||[''])[0];
-    var cls=(BASECLS.filter(function(c){return /^pst_/.test(c);})[0]||'pst_x'), gid='pic'+id;
-    var cell=function(k){return '<span class="map_object pst_obj '+cls+' map_objectstate_'+k+'" style="position:relative;display:inline-block;width:26px;height:26px;margin:0 1px">'+
+    /* Status bar and Status pill are a word in a coloured box, not a drawing: three small ones, one under the other */
+    var word=!sv;
+    if(word){sv=(/<span class="pst-(?:pill|sbar)">[\s\S]*?<\/span><\/span>/.exec(t)||[''])[0];css+='\n.pstpic_'+id+' .pst-'+id+'{font-size:7px !important;}';}
+    /* the icon's CSS is keyed on its own class (pst_status_dot, not pst_obj): each picture gets a class of its own instead, so its
+       rules colour the three states of the picture and nothing else (not the icon on the map, not the other pictures) */
+    var own=(BASECLS.filter(function(c){return /^pst_/.test(c)&&c!=='pst_obj';})[0]||'pst_x'), cls='pstpic_'+id, gid='pic'+id;
+    css=css.replace(new RegExp('\\.'+own+'(?![\\w-])','g'),'.'+cls);
+    var cell=function(k){return '<span class="map_object '+cls+' map_objectstate_'+k+'" style="position:relative;'+(word?'display:block;width:76px;height:11px;margin:1px auto':'display:inline-block;width:26px;height:26px;margin:0 1px')+'">'+
       '<a class="pst">'+sv.replace(/<\u0040itemid>/g,gid+k)+'</a></span>';};
     return '<span style="display:block;height:100%;background:#fff"><style>'+css.replace(/<\/style/gi,'')+'</style>'+cell('sensg')+cell('sensy')+cell('sensr')+'</span>';
   }

@@ -549,6 +549,21 @@ async function waitForServer() {
     const u321 = (await state()).log.filter((l) => l.path === '/controls/mapobjectpreview.htm' && /gauge/.test(l.q.mapelements || '')).map((l) => l.q.count);
     check('1.32.1: the canvas preview of a gauge asks PRTG for every channel, not 5', u321.length > 0 && u321.every((c) => +c > 5), u321);
 
+    /* 1.32.2: the Icon menu's style pictures show PRTG's up, warning and down colours (they were black), Status bar and pill too */
+    await page.evaluate(() => DASHAPI.add('tpl:icon'));
+    await page.waitForFunction(() => { const h = document.querySelector('#dfbar .tplhost > div'); return !!(h && h.shadowRoot && [].some.call(h.shadowRoot.querySelectorAll('button.t'), (x) => /^Icon/.test(x.textContent))); }, null, { timeout: 10000 });
+    const u322 = await page.evaluate(async () => {
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (x) => /^Icon/.test(x.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const shot = (v) => sr.querySelector('.shot[data-v="' + v + '"]');
+      const dot = [].map.call(shot('dot').querySelectorAll('.map_object svg circle, .map_object svg path, .map_object svg rect'), (e) => getComputedStyle(e).fill).slice(0, 3);
+      const pill = [].map.call(shot('pill').querySelectorAll('.pst-pill'), (e) => getComputedStyle(e).backgroundColor + '|' + e.offsetWidth);
+      return { dot, pill };
+    });
+    check('1.32.2: the Icon menu’s style pictures are drawn in PRTG’s up, warning and down colours, Status pill included',
+      u322.dot.join() === 'rgb(184, 196, 25),rgb(245, 197, 0),rgb(227, 6, 19)' && u322.pill.length === 3 && /rgb\(184, 196, 25\)\|[1-9]/.test(u322.pill[0]) && /rgb\(227, 6, 19\)/.test(u322.pill[2]), u322);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
