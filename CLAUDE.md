@@ -129,7 +129,8 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   split into regions at 1.5.44-1.5.53 without changing a character.
 - **Map Studio's page has a dark and a light look** (1.35.0, dark by default, the switch next to Feedback). Every colour in app.html's
   stylesheet is a name in one list (`--bg-`/`--fg-`/`--bd-`/`--sh-` + the colour) with a dark value in the `html[data-theme="dark"]`
-  block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map.
+  block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map. Since 1.36.0 the page font is
+  Roboto Condensed 400 and the Design tiles have coloured pictures (`CI` in 10-dashtabs.js); the canvas keeps Roboto 300.
 - **Status colours are always PRTG's own** (up `#B8C419`, warning `#F5C500`, down `#E30613`, unusual
   `#F59C00`, paused `#477EC0`, unknown `#878787`). A look never changes them; only the Colors menu does.
   New objects start in the Corporate blue look.

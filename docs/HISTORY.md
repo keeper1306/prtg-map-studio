@@ -257,6 +257,26 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Coloured tile pictures and Roboto Condensed (1.36.0, 2026-12-03)
+
+Step 3 of the dark mockup plan (the owner: "do the dark and light thing, then the icons").
+- **The Design tiles' pictures**: `CI` in `10-dashtabs.js`, Map Studio's own drawings (viewBox 32, class `ci`, 24 px), one per tile:
+  Table (blue grid with a header), Graph (green line over its area), Gauge (green, yellow, red arc and a needle in the text colour),
+  Donut and Sunburst (PRTG's status colours), Status counts (four squares), Tile, Icon (green check), Industrial (factory), Geo map
+  (red pin on a map), Fence (dashed green outline), Line (blue curve), Camera, Text (cyan T), Shape (purple arrow), Link style
+  (joined dots), Map directory (yellow folder with a tree), Background (picture), Native PRTG Objects (a stack of discs). A tile
+  without one keeps its line icon (`IC`). The same pictures in both looks.
+- **Font**: Roboto Condensed (Google Fonts, the same link as Roboto, so it needs internet like Roboto always did; not bundled) for the
+  whole page, regular weight (400; Roboto was 300, which is too thin when condensed, more so on navy). **`#dcanvas` keeps Roboto 300**:
+  objects on the canvas inherit the page font, and must look as in PRTG.
+- **The pinned tiles**: `#dpane-add > .secfs:first-child` stays put while the settings under it scroll (sticky). With the larger
+  tiles (about 513 px high, was 454) it covered the Background panel in a short window (the test's 800 px: Remove could not be clicked).
+  Below 960 px of window height it now scrolls with the rest (`@media (max-height:960px)`).
+
+Checked: 46 tests (new: all 19 tiles have their picture, the page font is Roboto Condensed and the canvas font Roboto); screenshots
+in both looks at 1390 x 800 and 1600 x 1000, a close-up of the tiles at double resolution. Not checked: the real PRTG (nothing there
+changes), a computer without internet (both fonts then fall back to Arial, as Roboto did before).
+
 ## Dark look and the light/dark switch (1.35.0, 2026-12-03)
 
 The owner showed a dark mockup of Map Studio (navy panels, cyan accents, white canvas, colourful tile icons) and asked for it with a
