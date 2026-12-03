@@ -3430,7 +3430,7 @@ try{
         else if(/^tpl:/.test(type)){   /* one of the objects with their own bar, on the default target of a kind it takes */
           var T=tplOf(type.slice(4)), tg;if(!T){D.nextId--;return;}
           it.type='prtgobj';it.w=Math.min(T.w||320,D.w);it.h=Math.min(T.h||220,D.h);
-          it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:{},before:''};
+          it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:(T.t==='shape')?{kind:'b_arrow',dir:'left'}:{},before:''};   /* 1.33.0: a new Shape starts as the left arrow (the owner's choice); shapes already made keep theirs */
           tg=(T.kinds.length&&window.PUSHAPI&&PUSHAPI.bindFor)?PUSHAPI.bindFor(T.kinds):null;
           if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=true;}
         }

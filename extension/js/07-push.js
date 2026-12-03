@@ -540,7 +540,7 @@ try{
   function updateTarget(){
     var m=$('pushmap'), t=$('pushtarget');
     if(!t)return;
-    var has=!(m.disabled||!m.options.length||m.selectedIndex<0), tn=tnewOn();
+    var has=!!(m.options.length&&m.selectedIndex>=0&&m.value), tn=tnewOn();   /* 1.33.0: not m.disabled, which is also true while a push runs */
     t.textContent=tn?'Review first makes the new map in PRTG, the size of the canvas, then lists what will go on it.':has?'Pushes to the map \u201C'+m.options[m.selectedIndex].text+'\u201D. Change it in the Map step.':'No map chosen yet. Choose one in the Map step.';
     /* the same, shown plainly at the top of the Push step */
     var pt=document.getElementById('pushto'), host=document.getElementById('pushmore')||(document.getElementById('pushfs')&&document.querySelector('#pushfs .row3'));   /* 1.31.0: before More options, not folded inside it */

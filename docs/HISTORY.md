@@ -257,6 +257,32 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Typing a Text object on the PRTG map, left arrow Shape, "Publishing to" (1.33.0, 2026-12-03)
+
+Three requests from the owner:
+- **"Publishing to" said "no map chosen yet" while publishing.** `updateTarget` (07) took a greyed-out map list (`#pushmap`
+  disabled) for no map; `updateButtons` greys it out while `S.busy` (Review, Publish). Now it reads the chosen map itself
+  (`options.length && selectedIndex>=0 && value`). Reproduced in the stand-in before the fix (busy: "no map chosen yet").
+- **A new Shape starts as the left arrow** (`kind:'b_arrow', dir:'left'`, "Block arrows > Left arrow"): set as the first settings of a
+  Shape added in Map Studio (`addItem`, 06). The Shape file's own default (`BASE` in `types/shape/head.js`, rounded rectangle)
+  is not changed: a shape on a map whose kind was never chosen stores no kind, and would have turned into an arrow. So a Shape
+  dropped straight from PRTG's Map Designer list still starts as a rounded rectangle. Templates set their shapes' kinds themselves.
+- **Double-click a Text object on the PRTG map to type its words** (`types/text/extra.js`), as on Map Studio's canvas (1.31.1): a
+  box over the object in its font, Enter keeps, Shift+Enter new line, Escape cancels, leaving the box keeps. The words go through
+  the bar: if no bar is open it is opened, the Text menu's Words box gets the words and a `change` event, the menu is closed, and a
+  bar opened for this is closed again (`__close`, which saves at once). So saving, rights and public links are the bar's own
+  (a visitor of a public link changes only their screen), and an open bar's Undo takes the words back. Only where the gear is; not
+  in PRTG's Preview; not in PRTG's Map Designer (`.map_object_overlay` covers every item there); not on a text with a link.
+  The shared code (`common/`) is unchanged, so only the Text files changed.
+
+Checked: 43 tests (new: the line keeps the map's name while busy, a new Shape is the left arrow; it fails on 1.32.1); every
+other object file byte-identical (only `map-studio-object-text.htm`, `obj/ms-text-321e4138fd.js`, `index.js`). On the lab PRTG (new
+Text installed, the old `.htm` kept aside, both compared byte for byte), map 2292's Text in View Map: a real double-click opened
+the box with its hint; typed two lines, Enter: the bar opened and closed by itself and after a reload the map showed both lines;
+the word "Text" typed back the same way (now saved as the object's words); Escape kept the words. Not checked: public links,
+PRTG's new UI, the Map Designer (left out on purpose), the left arrow and the "Publishing to" line on the real PRTG (the stand-in
+shows both). Known: PRTG loads the map's page again about every 30 s, and words still being typed then are lost with the old page.
+
 ## Icon style pictures in status colours (1.32.2, 2026-12-03)
 
 The owner: the pictures in the Icon's Style menu were all black; they should show PRTG's green, yellow and red. They were meant

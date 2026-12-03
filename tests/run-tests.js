@@ -564,6 +564,20 @@ async function waitForServer() {
     check('1.32.2: the Icon menu’s style pictures are drawn in PRTG’s up, warning and down colours, Status pill included',
       u322.dot.join() === 'rgb(184, 196, 25),rgb(245, 197, 0),rgb(227, 6, 19)' && u322.pill.length === 3 && /rgb\(184, 196, 25\)\|[1-9]/.test(u322.pill[0]) && /rgb\(227, 6, 19\)/.test(u322.pill[2]), u322);
 
+    /* 1.33.0: "Publishing to" keeps the map's name while a push runs (the map list is greyed out then); a new Shape is a left arrow */
+    const u33 = await page.evaluate(async () => {
+      const m = document.getElementById('pushmap'), pt = () => document.getElementById('pushto').textContent;
+      m.value = m.options[0].value; m.dispatchEvent(new Event('change'));
+      PUSHAPI.state.busy = true; m.dispatchEvent(new Event('change'));
+      const busy = pt(), grey = m.disabled;
+      PUSHAPI.state.busy = false; m.dispatchEvent(new Event('change'));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:shape');
+      await new Promise((ok) => setTimeout(ok, 300));
+      return { busy, grey, name: m.options[0].text, shape: JSON.stringify(DASHAPI.selected().p.cfg) };
+    });
+    check('1.33.0: Publishing to keeps the map’s name while a push runs; a new Shape starts as the left arrow',
+      u33.grey && u33.busy.indexOf(u33.name) >= 0 && !/no map chosen/.test(u33.busy) && u33.shape === '{"kind":"b_arrow","dir":"left"}', u33);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

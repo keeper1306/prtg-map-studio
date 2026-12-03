@@ -248,7 +248,9 @@ everyone; frames hold items only when asked. Left out on purpose: the device gau
 classic sunburst, the camera tile, the Geo map's legend size. Map Studio opens on the Map designer; the Object builder stays as
 the advanced way. Details: `docs/HISTORY.md`, "One object per type" and the phases before it.
 Since 1.17.0 Text and Shape are such objects too (no PRTG data, no target); since 1.17.1 they replace the pasted-HTML Label,
-Button, Banner and Shape tiles (their code stays for older canvases). Since 1.18.0 the fence/line and map directory files have a
+Button, Banner and Shape tiles (their code stays for older canvases). Since 1.33.0 a Text's words can be typed on the PRTG map too
+(double-click, View Map only; through its bar), and a Shape added in Map Studio starts as the left arrow (the file's own default stays
+the rounded rectangle, so shapes already on maps do not change). Since 1.18.0 the fence/line and map directory files have a
 gear too (same file names; their settings stay in `msf-cfg`/`msd-cfg`, the shared code's `CFGCLS`; built by `tools/own.js`).
 Not objects: Frame (could be, like Text), Connector (PRTG's own link). Background is an object since 1.25.0 (it changes the map
 setting itself).
