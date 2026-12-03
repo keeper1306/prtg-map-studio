@@ -299,6 +299,7 @@ file on a map keep their own looks.
 2. Done in 1.38.0: one button look, the 1-2-3 steps as plain tabs, the zoom bar with - and +, calmer greens, Connect's contrast.
 3. Spacing and text sizes on a 4 px grid: dropped by the owner ("Forget about step 3", 2026-12-03). Don’t start it unasked.
    Done instead in 1.38.1: the "Start your map" card is dark in the dark look (only the canvas itself stays light).
+   1.39.0: the Map step like the owner’s mockup; the "Map designer" title row is hidden (`#mDash` stays for the code).
 
 **UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,
 1.31.0, 1.31.1 typing in a Text object, 1.32.0). Owner's answers: a template usually goes to a new map but must be possible on the open map; Load keeps the canvas

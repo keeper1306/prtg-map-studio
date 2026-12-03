@@ -670,6 +670,15 @@ async function waitForServer() {
     check('1.38.1: the start card is dark in the dark look (light text), light in the light look; four squares, a coloured cube, a map',
       u381.dark === 'rgb(23, 36, 54)' && u381.darkH === 'rgb(241, 245, 249)' && u381.light === 'rgb(255, 255, 255)' && u381.cube && u381.squares === 4, u381);
 
+    /* 1.39.0: the Map step like the owner's mockup */
+    const u39 = await page.evaluate(() => {
+      const q = (x) => document.querySelector(x), cs = (e, p) => getComputedStyle(e, p);
+      return { title: cs(q('#modebar>.tabs')).display, zip: q('#tszip').textContent, zipIcon: cs(q('#tszip'), '::before').content,
+        load: q('#exload').className, card: cs(q('#prtgbar')).borderRadius, del: cs(q('#deleteMapBtn'), '::before').content };
+    });
+    check('1.39.0: no Map designer title; connection row a card; Download ZIP with its picture; Load is a main button; Delete this map has a picture',
+      u39.title === 'none' && u39.zip === 'Download ZIP' && u39.zipIcon === '""' && u39.load === 'btn' && u39.card === '8px' && u39.del === '""', u39);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

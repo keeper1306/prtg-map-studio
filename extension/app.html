@@ -2143,6 +2143,40 @@ html[data-theme="dark"] #dempty button{color:var(--ms-text);border:1px solid tra
 html[data-theme="dark"] #dempty button:hover,html[data-theme="dark"] #dempty button:focus-visible{background:linear-gradient(var(--ms-btnhover),var(--ms-btnhover)) padding-box,linear-gradient(135deg,var(--ms-accent),#a78bfa) border-box;outline:none}
 html[data-theme="dark"] #dempty svg{stroke:var(--ms-accent)}
 html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
+/* ===== 1.39.0: the Map step like the owner's mockup =====
+   No "Map designer" title (the header already names the page; the button stays for the code, hidden). The connection row is a
+   card; the section names are plain grey capitals; the objects box shows a check mark, a framed "Each object" row and two
+   buttons; Open | New and Load are cyan; "Open a copy file" and "Delete this map" carry a picture; a line above Next. */
+#modebar>.tabs{display:none}
+#prtgbar{margin:12px 16px 4px;padding:8px 10px 8px 14px;border:1px solid var(--ms-border);border-radius:8px;background:var(--ms-btn)}
+#prtgbar #prtgtxt{color:var(--ms-text);font-size:13px}
+#dashpanel fieldset>legend{background:none;border:0;color:var(--ms-muted);font-size:12px;font-weight:600;letter-spacing:.8px;padding:16px 0 0;margin-bottom:8px}
+.tsbox{border-radius:8px;padding:14px 14px 12px}
+.tsbox .tshead{font-size:14px;color:var(--ms-text);margin:0 0 6px}
+.tsbox .note.ok{display:flex;align-items:flex-start;gap:10px;color:var(--ms-ok);font-size:13px;line-height:1.4;margin:6px 0 10px}
+.tsbox .note.ok::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229.5%22%2F%3E%3Cpath%20d%3D%22M8%2012.3l2.7%202.7L16%209.7%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229.5%22%2F%3E%3Cpath%20d%3D%22M8%2012.3l2.7%202.7L16%209.7%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.tsbox details{margin:8px 0}
+.tsbox details summary{list-style:none;display:flex;align-items:center;gap:10px;margin:0;padding:8px 12px;border:1px solid var(--ms-border);border-radius:6px;color:var(--ms-text);font-size:13px}
+.tsbox details summary::-webkit-details-marker{display:none}
+.tsbox details summary::before{content:"";flex:none;width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%206l6%206-6%206%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%206l6%206-6%206%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;transition:transform .15s}
+.tsbox details[open] summary::before{transform:rotate(90deg)}
+.tsbox details summary:hover{background:var(--ms-btnhover)}
+.tsbox .tslinks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tsbox .tslinks .linkbtn{display:flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--ms-border);border-radius:6px;background:var(--ms-btn);color:var(--ms-text);font-size:13px;text-decoration:none;cursor:pointer}
+.tsbox .tslinks .linkbtn:hover{background:var(--ms-btnhover);color:var(--ms-hoverfg);border-color:var(--ms-border3)}
+#tscheck::before{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011a8%208%200%200%200-14.3-4.3L4%209M4%204v5h5M4%2013a8%208%200%200%200%2014.3%204.3L20%2015M20%2020v-5h-5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011a8%208%200%200%200-14.3-4.3L4%209M4%204v5h5M4%2013a8%208%200%200%200%2014.3%204.3L20%2015M20%2020v-5h-5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+#tszip::before{content:"";flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204v11M7%2010l5%205%205-5M5%2020h14%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204v11M7%2010l5%205%205-5M5%2020h14%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+.mmbtn.on{background:var(--ms-primary);color:var(--fg-ffffff);box-shadow:none}
+#mapopen #exload,#mapopen #excopy{min-width:50%}
+#mcopenl,#deleteMapBtn{display:inline-flex;align-items:center;gap:10px;font-size:13px;text-decoration:none}
+#mcopenl{color:var(--ms-text)}#mcopenl:hover{color:var(--ms-accent)}
+#mcopenl::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203H7a2%202%200%200%200-2%202v14a2%202%200%200%200%202%202h10a2%202%200%200%200%202-2V8z%22%2F%3E%3Cpath%20d%3D%22M14%203v5h5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203H7a2%202%200%200%200-2%202v14a2%202%200%200%200%202%202h10a2%202%200%200%200%202-2V8z%22%2F%3E%3Cpath%20d%3D%22M14%203v5h5%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+#deleteMapBtn{color:var(--fg-b4232b);margin-top:12px}
+#deleteMapBtn::before{content:"";flex:none;width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M10%2011v6M14%2011v6M6%207l1%2013h10l1-13M9%207V4h6v3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%207h16M10%2011v6M14%2011v6M6%207l1%2013h10l1-13M9%207V4h6v3%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat}
+#deleteMapBtn:disabled,html[data-theme="dark"] #deleteMapBtn:disabled{color:var(--ms-disabled);opacity:1}
+.stepnextrow{border-top:1px solid var(--ms-border2);padding-top:16px}
+#dashpanel .dpane > .secfs > .advbar,#dashpanel .dpane > .secfs > .advbar.open{background:transparent;border-bottom:0;color:var(--ms-muted)}
+#dashpanel .dpane > .secfs > .advbar:hover{color:var(--ms-text)}
 </style>
 </head>
 <body>
@@ -2201,7 +2235,7 @@ html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
         <p class="note pst" id="tssum"></p>
         <details id="tsdet"><summary>Each object</summary><ul id="tslist" class="tslist"></ul></details>
         <div class="row tsscriptrow" style="margin-top:6px"><button type="button" class="btn" id="tsscript" data-tip="One script for every object and its code. Run it once on the PRTG server; run it again after a Map Studio update.">Download the install script</button></div>
-        <div class="tslinks"><button type="button" class="linkbtn" id="tscheck">Check again</button><button type="button" class="linkbtn" id="tszip">Or download a ZIP to copy by hand</button></div>
+        <div class="tslinks"><button type="button" class="linkbtn" id="tscheck">Check again</button><button type="button" class="linkbtn" id="tszip" data-tip="A ZIP of the object files, to copy into PRTG’s webroot\mapobjects folder by hand">Download ZIP</button></div>
         <p class="note pst" id="tsmsg"></p>
       </div>
       <div class="mapmode" role="tablist">
@@ -2210,7 +2244,7 @@ html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
       </div>
       <div id="mapopen">
         <select id="pushmap" disabled></select>
-        <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" id="exload" disabled>Load</button></div>
+        <div class="row" style="margin-top:8px"><button type="button" class="btn" id="exload" disabled>Load</button></div>
         <div id="mcbar" class="mcbar">
           <div class="row" style="margin-top:6px"><button type="button" class="btn ghost" id="excopy" disabled data-tip="Copy the loaded map&rsquo;s items, to paste them on another map, on this server or another">Copy this map</button><button type="button" class="btn ghost" id="mcpaste" hidden>Paste copied map</button></div>
           <p class="note pst" id="mcstat" hidden></p>

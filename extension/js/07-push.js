@@ -3957,7 +3957,7 @@ try{
       n[k]++;b.textContent=T.title;s.textContent=w[0];s.className='tsst '+w[1];li.appendChild(b);li.appendChild(s);list.appendChild(li);
     });
     if(n.checking)sum.textContent='Checking what is installed in PRTG\u2026';
-    else if(n.ok===L.length)sum.textContent='\u2713 All '+L.length+' Map Studio objects are installed on this PRTG server and up to date.';
+    else if(n.ok===L.length)sum.textContent='All '+L.length+' Map Studio objects are installed on this PRTG server and up to date.';
     else{
       if(n.ok)parts.push(n.ok+' up to date');if(n.old)parts.push(n.old+' older version');if(n.missing)parts.push(n.missing+' not installed');if(n.there)parts.push(n.there+' installed (version not checked)');
       sum.textContent=parts.join(', ')+'. '+(n.old||n.missing?'Download the install script below, run it on the PRTG server, then press Check again.':'Choose a map to check their versions.');

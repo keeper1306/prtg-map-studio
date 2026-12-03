@@ -257,6 +257,23 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The Map step like the owner's mockup (1.39.0, 2026-12-03)
+
+Owner asked whether the "MAP DESIGNER" title should stay (it had been in their pasted review as "simplify the left sidebar heading",
+which Claude had not answered) and sent a mockup of step 1. Advice given: remove it, the header already names the page and it cost
+a row. Done (a section "1.39.0: the Map step like the owner's mockup" at the end of app.html's stylesheet, both looks):
+- The title row (`#modebar>.tabs`, the `#mDash` button) is hidden, not removed: the code and the tests use `#mDash`.
+- The connection row (`#prtgbar`) is a card (border, 8 px corners, `--ms-btn`).
+- Section names (the folding `.advbar` of each step, e.g. MAP) are plain `--ms-muted` capitals without the band and without the
+  cyan when open; this is on every step, for one look.
+- Objects box: the "all installed" line has a green check-circle picture (CSS mask, `--ms-ok`) instead of the ✓ in the text
+  (07-push.js); "Each object" is a framed row with a turning arrow; "Check again" and "Download ZIP" (was "Or download a ZIP to copy
+  by hand"; its tip says where the files go) are two framed buttons with pictures.
+- Open | New: the open one cyan with white text (as in the mockup; replaces 1.38.0's dark "on" look there). Load is a main (cyan)
+  button; "Open a copy file" and "Delete this map" (red) have pictures and no underline; a thin line above Next.
+Checked: 50 tests (new: the title hidden, the card, Download ZIP and its picture, Load's class, the delete picture); pictures of both
+looks. Not checked on the real PRTG (nothing that goes into PRTG changed).
+
 ## Canvas centred (1.38.2, 2026-12-03)
 
 Owner: the start card and the zoom bar were not centred on the canvas. The canvas (`#dwrap`) sat at the left of `#dscroll`, while
