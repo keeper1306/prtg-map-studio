@@ -257,6 +257,35 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Dark look and the light/dark switch (1.35.0, 2026-12-03)
+
+The owner showed a dark mockup of Map Studio (navy panels, cyan accents, white canvas, colourful tile icons) and asked for it with a
+light/dark switch, dark being the new look. Planned in three steps; this release has the first two (the icons and font come next).
+- **Step 1, the colours in one list** (own commit, no visible change): every colour written in app.html's stylesheet (652 of them,
+  252 different) became a named colour in one `:root` list near the top, named by use and value: `--bg-` backgrounds, `--fg-` text
+  and icons, `--bd-` borders and outlines, `--sh-` shadows, then the colour (and opacity), e.g. `--bg-ffffff`, `--fg-6c7183`,
+  `--sh-0f172a-20`. The same colour can then be dark as a background and light as text. The older names (`--cyan`, `--g20`, `--ink` ...)
+  got the same split (`--bd-g20:var(--g20)`). Checked: screenshots of nine screens at two sizes were pixel for pixel the same as before
+  (only inside the canvas, where objects load at slightly different moments from run to run, a few pixels differ, as they do
+  between two runs of the old version); 44 tests.
+- **Step 2, the dark values**: one block `html[data-theme="dark"]{...}` (between `/* dark: begin */` and `/* dark: end */`) gives each
+  name its dark value: white cards and grey wells become navy surfaces (#0b1730 to #13213f), dark text light, grey text a lighter grey,
+  coloured text (red, green, amber, cyan) lighter, light tints a touch of their hue on navy, borders a navy line, shadows darker.
+  Buttons in strong colours and white text on them stay. `color-scheme:dark` for the browser's own controls and scroll bars.
+  **The canvas stays light**: it stands for the PRTG map, so a second block gives `#dcanvas` and the start card `#dempty` the light
+  values again (the objects on it were never themed: they carry their own colours). The objects' floating bars stay white (their own
+  CSS, in the object files, as on the PRTG map).
+- **The switch**: `MSTHEME` at the top of `01-config.js` (the first script, before the page is shown) sets `data-theme` on `<html>`:
+  dark unless `localStorage.ms_theme` is 'light'. The button `#themebtn` next to Feedback shows a sun in the dark look ("Switch to the
+  light look") and a moon in the light one.
+- When a colour is added to app.html's stylesheet from now on, add it to the list and give it a dark value too. Colours set by the
+  scripts (inline styles) are not in the list; the ones seen (the update bar, the objects, the canvas) look right in both.
+
+Checked: 45 tests (new: starts dark, the switch flips it and back and is remembered, the canvas stays white in both); screenshots in
+the dark look of the Map, Design and Publish steps, the objects' bar, Native PRTG Objects, Background, Layouts, Review, Connect, an
+"i" note, a message and the Feedback window; the light look the same as before except the new button. Not checked: the real PRTG
+(nothing there changes), every message and dialog in the dark look (some rarely shown ones may still have light colours from the scripts).
+
 ## Camera as a Tile kind, no Object builder tab (1.34.0, 2026-12-03)
 
 The owner: "Get rid of the advanced object builder tab ... We're sticking to the pre-built objects". Asked which of the four things

@@ -127,6 +127,9 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 
 - **No build step, plain scripts, numbered files.** The owner can't maintain a toolchain; `app.js` was
   split into regions at 1.5.44-1.5.53 without changing a character.
+- **Map Studio's page has a dark and a light look** (1.35.0, dark by default, the switch next to Feedback). Every colour in app.html's
+  stylesheet is a name in one list (`--bg-`/`--fg-`/`--bd-`/`--sh-` + the colour) with a dark value in the `html[data-theme="dark"]`
+  block: a new colour needs both. The canvas (`#dcanvas`) stays light in both: it is the PRTG map.
 - **Status colours are always PRTG's own** (up `#B8C419`, warning `#F5C500`, down `#E30613`, unusual
   `#F59C00`, paused `#477EC0`, unknown `#878787`). A look never changes them; only the Colors menu does.
   New objects start in the Corporate blue look.
@@ -259,6 +262,9 @@ Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` o
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
 Owner's ideas for later (2026-12-03, from a dark-look mockup; explore later, ask first): a user button in the header showing who is
 signed in to the PRTG server, the connection state and the connection controls; a bell for the update notice.
+Owner's request (2026-12-03, for the record, not started; ask first): an object for adding GIFs (animated pictures) to a map. To settle
+before building: where the GIF comes from (a web address, kept in the map like the camera's; Chrome cannot put files into PRTG's
+`webroot\images`, see "option B" below; a small one inside the map itself), and whether it is an object of its own or a Picture kind.
 
 Agreed order of the OT plan (ask before starting each):
 1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.

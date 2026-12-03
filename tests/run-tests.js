@@ -597,6 +597,21 @@ async function waitForServer() {
       u34.group === 'Live data' && u34.tpl === 'tile' && u34.cfg === '{"kind":"camera"}' && u34.w > 0 && u34.h > 0 && u34.kind === 'Camera' && /Camera picture address/.test(u34.text) &&
       /every PRTG user who can see the map can read it/.test(u34.text) && /Refresh every/.test(u34.text) && u34.wide > 0 && u34.wide < 560, u34);
 
+    /* 1.35.0: dark unless light is chosen; the switch in the header flips it and is remembered; the canvas (the PRTG map) stays light */
+    const u35 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), H = document.documentElement, b = document.getElementById('themebtn');
+      const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
+      const d0 = H.getAttribute('data-theme'), panel0 = bg('dwrap'), canvas0 = bg('dcanvas'), tip0 = b.getAttribute('data-tip');
+      b.click(); await wait(100);
+      const d1 = H.getAttribute('data-theme'), panel1 = bg('dwrap'), canvas1 = bg('dcanvas'), kept = localStorage.getItem('ms_theme'), tip1 = b.getAttribute('data-tip');
+      b.click(); await wait(100);
+      return { d0, d1, back: H.getAttribute('data-theme'), panel0, panel1, canvas0, canvas1, kept, tip0, tip1, again: localStorage.getItem('ms_theme') };
+    });
+    check('1.35.0: Map Studio starts dark; the header switch turns it light and back, and is remembered; the canvas stays white in both',
+      u35.d0 === 'dark' && u35.d1 === 'light' && u35.back === 'dark' && u35.panel0 !== u35.panel1 && u35.panel1 === 'rgb(255, 255, 255)' &&
+      u35.canvas0 === 'rgb(255, 255, 255)' && u35.canvas1 === 'rgb(255, 255, 255)' && u35.kept === 'light' && u35.again === 'dark' &&
+      u35.tip0 === 'Switch to the light look' && u35.tip1 === 'Switch to the dark look', u35);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
