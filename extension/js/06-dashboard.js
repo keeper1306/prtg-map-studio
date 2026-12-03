@@ -3732,11 +3732,49 @@ try{
     document.body.appendChild(inp);LEI={end:end};
     inp.focus();inp.select();
   }
+  /* 1.31.1: the words of a Text object are typed right on the canvas: a box over the object, in its font, alignment and size
+     (the object itself is drawn by PRTG's preview, so it cannot take the typing). Enter or a click elsewhere keeps the words,
+     Shift+Enter starts a new line, Esc leaves them as they were. They go into the object's settings (txt), as its bar's Text menu does. */
+  var TXE=null;
+  function isTextObj(it){return !!it&&isTpl(it)&&it.p.tpl==='text';}
+  function txEdit(it){
+    if(TXE)TXE.end(true);
+    var n=nodeOf(it.id);if(!n)return false;
+    var r=n.getBoundingClientRect(), c=gearCfg(it)||{}, old=String(c.txt==null?'Text':c.txt), done=false, sc=document.getElementById('dscroll');
+    var ta=document.createElement('textarea'), tip=document.createElement('div');
+    var w=Math.max(180,r.width), h=Math.max(44,r.height), fs=Math.max(12,Math.min(40,Math.round((+c.size||20)*scale)));
+    ta.value=old;ta.maxLength=400;ta.setAttribute('aria-label','The words of this text');ta.setAttribute('spellcheck','false');ta.className='txedit';
+    ta.style.cssText='position:fixed;z-index:100002;box-sizing:border-box;left:'+Math.round(r.left+r.width/2-w/2)+'px;top:'+Math.round(r.top+r.height/2-h/2)+'px;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;'+
+      'margin:0;padding:6px 10px;resize:none;overflow:auto;font:'+(c.italic?'italic ':'')+(c.weight||'600')+' '+fs+'px/1.25 '+familyStack(c.font||'Roboto')+';text-align:'+(/^(left|right|center)$/.test(c.align)?c.align:'center')+';'+
+      (c.upper?'text-transform:uppercase;':'')+'color:#0f172a;background:#fff;border:2px solid #2f80ed;border-radius:6px;outline:none;box-shadow:0 4px 14px rgba(15,23,42,.25)';
+    tip.className='txtip';tip.textContent='Enter: done \u00B7 Shift+Enter: new line \u00B7 Esc: cancel';
+    tip.style.cssText='position:fixed;z-index:100002;left:'+Math.round(r.left+r.width/2-w/2)+'px;top:'+Math.round(r.top+r.height/2+h/2+4)+'px;font-size:12px;line-height:1.4;font-family:inherit;color:#fff;background:rgba(15,23,42,.85);padding:2px 8px;border-radius:4px;pointer-events:none';
+    function end(save){
+      if(done)return;done=true;TXE=null;
+      var v=ta.value.replace(/\r/g,'');
+      [ta,tip].forEach(function(x){if(x.parentNode)x.parentNode.removeChild(x);});
+      if(fbar){fbar.style.opacity='';fbar.style.pointerEvents='';}
+      if(sc)sc.removeEventListener('scroll',onScroll);
+      var x=byId(it.id);
+      if(save&&x&&v!==old){var c2=JSON.parse(JSON.stringify(gearCfg(x)||{}));c2.txt=v;gearSet(x,c2);refreshItem(x);gearRefresh(x);buildList();commit();}
+    }
+    function onScroll(){end(true);}
+    ['mousedown','click','dblclick','keyup'].forEach(function(ev){ta.addEventListener(ev,function(e){e.stopPropagation();});});
+    ta.addEventListener('keydown',function(e){e.stopPropagation();if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();end(true);}else if(e.key==='Escape'){e.preventDefault();end(false);}});
+    ta.addEventListener('blur',function(){end(true);});
+    if(sc)sc.addEventListener('scroll',onScroll);
+    document.body.appendChild(ta);document.body.appendChild(tip);TXE={end:end};
+    if(fbar){fbar.style.opacity='0';fbar.style.pointerEvents='none';}   /* the object's bar would sit under the hint (a part of it sets its own visibility) */
+    ta.focus();ta.select();
+    return true;
+  }
+  DASHAPI.editText=function(id){var it=byId(id);return isTextObj(it)?txEdit(it):false;};
   canvas.addEventListener('dblclick',function(e){
     var n=e.target.closest?e.target.closest('.ditem'):null;
     if(!n)return;
     var it=byId(parseInt(n.getAttribute('data-id'),10)), h=inlHost();
     if(it&&isFence(it)&&e.target.getAttribute&&e.target.getAttribute('data-fhit')){fenceAddAt(it,cvPt(e));e.preventDefault();return;}
+    if(isTextObj(it)){if(D.sel!==it.id)select(it.id);txEdit(it);e.preventDefault();return;}
     /* 1.13.4: double-click a PRTG object (or a cell's frame) in a layout cell to fit it, and whatever shares the cell, to the cell.
        Labels, buttons, tiles and banners keep double-click for typing their text */
     if(it&&D.layout&&layFree(it)&&(it.type==='prtgobj'||(it.type==='frame'&&it.p&&it.p.cellFrame))&&!isFence(it)){

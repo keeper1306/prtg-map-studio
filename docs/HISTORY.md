@@ -257,6 +257,23 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Typing a Text object's words on the canvas (1.31.1, 2026-12-02)
+
+The owner asked (while 1.31.0 was being released) for the words of a Text object to be editable right on the canvas.
+- A double-click on a Text object (`isTextObj`, `txEdit` in 06, before the layout cell's double-click fit) selects it and puts a
+  typing box over it: its font, weight, italic, capitals and alignment, size scaled with the zoom (12 to 40 px), dark words on
+  white, so it reads on every look. The object itself is drawn by PRTG's preview, which cannot take the typing, hence the box.
+- Enter or a click elsewhere (also scrolling the canvas) keeps the words, Shift+Enter starts a new line, Esc keeps the old ones.
+  They go into the object's settings (`txt`, at most 400 characters, as the bar's Text menu), one Undo step; the bar follows
+  (`gearRefresh`). The object's bar fades out while typing (opacity: a part of it sets its own visibility); a hint under the box says the keys. The canvas heading mentions it.
+- `DASHAPI.editText(id)` starts it from code. Not done: the second line (`sub`) and typing on the PRTG map itself (the gear's
+  Text menu stays the way there).
+
+Checked: 39 tests (new: open, Enter, Esc, Undo, the bar hidden and back). Playwright at 1390x800 with real key presses: two lines,
+Esc, a click elsewhere, Undo. On the lab PRTG (web copies 33 and 34, the same code): a real double-click on a new Text object,
+"Core network", Shift+Enter, "Building A", Enter: PRTG's preview drew both lines. Copy 33 hid the bar with visibility, but one part of
+the bar sets its own, so it showed under the hint; copy 34 fades it (opacity), checked. Not checked: the Chrome extension itself.
+
 ## Publish target after a template, Load keeps the canvas (1.31.0, 2026-12-02)
 
 The second of the three releases from the two UI reviews (1.30.0 below). The owner's answers (2026-12-02): a template is
