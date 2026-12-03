@@ -62,6 +62,9 @@ input[type=range]{width:100%;accent-color:var(--cyan)}
 #modebar .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}
 #modebar .tabs button{font-family:inherit;font-size:12px;font-weight:500;letter-spacing:.3px;text-transform:uppercase;padding:15px 2px;border:0;background:#fff;color:#8b90a0;cursor:pointer;border-bottom:3px solid transparent} 
 #modebar .tabs button.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+#modebar .tabs{grid-template-columns:1fr auto}   /* 1.31.0: the Object builder in a small corner of its own (the owner does not use it) */
+#modebar .tabs #mObj{font-size:10.5px;font-weight:400;text-transform:none;letter-spacing:0;color:#a3a8b6;padding:15px 12px}
+#modebar .tabs #mObj.on{color:var(--cyan)}
 #editbar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--cyan);color:#fff;font-size:12px}
 #editbar[hidden]{display:none} 
 #editbar .et{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} 
@@ -401,6 +404,11 @@ p.note:not(.pst){display:none!important}
 #pushto small{color:#4b7a91}
 #pushto.none{background:#fff7e6;border-color:#f3d9a4;color:#7a5a12}
 #pushto.none strong{color:#7a5a12;font-weight:500}
+#pushto .pt-ch{flex-basis:100%;display:grid;gap:6px;margin-top:4px}
+#pushto .pt-o{display:flex;align-items:center;gap:6px;font-size:13px;color:#08354a;cursor:pointer;margin:0}
+#pushto .pt-o[hidden]{display:none}
+#pushto .pt-o input{margin:0;width:auto}
+#pushto #ptname{margin:0 0 0 22px;width:calc(100% - 22px);box-sizing:border-box}
 body:not(.dash) #dfbar{display:none !important}   /* 1.29.1: the canvas bar never floats over the Object builder */
 #dfbar .fb-looks{width:330px;max-height:380px;overflow:auto;display:block}
 #dfbar .fb-looks .shpgrid{grid-template-columns:repeat(3,1fr)}
@@ -1206,7 +1214,7 @@ body.pkopen #obar{visibility:hidden!important}
   <div id="modebar">
     <div class="tabs">
       <button type="button" id="mDash" class="on">Map designer</button>
-      <button type="button" id="mObj" data-tip="Advanced: one file per combination of options, to install and keep up to date yourself. The PRTG objects in the Map designer need none of this.">Object builder</button>
+      <button type="button" id="mObj" data-tip="The older way: one file per combination of options, to install and keep up to date yourself. The PRTG objects in the Map designer need none of this.">Advanced: Object builder</button>
     </div>
     <div id="prtgbar">
       <span id="prtgdot" class="pdot off"></span><span id="prtgtxt">Not connected</span>

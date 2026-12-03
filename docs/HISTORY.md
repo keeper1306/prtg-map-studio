@@ -257,6 +257,29 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Publish target after a template, Load keeps the canvas (1.31.0, 2026-12-02)
+
+The second of the three releases from the two UI reviews (1.30.0 below). The owner's answers (2026-12-02): a template is
+usually for a new map, but it must be possible to put it on the open map; loading a map keeps the objects on the canvas; the
+owner does not use the Object builder; objects waiting for a sensor should show sample data (that is 1.32.0). What changed:
+- After a template (`mstemplate` event from `tmplApply` in 06), the Publish step's box offers "A new map, named" (picked; the
+  template's name, made unique against the map list, `tnewName`) or "The open map". `reviewGo` (07): with a new map, Review first
+  makes it with `scCreate` (the scaled copy's addmap2.htm call), the size of the canvas, selects it (a `change` event, so size,
+  background and loaded map follow), then reviews as usual. Nothing on the canvas: no map is made. The choice (`TNEW`) goes to
+  the open map when a map is picked by hand in the Map step or loaded, and ends after a publish; it is not kept over a page reload.
+- The "Publishing to" box (`#pushto`, was "Pushing to") had been inserted before `#pushfs .row3`, which is inside the folded
+  More options since that was added, so nobody saw it. It now sits before `#pushmore`. `#pushtarget` stays hidden
+  (`p.note:not(.pst)`).
+- Load (`exLoad`): the message adds "Your N objects on the canvas stay: Publish puts them on this map."
+- The Object builder tab is "Advanced: Object builder", small and grey (`#mObj`, grid `1fr auto`). Nothing else changed in it.
+
+Checked: 38 tests (new: the choice, Review making the map on the stand-in PRTG, the Load line, the tab). Playwright at
+1390x800: template, choice, open map and back, Review made "My new wallboard" (map 3001) and Publish put the 4 listed objects
+on it; Draft line said "Published to PRTG" afterwards. On the lab PRTG (web copy 32, the same code): Andon board with a map
+open, the box offered A new map (picked, "Andon board") or the open map; Review made a throwaway map (1680 x 1010, the canvas size),
+Publish added the 7 items (checked on the map: all 7), the Draft line said "Published to PRTG" (not checked at 1.30.0), Load said
+"Your 7 objects on the canvas stay", and the map was deleted again. Not checked: the Chrome extension itself, PRTG's Map Designer.
+
 ## Design step from the two UI reviews (1.30.0, 2026-12-02)
 
 After ChatGPT's second review (of 1.29.1, through its Chrome extension, `evaluacion-map-studio-1.29.1.txt`) the owner agreed to

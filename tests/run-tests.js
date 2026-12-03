@@ -478,6 +478,33 @@ async function waitForServer() {
       u30.look.title === 'Look' && u30.look.looks > 0 && u30.look.tmpl === 0 && !u30.bar.hidden && u30.bar.top >= u30.bar.scroll &&
       u30.gauge.dev && u30.gauge.after === u30.gauge.before && /^A gauge needs a sensor, not a device/.test(u30.gauge.msg) && u30.gauge.sensors > 0, u30);
 
+    /* 1.31.0: after a template, Publish offers a new map (picked) or the open map; Review makes the new map first. Loading a map
+       says the canvas objects stay. The Object builder is a small Advanced tab. */
+    const u31 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
+      const pt = $('pushto'), inMore = !!pt.closest('#pushmore'), shown = !!pt.getClientRects().length;
+      const radios = () => [].map.call(pt.querySelectorAll('input[name=ptwhere]'), (r) => r.value + (r.checked ? '*' : '')).join(',');
+      const r0 = radios(), name0 = $('ptname').value, open = pt.querySelector('#ptopen span').textContent;
+      pt.querySelector('input[value=open]').click(); await wait(100);
+      const asOpen = { r: radios(), to: pt.querySelector('strong').textContent };
+      pt.querySelector('input[value=new]').click(); await wait(100);
+      $('ptname').value = 'Template test map'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
+      const before = $('pushmap').options.length;
+      $('pushreview').click();
+      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
+      const made = { maps: $('pushmap').options.length - before, sel: $('pushmap').selectedOptions[0].text, list: /Template test map/.test($('pushlist').textContent), choice: pt.querySelectorAll('input[name=ptwhere]').length };
+      $('pushmap').value = '2001'; $('pushmap').dispatchEvent(new Event('change'));
+      $('exload').click();
+      for (let i = 0; i < 60 && !/Your \d+ objects? on the canvas/.test($('exmsg').textContent); i++) await wait(100);
+      const ob = $('mObj');
+      return { inMore, shown, r0, name0, open, asOpen, made, load: $('exmsg').textContent, obj: ob.textContent, objW: ob.getBoundingClientRect().width, dashW: $('mDash').getBoundingClientRect().width };
+    });
+    check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review makes the new map; Load says the canvas stays; Object builder in an Advanced corner',
+      !u31.inMore && u31.shown && u31.r0 === 'new*,open' && /^NOC wallboard/.test(u31.name0) && /^The open map/.test(u31.open) &&
+      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 0 &&
+      /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && u31.obj === 'Advanced: Object builder' && u31.objW < u31.dashW, u31);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
