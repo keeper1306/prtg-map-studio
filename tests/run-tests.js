@@ -250,8 +250,8 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Camera|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
-    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 && tplTiles.indexOf('tpl:tile:camera') >= 0 &&   /* 13 objects and Camera (1.34.0) */ tplCfg && tplCfg.look === tplPick.look &&
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
       tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
@@ -331,7 +331,7 @@ async function waitForServer() {
       return { t0, t1, tpl: sel && sel.p && sel.p.tpl, btns, say, added: n1 - n0, tiles: tiles.length, left: DASHAPI.pushItems().length - n0 };
     });
     check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
-      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 14 &&
+      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 13 &&
       /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
     /* 1.27.1: a Graph set to Bars of the sensors below draws on the canvas too: its preview asks Map Studio for the sensors list, which
        Map Studio used to drop (only history was answered) */
@@ -580,21 +580,22 @@ async function waitForServer() {
     check('1.33.0: Publishing to keeps the map’s name while a push runs; a new Shape starts as the left arrow',
       u33.grey && u33.busy.indexOf(u33.name) >= 0 && !/no map chosen/.test(u33.busy) && u33.shape === '{"kind":"b_arrow","dir":"left"}', u33);
 
-    /* 1.34.0: the Camera tile adds a Tile set to Camera, at a camera's size; the Tile's Kind offers Camera, with the address and its warning */
+    /* 1.34.0: the Tile's Kind offers Camera, with the address and its warning (1.36.2: only there; no Camera tile in the Design step) */
     const u34 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(300);
-      const b = document.querySelector('#dashpanel .addgrid [data-add="tpl:tile:camera"]');
-      b.click(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 })); await wait(1500);
-      const id = DASHAPI.selected().id, it = JSON.parse(DASHAPI.layoutText()).items.find((x) => x.id === id);
-      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      const tileBtn = !!document.querySelector('#dashpanel .addgrid [data-add="tpl:tile:camera"]');
+      DASHAPI.add('tpl:tile'); await wait(1500);
+      const id = DASHAPI.selected().id, sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
       [].find.call(sr.querySelectorAll('button.t'), (x) => /^Tile/.test(x.textContent)).click(); await wait(200);
-      const pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden), on = pop && pop.querySelector('.shot.on');
-      return { group: b.parentNode.querySelector('.addgh') && [].slice.call(b.parentNode.children).filter((x) => x.classList.contains('addgh')).map((x) => x.textContent)[0], tpl: it.p.tpl, cfg: JSON.stringify(it.p.cfg), w: it.w, h: it.h,
-        kind: on ? on.textContent : '', text: pop ? pop.innerText : '', wide: pop ? Math.round(pop.getBoundingClientRect().width) : 0 };
+      let pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden);
+      pop.querySelector('.shot[data-v="camera"]').click(); await wait(1200);
+      pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden);
+      const it = JSON.parse(DASHAPI.layoutText()).items.find((x) => x.id === id), on = pop && pop.querySelector('.shot.on');
+      return { tileBtn, tpl: it.p.tpl, kindSaved: it.p.cfg && it.p.cfg.kind, kind: on ? on.textContent : '', text: pop ? pop.innerText : '', wide: pop ? Math.round(pop.getBoundingClientRect().width) : 0 };
     });
-    check('1.34.0: the Camera tile adds a Tile set to Camera (in a layout cell it takes the cell); its Tile menu has the camera address and its warning, and stays narrow',
-      u34.group === 'Live data' && u34.tpl === 'tile' && u34.cfg === '{"kind":"camera"}' && u34.w > 0 && u34.h > 0 && u34.kind === 'Camera' && /Camera picture address/.test(u34.text) &&
+    check('1.34.0: Camera is a kind in the Tile menu, with the camera address and its warning, and the menu stays narrow; no Camera tile of its own (1.36.2)',
+      !u34.tileBtn && u34.tpl === 'tile' && u34.kindSaved === 'camera' && u34.kind === 'Camera' && /Camera picture address/.test(u34.text) &&
       /every PRTG user who can see the map can read it/.test(u34.text) && /Refresh every/.test(u34.text) && u34.wide > 0 && u34.wide < 560, u34);
 
     /* 1.35.0: dark unless light is chosen; the switch in the header flips it and is remembered; the canvas (the PRTG map) stays light */
@@ -618,8 +619,8 @@ async function waitForServer() {
       return { n: tiles.length, pics: tiles.filter((b) => b.querySelector('svg.ci')).length, none: tiles.filter((b) => !b.querySelector('svg.ci')).map((b) => b.textContent.trim()),
         font: getComputedStyle(document.body).fontFamily, canvas: getComputedStyle(document.getElementById('dcanvas')).fontFamily };
     });
-    check('1.36.0: all 19 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
-      u36.n === 19 && u36.pics === 19 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
+    check('1.36.0: all 18 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
+      u36.n === 18 && u36.pics === 18 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
