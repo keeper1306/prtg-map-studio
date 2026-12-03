@@ -143,10 +143,35 @@ try{
       'tpl:tile:camera':'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
       'tpl:links':'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16c6 0 4-8 10-8" stroke-dasharray="2 2.5"/>'
     };
+    /* 1.36.0: the Design tiles' own coloured pictures (Map Studio's own drawings, in PRTG's status colours where it fits), larger,
+       as in the owner's dark mockup; any tile without one keeps its line icon */
+    var CI={
+      'tpl:table':'<rect x="4" y="6" width="24" height="20" rx="3" fill="#E8F4FB" stroke="#007DB8" stroke-width="1.8"/><path d="M4.9 12h22.2V9a2.1 2.1 0 0 0-2.1-2.1H7A2.1 2.1 0 0 0 4.9 9z" fill="#007DB8"/><path d="M5 19h22M13 12v13" stroke="#007DB8" stroke-width="1.5"/>',
+      'tpl:graph':'<path d="M5 26.5h22" stroke="#8B93A3" stroke-width="2" stroke-linecap="round"/><path d="M6 22l6-7 5 4 9-10v15.5H6z" fill="#B8C419" fill-opacity=".3"/><path d="M6 22l6-7 5 4 9-10" fill="none" stroke="#8FA012" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      'tpl:gauge':'<g fill="none" stroke-width="4"><path d="M5 23A11 11 0 0 1 10.5 13.47" stroke="#B8C419"/><path d="M10.5 13.47A11 11 0 0 1 21.5 13.47" stroke="#F5C500"/><path d="M21.5 13.47A11 11 0 0 1 27 23" stroke="#E30613"/></g><path d="M16 23l5.5-6.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="16" cy="23" r="2.4" fill="currentColor"/>',
+      'tpl:donut':'<g transform="rotate(-90 16 16)" fill="none" stroke-width="5"><circle cx="16" cy="16" r="10" stroke="#B8C419" stroke-dasharray="36 62.83"/><circle cx="16" cy="16" r="10" stroke="#F5C500" stroke-dasharray="11 62.83" stroke-dashoffset="-36"/><circle cx="16" cy="16" r="10" stroke="#E30613" stroke-dasharray="9 62.83" stroke-dashoffset="-47"/><circle cx="16" cy="16" r="10" stroke="#477EC0" stroke-dasharray="6.83 62.83" stroke-dashoffset="-56"/></g>',
+      'tpl:sunburst':'<circle cx="16" cy="16" r="4.2" fill="#00AEEF"/><g transform="rotate(-90 16 16)" fill="none"><g stroke-width="3.6"><circle cx="16" cy="16" r="7.6" stroke="#B8C419" stroke-dasharray="26 47.75"/><circle cx="16" cy="16" r="7.6" stroke="#F5C500" stroke-dasharray="11 47.75" stroke-dashoffset="-26.6"/><circle cx="16" cy="16" r="7.6" stroke="#E30613" stroke-dasharray="9 47.75" stroke-dashoffset="-38.2"/></g><g stroke-width="3"><circle cx="16" cy="16" r="11.8" stroke="#B8C419" stroke-dasharray="18 74.14"/><circle cx="16" cy="16" r="11.8" stroke="#8FA012" stroke-dasharray="14 74.14" stroke-dashoffset="-19"/><circle cx="16" cy="16" r="11.8" stroke="#F5C500" stroke-dasharray="12 74.14" stroke-dashoffset="-41"/><circle cx="16" cy="16" r="11.8" stroke="#E30613" stroke-dasharray="9 74.14" stroke-dashoffset="-59"/></g></g>',
+      'tpl:status':'<rect x="5" y="5" width="10" height="10" rx="2.2" fill="#B8C419"/><rect x="17" y="5" width="10" height="10" rx="2.2" fill="#F5C500"/><rect x="5" y="17" width="10" height="10" rx="2.2" fill="#E30613"/><rect x="17" y="17" width="10" height="10" rx="2.2" fill="#477EC0"/>',
+      'tpl:tile':'<rect x="4" y="6" width="24" height="20" rx="3" fill="#F1F8E0" stroke="#8FA012" stroke-width="1.8"/><path d="M8 11h9" stroke="#8FA012" stroke-width="2" stroke-linecap="round"/><rect x="8" y="15" width="10" height="6.5" rx="1.6" fill="#B8C419"/><rect x="20" y="17.5" width="4" height="4" rx="1" fill="#8FA012"/>',
+      'tpl:icon':'<circle cx="16" cy="16" r="11" fill="#B8C419"/><path d="M11 16.5l3.5 3.5 7-7.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+      'tpl:ind':'<path d="M4 27V15l6 4v-4l6 4v-4l6 4V7h4.5v20z" fill="#5B7FA6"/><rect x="7" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><rect x="13" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><rect x="19" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><path d="M3 27h26" stroke="#8B93A3" stroke-width="2" stroke-linecap="round"/>',
+      'tpl:geomap':'<path d="M4 9.5l7.5-3 9 3 7.5-3v17l-7.5 3-9-3-7.5 3z" fill="#DCEFD0" stroke="#6E9B48" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 26.5s-6.2-6.2-6.2-11.2a6.2 6.2 0 0 1 12.4 0c0 5-6.2 11.2-6.2 11.2z" fill="#E30613"/><circle cx="16" cy="15.2" r="2.4" fill="#FFFFFF"/>',
+      'fence':'<path d="M11.5 5h9l6.5 6.5v9L20.5 27h-9L5 20.5v-9z" fill="#B8C419" fill-opacity=".2" stroke="#8FA012" stroke-width="2" stroke-dasharray="3.2 2.2" stroke-linejoin="round"/><circle cx="16" cy="16" r="3" fill="#8FA012"/>',
+      'fline':'<path d="M5.5 24c5 0 6-9 10.5-9s5.5-8 10.5-8" fill="none" stroke="#2F80ED" stroke-width="2.6" stroke-linecap="round"/><circle cx="5.5" cy="24" r="2.8" fill="#2F80ED"/><circle cx="26.5" cy="7" r="2.8" fill="#2F80ED"/>',
+      'tpl:tile:camera':'<path d="M5 11h4.5l2-3h9l2 3H27v15H5z" fill="#64779A" stroke="#64779A" stroke-width="1.4" stroke-linejoin="round"/><circle cx="16" cy="18" r="5.2" fill="#00AEEF"/><circle cx="16" cy="18" r="2.2" fill="#0B1F3A"/><circle cx="23.5" cy="14" r="1.6" fill="#E30613"/>',
+      'tpl:text':'<path d="M6 6h20v6.5h-2.6l-1-3.5H18.5v15H22V27H10v-3h3.5V9H9.6l-1 3.5H6z" fill="#00AEEF"/>',
+      'tpl:shape':'<path d="M4 12.5h13V7l11 9-11 9v-5.5H4z" fill="#8E7CFF"/>',
+      'tpl:links':'<path d="M9 16l14-7.5M9 16l14 7.5" stroke="#00AEEF" stroke-width="2.2"/><circle cx="8" cy="16" r="4.2" fill="#007DB8"/><circle cx="24" cy="8.5" r="3.6" fill="#00AEEF"/><circle cx="24" cy="23.5" r="3.6" fill="#00AEEF"/>',
+      'mapdir':'<path d="M4 9a2 2 0 0 1 2-2h6l2.5 3H26a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#F5C500"/><path d="M16 15v2.5M11 20.5V17.5h10v3" fill="none" stroke="#7A5A12" stroke-width="1.6"/><rect x="14" y="12.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="9" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="19" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/>',
+      bg:'<rect x="4" y="6" width="24" height="20" rx="3" fill="#D6ECFA" stroke="#007DB8" stroke-width="1.8"/><circle cx="11" cy="12.5" r="2.6" fill="#F5C500"/><path d="M5 24.2l7.5-7.5 5 5 4-4 5.6 5.6v.8a1.9 1.9 0 0 1-1.9 1.9H6.9A1.9 1.9 0 0 1 5 24.2z" fill="#2E9E5B"/>',
+      existing:'<path d="M6 8v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5V8c0 1.9-4.5 3.5-10 3.5S6 9.9 6 8z" fill="#8FA012"/><path d="M6 13.6v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5v-5c0 1.9-4.5 3.5-10 3.5s-10-1.6-10-3.5z" fill="#2E9E8F"/><path d="M6 19.2v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5v-5c0 1.9-4.5 3.5-10 3.5s-10-1.6-10-3.5z" fill="#007DB8"/><ellipse cx="16" cy="8" rx="10" ry="3.5" fill="#B8C419"/>'
+    };
+    function cv(p){return '<svg class="ci" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+p+'</svg>';}
     [].forEach.call(document.querySelectorAll('#dashpanel .addgrid .btn'),function(b){
       var k=b.getAttribute('data-add')||(b.id==='showtpl'?'tpls':'existing');
-      if(b.classList.contains('bgpick')){b.insertAdjacentHTML('afterbegin',sv(IC.bg));return;}
-      if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
+      if(b.classList.contains('bgpick')){b.insertAdjacentHTML('afterbegin',CI.bg?cv(CI.bg):sv(IC.bg));return;}
+      if(CI[k])b.innerHTML=cv(CI[k])+'<span>'+b.textContent+'</span>';
+      else if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
     });
   })();
   /* the Native PRTG Objects section (PRTG's own object files) is shown by its tile */

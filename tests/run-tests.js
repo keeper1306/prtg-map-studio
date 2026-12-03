@@ -612,6 +612,15 @@ async function waitForServer() {
       u35.canvas0 === 'rgb(255, 255, 255)' && u35.canvas1 === 'rgb(255, 255, 255)' && u35.kept === 'light' && u35.again === 'dark' &&
       u35.tip0 === 'Switch to the light look' && u35.tip1 === 'Switch to the dark look', u35);
 
+    /* 1.36.0: every Design tile has its coloured picture; the page's font is Roboto Condensed */
+    const u36 = await page.evaluate(() => {
+      const tiles = [].slice.call(document.querySelectorAll('#dashpanel .addgrid .btn'));
+      return { n: tiles.length, pics: tiles.filter((b) => b.querySelector('svg.ci')).length, none: tiles.filter((b) => !b.querySelector('svg.ci')).map((b) => b.textContent.trim()),
+        font: getComputedStyle(document.body).fontFamily, canvas: getComputedStyle(document.getElementById('dcanvas')).fontFamily };
+    });
+    check('1.36.0: all 19 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
+      u36.n === 19 && u36.pics === 19 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
