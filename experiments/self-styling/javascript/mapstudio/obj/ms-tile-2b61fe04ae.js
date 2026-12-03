@@ -1382,7 +1382,7 @@ function hex(v){
   return null;
 }
   return {BUILD:function(m){__m=G=GR=DN=SB=IC=SC=TL=GM=LK=T=m;return buildTile(m);},flexAppend:flexAppend,lookOf:lookOf,LOOKORDER:LOOKORDER,PMS:__PMS,FLEXT:FLEXT,
-    RT:{flexRuntime:flexRuntime,tileRuntime:tileRuntime,indRuntime:indRuntime,eqsRuntime:eqsRuntime,fenceRuntime:fenceRuntime,camRuntime:camRuntime},EXP:{tKindSvg:tKindSvg,TKINDS:TKINDS}};
+    RT:{flexRuntime:flexRuntime,tileRuntime:tileRuntime,indRuntime:indRuntime,eqsRuntime:eqsRuntime,fenceRuntime:fenceRuntime,camRuntime:camRuntime},EXP:{tKindSvg:tKindSvg,TKINDS:TKINDS,camNorm:camNorm,camBoxHtml:camBoxHtml}};
   })();
   var BUILD=KIT.BUILD, flexAppend=KIT.flexAppend, lookOf=KIT.lookOf, RT=KIT.RT, __PMS=KIT.PMS, EXP=KIT.EXP;
   var M0={
@@ -1464,10 +1464,15 @@ function hex(v){
    "unknown": "#878787"
    },
    "name": "Corporate blue"
-   }
+   },
+   "camMode": "snap",
+   "camSec": 5,
+   "camFit": "cover",
+   "camRec": true,
+   "camClock": true
    };
   var BASECLS=["map_object","map_graph","ptl_stat_tile"];
-  var SPEC={"kind":["enum",["stat","string","bar","interface","chips","chipsfit"]],"channel":["text",60],"min":["text",20],"max":["text",20],"warn":["text",20],"error":["text",20],"cap":["text",20],"tgt":["text",20],"tgtGood":["enum",["high","low"]],"tgtNear":["text",20],"strip":["text",80],"okW":["text",80],"infoW":["text",80],"warnW":["text",80],"errW":["text",80],"hide":["text",120],"only":["text",120],"chipw":["int",60,400],"cols":["text",4],"ratio":["text",8]};
+  var SPEC={"kind":["enum",["stat","string","bar","interface","chips","chipsfit","camera"]],"channel":["text",60],"min":["text",20],"max":["text",20],"warn":["text",20],"error":["text",20],"cap":["text",20],"tgt":["text",20],"tgtGood":["enum",["high","low"]],"tgtNear":["text",20],"strip":["text",80],"okW":["text",80],"infoW":["text",80],"warnW":["text",80],"errW":["text",80],"hide":["text",120],"only":["text",120],"chipw":["int",60,400],"cols":["text",4],"ratio":["text",8],"camUrl":["text",300],"camMode":["enum",["snap","stream"]],"camSec":["int",1,3600],"camFit":["enum",["cover","contain"]],"camRec":["bool"],"camClock":["bool"],"camGray":["bool"],"camLabel":["text",60]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -1686,6 +1691,33 @@ function hex(v){
   }
   function apply(d){kitApply(modelOf(eff(clean(d))));previewHeight();}
 
+  /* ---------- 1.34.0: the Camera kind (the owner kept it when the Object builder tab went) ----------
+     Map Studio's own camera tile draws a picture box where the other kinds draw their value. The file is the Stat tile's, so the
+     box is put in here: after the value's place, which is hidden while the kind is Camera. Its drawing code (camRuntime, Map
+     Studio's own) refreshes the picture with a timer; the timers of the last run are stopped before it runs again or the kind
+     changes, so a camera left behind asks for no more pictures. The address is kept in the item's HTML Before, which every PRTG
+     user who can see the map can read: the menu says so. */
+  var CAMT=[];
+  function camStop(){CAMT.forEach(function(t){clearInterval(t);});CAMT=[];}
+  if(RT.camRuntime){
+    var camRun=RT.camRuntime;
+    RT.camRuntime=function(r,c){
+      var si=window.setInterval;camStop();
+      window.setInterval=function(){var t=si.apply(window,arguments);CAMT.push(t);return t;};
+      try{camRun(r,c);}finally{window.setInterval=si;}
+    };
+  }
+  function markupApply(m){
+    var body=root.querySelector('.tbody'), cam=root.querySelector('.cam-box'), on=(m.kind==='camera'), K, sig, tmp, nb;
+    if(body)body.style.display=on?'none':'';
+    if(!on){camStop();if(cam)cam.parentNode.removeChild(cam);return;}
+    if(!body)return;
+    K=EXP.camNorm(m);sig=JSON.stringify(K);
+    if(cam&&cam.getAttribute('data-k')===sig)return;
+    camStop();
+    tmp=document.createElement('div');tmp.innerHTML=EXP.camBoxHtml(K);nb=tmp.firstChild;nb.setAttribute('data-k',sig);
+    if(cam)cam.parentNode.replaceChild(nb,cam);else body.parentNode.insertBefore(nb,body.nextSibling);
+  }
   /* ---------- saving the look into the map item (PRTG keeps it in the item's HTML Before) ---------- */
   function api(path,opt){
     opt=opt||{};opt.credentials='same-origin';
@@ -2254,7 +2286,7 @@ function hex(v){
   /* the Tile menu: the kind as Map Studio's pictures, then what that kind needs (from Map Studio's side panel) */
   function typeMenus(U){
     U.menu(U.r1,'Tile',function(pop){
-      pfPics(U,pop,'Kind',EXP.TKINDS.filter(function(k){return k[0]!=='camera';}),EXP.tKindSvg,'kind');
+      pfPics(U,pop,'Kind',EXP.TKINDS,EXP.tKindSvg,'kind');
       function part(kinds){var w=el('div');pop.appendChild(w);showWhen(U,w,function(e){return kinds.indexOf(e.kind)>-1;});return w;}
       var a=part(['stat','bar']);
       pfText(U,a,'Channel (name or number; blank = the main channel)','channel','Traffic Total',60);
@@ -2278,6 +2310,16 @@ function hex(v){
       pfText(U,c,'Show only these channels (blank = all)','only','',120);
       var cw=part(['chips']);U.pfRange(cw,'Chip width','chipw',60,400);
       var cf=part(['chipsfit']);pfText(U,cf,'Columns (blank = automatic)','cols','',4);pfText(U,cf,'Chip shape (wide : high)','ratio','2.4',8);
+      var k=part(['camera']);k.style.maxWidth='482px';   /* 1.34.0: the camera, with the words of Map Studio's side panel (as wide as the pictures) */
+      pfText(U,k,'Camera picture address','camUrl','https://camera/snapshot.jpg',300);
+      U.note(k,'A web address that gives a picture (JPEG or PNG) or a picture stream (MJPEG). It is kept in the map, where every PRTG user who can see the map can read it: use one that needs no password. PRTG pages on https may block a camera on plain http.');
+      U.pfSeg(k,'Picture',[['snap','A snapshot, refreshed'],['stream','A stream (MJPEG)']],'camMode');
+      var ks=el('div');k.appendChild(ks);showWhen(U,ks,function(e){return e.camMode!=='stream';});   /* a stream refreshes itself */
+      U.pfRange(ks,'Refresh every','camSec',1,60,' s');
+      U.pfSeg(k,'Fit',[['cover','Fill the box (may crop)'],['contain','The whole picture']],'camFit');
+      U.pfCheck(k,'REC mark','camRec');U.pfCheck(k,'Clock','camClock');U.pfCheck(k,'Night look (black and white)','camGray');
+      pfText(U,k,'Label on the picture','camLabel','for example: PADDOCK 1',60);
+      U.note(k,'Put it on the camera\u2019s sensor in PRTG, for example a Ping or HTTP sensor: the frame takes its state\u2019s colour, and while it is down the picture says NO SIGNAL.');
     },'shotsw');
   }
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */

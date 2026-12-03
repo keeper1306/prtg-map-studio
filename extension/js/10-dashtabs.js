@@ -92,11 +92,17 @@ try{
       b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':'How the links between objects look.')))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
+    /* 1.34.0: Camera, a Tile already set to its Camera kind (the camera was kept when the Object builder tab went) */
+    if(MSTPL.some(function(T){return T.t==='tile'&&!T.own;})){
+      var cb=document.createElement('button');cb.className='btn ghost';cb.type='button';cb.setAttribute('data-add','tpl:tile:camera');
+      cb.setAttribute('data-tip','A picture from a camera, refreshed, framed in the colour of the camera’s sensor (for example its Ping). It is a Tile set to Camera: click it on the canvas to give it the camera’s address with its bar.');
+      cb.textContent='Camera';grid.appendChild(cb);
+    }
     ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
     ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
     /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
        A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
-    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
+    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline','tpl:tile:camera']],
       ['Text and shapes',['tpl:text','tpl:shape']],['Map tools',['tpl:links','mapdir','#mapbgbtn','#showexisting']]], used=[];
     GROUPS.forEach(function(G){
       var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
@@ -134,6 +140,7 @@ try{
       'tpl:geomap':'<path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
       'tpl:text':'<path d="M5 6h14M12 6v13M9 19h6"/>',
       'tpl:shape':'<path d="M3 9.5h10V6l8 6-8 6v-3.5H3z"/>',
+      'tpl:tile:camera':'<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
       'tpl:links':'<circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M7 16c6 0 4-8 10-8" stroke-dasharray="2 2.5"/>'
     };
     [].forEach.call(document.querySelectorAll('#dashpanel .addgrid .btn'),function(b){
@@ -158,7 +165,7 @@ try{
     var grid=document.querySelector('#dashpanel .addgrid'), wrapEl=document.getElementById('dwrap');
     if(!grid||!wrapEl||!window.DASHAPI||!DASHAPI.addAt)return;
     var NAMES={frame:'frame',label:'label',button:'button',banner:'banner',bg:'background',shape:'shape',connector:'connector',fence:'fence',fline:'line',mapdir:'map directory'}, armed=null, tiles=[].slice.call(grid.querySelectorAll('[data-add]'));
-    (window.MSTPL||[]).forEach(function(T){NAMES['tpl:'+T.t]=T.title.toLowerCase();});
+    (window.MSTPL||[]).forEach(function(T){NAMES['tpl:'+T.t]=T.title.toLowerCase();});NAMES['tpl:tile:camera']='camera';
     var hint=document.createElement('p');hint.id='addhint';hint.className='note pst';
     var base='';   /* the tiles' own tooltips explain how to add; the line shows only while a tile is armed */
     hint.textContent=base;hint.hidden=true;grid.parentNode.insertBefore(hint,grid.nextSibling);
@@ -202,7 +209,7 @@ try{
       DASHAPI.addAt(type,e.clientX,e.clientY);added();
     },true);
     document.addEventListener('keydown',function(e){if(armed&&e.key==='Escape')arm(null);});
-    ['mObj','dtabs'].forEach(function(id){var n=document.getElementById(id);if(n)n.addEventListener('click',function(ev){if(id==='mObj'||(ev.target.closest&&ev.target.closest('button')))arm(null);});});
+    ['dtabs'].forEach(function(id){var n=document.getElementById(id);if(n)n.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('button'))arm(null);});});   /* 1.34.0: the Object builder tab is gone */
     /* drag a tile onto the canvas */
     var MIME='application/x-build-item';
     tiles.forEach(function(t){

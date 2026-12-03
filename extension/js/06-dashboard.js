@@ -3428,9 +3428,9 @@ try{
         else if(type==='fence'||type==='fline'){it.type='prtgobj';it.w=300;it.h=220;it.p={cat:OBJAPI.fence.cat,name:OBJAPI.fence.name,value:OBJAPI.fence.file,target:{id:0,name:''},fence:OBJAPI.fence.newItem(type==='fline'?'line':'fence')};fenceSync(it);}
         else if(type==='mapdir'){it.type='prtgobj';it.w=560;it.h=300;it.p={cat:OBJAPI.mapdir.cat,name:OBJAPI.mapdir.name,value:OBJAPI.mapdir.file,target:{id:0,name:''},mapdir:OBJAPI.mapdir.newItem()};mapdirSync(it);}
         else if(/^tpl:/.test(type)){   /* one of the objects with their own bar, on the default target of a kind it takes */
-          var T=tplOf(type.slice(4)), tg;if(!T){D.nextId--;return;}
-          it.type='prtgobj';it.w=Math.min(T.w||320,D.w);it.h=Math.min(T.h||220,D.h);
-          it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:(T.t==='shape')?{kind:'b_arrow',dir:'left'}:{},before:''};   /* 1.33.0: a new Shape starts as the left arrow (the owner's choice); shapes already made keep theirs */
+          var tk=type.slice(4).split(':'), T=tplOf(tk[0]), cam=(tk[0]==='tile'&&tk[1]==='camera'), tg;if(!T){D.nextId--;return;}   /* 1.34.0: tpl:tile:camera is a Tile set to Camera */
+          it.type='prtgobj';it.w=Math.min(cam?420:(T.w||320),D.w);it.h=Math.min(cam?300:(T.h||220),D.h);
+          it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:(T.t==='shape')?{kind:'b_arrow',dir:'left'}:(cam?{kind:'camera'}:{}),before:''};   /* 1.33.0: a new Shape starts as the left arrow (the owner's choice); shapes already made keep theirs */
           tg=(T.kinds.length&&window.PUSHAPI&&PUSHAPI.bindFor)?PUSHAPI.bindFor(T.kinds):null;
           if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=true;}
         }

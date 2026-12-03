@@ -250,8 +250,8 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
-    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 && tplCfg && tplCfg.look === tplPick.look &&
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Camera|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 && tplTiles.indexOf('tpl:tile:camera') >= 0 &&   /* 13 objects and Camera (1.34.0) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
       tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
@@ -331,7 +331,7 @@ async function waitForServer() {
       return { t0, t1, tpl: sel && sel.p && sel.p.tpl, btns, say, added: n1 - n0, tiles: tiles.length, left: DASHAPI.pushItems().length - n0 };
     });
     check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
-      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 13 &&
+      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 14 &&
       /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
     /* 1.27.1: a Graph set to Bars of the sensors below draws on the canvas too: its preview asks Map Studio for the sensors list, which
        Map Studio used to drop (only history was answered) */
@@ -482,7 +482,7 @@ async function waitForServer() {
       u30.gauge.dev && u30.gauge.after === u30.gauge.before && /^A gauge needs a sensor, not a device/.test(u30.gauge.msg) && u30.gauge.sensors > 0, u30);
 
     /* 1.31.0: after a template, Publish offers a new map (picked) or the open map; Review makes the new map first. Loading a map
-       says the canvas objects stay. The Object builder is a small Advanced tab. */
+       says the canvas objects stay. (1.34.0: the Object builder tab is gone.) */
     const u31 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
@@ -500,13 +500,12 @@ async function waitForServer() {
       $('pushmap').value = '2001'; $('pushmap').dispatchEvent(new Event('change'));
       $('exload').click();
       for (let i = 0; i < 60 && !/Your \d+ objects? on the canvas/.test($('exmsg').textContent); i++) await wait(100);
-      const ob = $('mObj');
-      return { inMore, shown, r0, name0, open, asOpen, made, load: $('exmsg').textContent, obj: ob.textContent, objW: ob.getBoundingClientRect().width, dashW: $('mDash').getBoundingClientRect().width };
+      return { inMore, shown, r0, name0, open, asOpen, made, load: $('exmsg').textContent, obj: !!$('mObj'), tabs: [].map.call(document.querySelectorAll('#modebar .tabs button'), (b) => b.textContent).join('|') };
     });
-    check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review makes the new map; Load says the canvas stays; Object builder in an Advanced corner',
+    check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review makes the new map; Load says the canvas stays; no Object builder tab (1.34.0)',
       !u31.inMore && u31.shown && u31.r0 === 'new*,open' && /^NOC wallboard/.test(u31.name0) && /^The open map/.test(u31.open) &&
       u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 0 &&
-      /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && u31.obj === 'Advanced: Object builder' && u31.objW < u31.dashW, u31);
+      /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && !u31.obj && u31.tabs === 'Map designer', u31);
 
     /* 1.31.1: a Text object's words are typed right on the canvas (double-click; Enter keeps them, Esc does not; one Undo step) */
     const u311 = await page.evaluate(async () => {
@@ -580,6 +579,23 @@ async function waitForServer() {
     });
     check('1.33.0: Publishing to keeps the map’s name while a push runs; a new Shape starts as the left arrow',
       u33.grey && u33.busy.indexOf(u33.name) >= 0 && !/no map chosen/.test(u33.busy) && u33.shape === '{"kind":"b_arrow","dir":"left"}', u33);
+
+    /* 1.34.0: the Camera tile adds a Tile set to Camera, at a camera's size; the Tile's Kind offers Camera, with the address and its warning */
+    const u34 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(300);
+      const b = document.querySelector('#dashpanel .addgrid [data-add="tpl:tile:camera"]');
+      b.click(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 })); await wait(1500);
+      const id = DASHAPI.selected().id, it = JSON.parse(DASHAPI.layoutText()).items.find((x) => x.id === id);
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (x) => /^Tile/.test(x.textContent)).click(); await wait(200);
+      const pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden), on = pop && pop.querySelector('.shot.on');
+      return { group: b.parentNode.querySelector('.addgh') && [].slice.call(b.parentNode.children).filter((x) => x.classList.contains('addgh')).map((x) => x.textContent)[0], tpl: it.p.tpl, cfg: JSON.stringify(it.p.cfg), w: it.w, h: it.h,
+        kind: on ? on.textContent : '', text: pop ? pop.innerText : '', wide: pop ? Math.round(pop.getBoundingClientRect().width) : 0 };
+    });
+    check('1.34.0: the Camera tile adds a Tile set to Camera (in a layout cell it takes the cell); its Tile menu has the camera address and its warning, and stays narrow',
+      u34.group === 'Live data' && u34.tpl === 'tile' && u34.cfg === '{"kind":"camera"}' && u34.w > 0 && u34.h > 0 && u34.kind === 'Camera' && /Camera picture address/.test(u34.text) &&
+      /every PRTG user who can see the map can read it/.test(u34.text) && /Refresh every/.test(u34.text) && u34.wide > 0 && u34.wide < 560, u34);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
