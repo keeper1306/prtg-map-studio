@@ -2801,6 +2801,50 @@ try{
   var popPressIn=false;
   document.addEventListener('mousedown',function(e){popPressIn=!!(e.target&&e.target.closest&&e.target.closest('#prtgbar, #prtgpop'));},true);
   document.addEventListener('click',function(e){var p=$('prtgpop'), inside=popPressIn;popPressIn=false;if(inside)return;if(!p.hidden&&!p.classList.contains('gate')&&!(e.target.closest&&e.target.closest('#prtgbar, #prtgpop')))p.hidden=true;});
+  /* 1.40.0: the user button in the header: who is signed in to PRTG, the connection's state, and its controls (the same as the
+     connection row's buttons, which it presses) */
+  (function(){
+    var btn=$('userbtn'), menu=$('usermenu');if(!btn||!menu)return;
+    var ICO={"refresh":"<svg viewBox=\"0 0 24 24\"><path d=\"M20 11a8 8 0 0 0-14.5-4.6L4 8\"/><path d=\"M4 4v4h4\"/><path d=\"M4 13a8 8 0 0 0 14.5 4.6L20 16\"/><path d=\"M20 20v-4h-4\"/></svg>","sw":"<svg viewBox=\"0 0 24 24\"><path d=\"M4 8h14\"/><path d=\"m14 4 4 4-4 4\"/><path d=\"M20 16H6\"/><path d=\"m10 12-4 4 4 4\"/></svg>","off":"<svg viewBox=\"0 0 24 24\"><path d=\"M12 3v8\"/><path d=\"M6.3 6.8a8 8 0 1 0 11.4 0\"/></svg>","on":"<svg viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"10\" width=\"16\" height=\"10\" rx=\"2.5\"/><path d=\"M8 10V7.5a4 4 0 0 1 8 0V10\"/></svg>"};
+    function initials(n){var p=String(n||'').replace(/[^A-Za-z0-9 ._-]/g,'').split(/[ ._-]+/).filter(Boolean);return p.length>1?(p[0][0]+p[1][0]).toUpperCase():(p[0]?p[0].slice(0,2).toUpperCase():'');}
+    function state(){
+      var connected=!!(S&&S.maps&&S.objFile), busy=!!$('pushconnect').disabled&&!connected, lost=connected&&!!S.needLogin;
+      return lost?'err':(connected?'ok':(busy?'busy':(S&&S.lastErr?'err':'off')));
+    }
+    function act(label,ico,cls,fn){var b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(cls)b.className=cls;b.innerHTML=ICO[ico]+'<span></span>';b.lastChild.textContent=label;b.addEventListener('click',function(e){e.stopPropagation();close();fn();});return b;}
+    function row(dl,k,v){var t=document.createElement('dt'), d=document.createElement('dd');t.textContent=k;d.textContent=v;d.title=v;dl.appendChild(t);dl.appendChild(d);}
+    function sync(){
+      var st=state(), user=String($('pushuser').value||'').trim(), host=hostOf(base()||pageOrigin()||'')||'', nm, ws={ok:'Connected',busy:'Connecting\u2026',err:S&&S.needLogin?'Sign-in needed':'Not connected',off:'Not connected'};
+      nm=st==='off'||(st==='err'&&!S.maps)?'Not connected':(user||'Signed in');
+      [].forEach.call(document.querySelectorAll('#userwrap .ub-in'),function(x){x.textContent=user&&st!=='off'?initials(user):'';});
+      [].forEach.call(document.querySelectorAll('#userwrap .ub-av'),function(x){x.classList.toggle('none',!(user&&st!=='off'));});
+      [].forEach.call(document.querySelectorAll('#userwrap .ub-dot'),function(x){x.className='ub-dot '+st;});
+      btn.querySelector('.ub-nm').textContent=nm;
+      btn.setAttribute('data-tip',st==='ok'?(user?user+' on '+host:'Connected to '+host):ws[st]);
+      btn.setAttribute('aria-label',(st==='ok'?'Signed in'+(user?' as '+user:'')+' to '+host:ws[st])+'. Connection menu');
+      menu.querySelector('.um-nm').textContent=st==='ok'||st==='err'&&S.maps?(user||'Signed in'):'Not connected';
+      menu.querySelector('.um-st').textContent=ws[st]+(host&&st!=='off'?' to '+host:'');
+      var dl=menu.querySelector('.um-dl');dl.textContent='';
+      if(host)row(dl,'Server',base()||pageOrigin()||host);
+      if(st==='ok'){row(dl,'Maps',String(S.maps.length));if(S.catalog)row(dl,'Object files',String(S.catalog.length));if(S.prtgVersion)row(dl,'PRTG',S.prtgVersion);}
+      if(st==='err'&&S.lastErr)row(dl,'Problem',String(S.lastErr));
+      dl.hidden=!dl.children.length;
+      var bs=menu.querySelector('.um-b');bs.textContent='';
+      if(st==='ok'){
+        bs.appendChild(act('Refresh maps and objects','refresh','',function(){$('prtgrefresh').click();}));
+        bs.appendChild(act('Switch server','sw','',function(){$('prtgswitch').click();}));
+        bs.appendChild(act('Disconnect','off','danger',function(){$('prtgdisconnect').click();}));
+      }else bs.appendChild(act(S&&S.needLogin?'Sign in again':'Connect','on','main',function(){$('prtgpop').hidden=false;try{$('pushserver').focus();}catch(x){}}));
+    }
+    function close(){menu.hidden=true;btn.setAttribute('aria-expanded','false');}
+    btn.addEventListener('click',function(e){e.stopPropagation();var open=menu.hidden;if(open){sync();menu.hidden=false;btn.setAttribute('aria-expanded','true');}else close();});
+    menu.addEventListener('click',function(e){e.stopPropagation();});
+    document.addEventListener('click',function(e){if(!menu.hidden&&!(e.target.closest&&e.target.closest('#userwrap')))close();});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!menu.hidden){close();btn.focus();}});
+    document.addEventListener('prtgstate',sync);
+    $('pushuser').addEventListener('input',sync);
+    window.USERBTN={sync:sync,close:close};
+  })();
   swSync();
   window.EXAPI={pvx:pvExtract,state:EX,edit:XE,parse:exParse,headers:exHeaders,load:exLoad,clear:exClear,pick:exPick,label:exLabel};
   /* ---- live previews: PRTG's own drawing of each object, with the target's real data.

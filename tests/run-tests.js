@@ -193,14 +193,14 @@ async function waitForServer() {
       if (/manifest\.json$/.test(u)) return route.fulfill({ status: 200, contentType: 'application/json', headers, body: JSON.stringify({ version: '99.1.0' }) });
       return route.fulfill({ status: 200, contentType: 'text/plain', headers, body: "var CFG={\n  version:'1.4.2',\n  changelog:'99.1.0: Newest thing\\u2019s here. 99.0.0: An older thing. " + curVer + ": This copy.',\n  canvas:{}};" });
     });
-    const updBefore = await page.evaluate(() => ({ pill: document.getElementById('updbtn').hidden, stored: !!localStorage.getItem('prtgMapTool.update') }));
+    const updBefore = await page.evaluate(() => ({ pill: !document.getElementById('updbtn').classList.contains('has'), stored: !!localStorage.getItem('prtgMapTool.update') }));
     await page.evaluate(() => MSUPD.check(true));
-    const updPill = await page.evaluate(() => { const b = document.getElementById('updbtn'); return { hidden: b.hidden, text: b.textContent, tip: b.getAttribute('data-tip') }; });
+    const updPill = await page.evaluate(() => { const b = document.getElementById('updbtn'); return { hidden: !b.classList.contains('has'), text: b.getAttribute('aria-label'), tip: b.getAttribute('data-tip') }; });
     await page.click('#updbtn');
     const updWin = await page.evaluate(() => ({ title: document.getElementById('updttl').textContent, notes: [].map.call(document.querySelectorAll('.updnotes li'), (li) => li.textContent),
       href: document.getElementById('upddl').getAttribute('href'), target: document.getElementById('upddl').target, auto: document.getElementById('updauto').checked, zip: CFG.update.zip }));
     await page.click('#updskip');
-    const updSkipped = await page.evaluate(() => ({ pill: document.getElementById('updbtn').hidden, win: !!document.querySelector('.updbox') }));
+    const updSkipped = await page.evaluate(() => ({ pill: !document.getElementById('updbtn').classList.contains('has'), win: !!document.querySelector('.updbox') }));
     await page.click('#ver');                 /* the version number opens the same window */
     const updAgain = await page.evaluate(() => ({ win: !!document.querySelector('.updbox'), skip: document.getElementById('updskip').disabled }));
     await page.uncheck('#updauto');           /* switched off: Map Studio no longer asks by itself */
@@ -210,7 +210,7 @@ async function waitForServer() {
     /* 1.15.1: a fix (only the last number higher) does not light the button, but the window from the version number still offers it */
     const updSmall = await page.evaluate((cv) => { const p = cv.split('.'); const v = p[0] + '.' + p[1] + '.' + (Number(p[2]) + 1);
       localStorage.setItem('prtgMapTool.update', JSON.stringify({ at: Date.now(), v, notes: [{ v, t: 'A fix.' }], more: 0 })); MSUPD.paint();
-      const hid = document.getElementById('updbtn').hidden; MSUPD.open(); const t = document.getElementById('updttl').textContent;
+      const hid = !document.getElementById('updbtn').classList.contains('has'); MSUPD.open(); const t = document.getElementById('updttl').textContent;
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); return { hid, t, v, big: MSUPD.big(p[0] + '.' + (Number(p[1]) + 1) + '.0', cv) && MSUPD.big((Number(p[0]) + 1) + '.0.0', cv) && !MSUPD.big(v, cv) }; }, curVer);   /* the next middle and first numbers, whatever this version is */
     check('new version notice: a fix is not announced, a new middle number is',
       updSmall.hid && updSmall.t.indexOf(updSmall.v + ' is available') > -1 && updSmall.big, updSmall);
@@ -250,8 +250,8 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
-    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 13 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
       tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
@@ -331,7 +331,7 @@ async function waitForServer() {
       return { t0, t1, tpl: sel && sel.p && sel.p.tpl, btns, say, added: n1 - n0, tiles: tiles.length, left: DASHAPI.pushItems().length - n0 };
     });
     check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
-      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 13 &&
+      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 14 &&
       /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
     /* 1.27.1: a Graph set to Bars of the sensors below draws on the canvas too: its preview asks Map Studio for the sensors list, which
        Map Studio used to drop (only history was answered) */
@@ -413,13 +413,13 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^2 up to date, 14 not installed/.test(ts1.sum) && ts1.rows.length === 16 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^2 up to date, 15 not installed/.test(ts1.sum) && ts1.rows.length === 17 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
     const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
-    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 32 &&
-      keys.slice(0, 16).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(16).every((k) => /\.htm$/.test(k)) &&
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 34 &&
+      keys.slice(0, 17).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(17).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     /* 1.29.0: templates for scenarios in the Layouts panel; one look for every object; a template follows the canvas size */
@@ -619,8 +619,8 @@ async function waitForServer() {
       return { n: tiles.length, pics: tiles.filter((b) => b.querySelector('svg.ci')).length, none: tiles.filter((b) => !b.querySelector('svg.ci')).map((b) => b.textContent.trim()),
         font: getComputedStyle(document.body).fontFamily, canvas: getComputedStyle(document.getElementById('dcanvas')).fontFamily };
     });
-    check('1.36.0: all 18 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
-      u36.n === 18 && u36.pics === 18 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
+    check('1.36.0: all 19 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
+      u36.n === 19 && u36.pics === 19 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
     /* 1.37.0: the dark look's palette; the header's name in two lines; nothing faded with transparency in the dark look */
     const u37 = await page.evaluate(async () => {
@@ -715,6 +715,52 @@ async function waitForServer() {
     const bad = await seen();
     check('1.39.2: a publish that fails says so, in red, and the canvas stays a draft',
       bad.card === 'Not finished on' && /failed/.test(bad.cardCls) && bad.cls === 'err' && bad.title === 'Publishing did not finish' && /^Stopped after 0 of 1/.test(bad.text) && /^Draft/.test(bad.draft), bad);
+
+    /* 1.40.0: the bell is always there and gets a dot for a new version; the user button shows who is signed in and the connection's controls */
+    await start();
+    const u40 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
+      const bell = $('updbtn'), plain = { shown: !bell.hidden && bell.getBoundingClientRect().width > 0, has: bell.classList.contains('has'), svg: !!bell.querySelector('svg') };
+      localStorage.setItem('prtgMapTool.update', JSON.stringify({ at: Date.now(), v: '99.0.0', notes: [], more: 0 })); MSUPD.paint();
+      const lit = bell.classList.contains('has'); localStorage.removeItem('prtgMapTool.update'); MSUPD.paint();
+      const ub = $('userbtn'); ub.click(); await wait(50);
+      const m = $('usermenu'), open = { shown: !m.hidden, name: ub.querySelector('.ub-nm').textContent, ini: ub.querySelector('.ub-in').textContent, dot: ub.querySelector('.ub-dot').className,
+        items: [].map.call(m.querySelectorAll('.um-b button'), (b) => b.textContent).join('|'), rows: [].map.call(m.querySelectorAll('dt'), (d) => d.textContent).join('|') };
+      document.body.click(); await wait(50); const closed = m.hidden;
+      ub.click(); await wait(50); [].find.call(m.querySelectorAll('.um-b button'), (b) => /Disconnect/.test(b.textContent)).click(); await wait(100);
+      const off = { name: ub.querySelector('.ub-nm').textContent, dot: ub.querySelector('.ub-dot').className, menu: m.hidden };
+      ub.click(); await wait(50); const offItems = [].map.call(m.querySelectorAll('.um-b button'), (b) => b.textContent).join('|');
+      [].find.call(m.querySelectorAll('.um-b button'), (b) => /Connect/.test(b.textContent)).click(); await wait(50);
+      return { plain, lit, open, closed, off, offItems, pop: !$('prtgpop').hidden };
+    });
+    check('1.40.0: the bell is always in the header and gets a dot for a new version; the user button names who is signed in, the server and its controls, and Disconnect and Connect work from it',
+      u40.plain.shown && !u40.plain.has && u40.plain.svg && u40.lit && u40.open.shown && u40.open.name === 'testuser' && u40.open.ini === 'TE' && u40.open.dot === 'ub-dot ok' &&
+      u40.open.items === 'Refresh maps and objects|Switch server|Disconnect' && /^Server\|Maps/.test(u40.open.rows) && u40.closed &&
+      u40.off.name === 'Not connected' && u40.off.dot === 'ub-dot off' && u40.off.menu && u40.offItems === 'Connect' && u40.pop, u40);
+
+    /* 1.40.0: the GIF object: a tile, a web address or a file kept in the map, drawn on the canvas */
+    await start(); await toStep('add');
+    const u40g = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const tile = document.querySelector('#dashpanel .addgrid [data-add="tpl:gif"]');
+      DASHAPI.add('tpl:gif'); await wait(800);
+      const id = DASHAPI.selected().id, px = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+      DASHAPI.tplSet(id, { src: 'file', data: px, fname: 'dot.gif', fit: 'cover' }); await wait(300);
+      const html = DASHAPI.pushItems().find((x) => x.id === id).html, cfg = DASHAPI.tplCfgOf(html);
+      /* the object's own code, as PRTG's map runs it, on a stand-in item with those settings, and on one with something else in them */
+      const T = MSTPL.find((x) => x.t === 'gif');
+      await new Promise((ok) => { const s = document.createElement('script'); s.src = 'templates/' + T.code; s.onload = ok; document.head.appendChild(s); });
+      const mk = (id2, before) => { const d = document.createElement('div'); d.id = id2; d.className = 'map_object mssk msg'; d.style.cssText = 'position:absolute;left:-2000px;width:200px;height:100px';
+        d.innerHTML = before + '<span class="msg-b"><span class="msg-def"><b>GIF</b><span class="msg-m"></span></span></span>'; document.body.appendChild(d); window.__MSK.gif(id2); return d; };
+      const good = mk('gtest1', html), bad = mk('gtest2', html.replace(encodeURIComponent('image/gif'), encodeURIComponent('text/html')));
+      await wait(300);
+      const img = good.querySelector('img.msg-i');
+      return { tile: !!tile && !!tile.querySelector('svg.ci') && tile.textContent.trim() === 'GIF', kinds: T.kinds.length, src: !!img && img.getAttribute('src') === px, fit: img && img.style.objectFit,
+        shown: !!img && img.style.display !== 'none', kept: !!cfg && cfg.data === px, lines: html.split('\n').every((l) => l.length < 900), bad: !!bad.querySelector('img.msg-i'),
+        badSay: bad.querySelector('.msg-m').textContent, file: DASHAPI.pushItems().find((x) => x.id === id).object.value };
+    });
+    check('1.40.0: the GIF tile adds a GIF object; a file kept in the map goes to PRTG in short lines and the object draws it; anything but a picture is refused',
+      u40g.tile && u40g.kinds === 0 && u40g.src && u40g.fit === 'cover' && u40g.shown && u40g.kept && u40g.lines && !u40g.bad && /gear/.test(u40g.badSay) && /map-studio-object-gif\.htm$/.test(u40g.file), u40g);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {

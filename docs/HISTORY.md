@@ -257,6 +257,30 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## GIF object, bell, user button (1.40.0, 2026-12-03)
+
+Owner: "Do the bell, user button, gif object" (from CLAUDE.md's ideas for later). Owner's answers for the GIF: both sources (a web
+address and a file kept in the map), and its own tile.
+
+- GIF object (`types/gif`, written by hand like Text and Shape; `map-studio-object-gif.htm`, code `ms-gif-<hash>.js`; no target;
+  tile in "Text and shapes"). Bar: Looks (a look puts it on its card), Colors (background, border), Picture (where it comes from:
+  web address, or a file; Fit: whole picture, fill the box, stretch; room round it; a description shown under the mouse); Corners.
+  A file is read in the bar (GIF, PNG, JPEG, WebP, at most 150 KB) and kept as a data: address in the settings (`data`), which
+  HTML Before already stores in lines of 200, so no line is long. `clean()` only keeps a `data:image/(gif|png|jpeg|webp);base64`
+  value; a web address gets https:// unless it starts with http(s):// or / (a picture in `webrootimages` is `/images/<name>`).
+  Without a picture, or when it does not load, it shows a picture sign with "GIF" and what to do.
+- Bell (`#updbtn`, now a round button with a bell, always shown except for a Chrome Web Store copy): it opens the update window;
+  a cyan dot and a short ring when a new first or middle number is out (`.has`, set in `MSUPD.paint`). The "Update available" pill
+  is gone; the version number still opens the window.
+- User button (`#userbtn`, `#usermenu`, end of 07-push.js): initials of the PRTG username typed at Connect, a status dot (as the
+  connection row's), the name; its menu shows the server, maps, object files, PRTG version, and Refresh / Switch server /
+  Disconnect (it presses the connection row's own buttons), or Connect / Sign in again. The connection row stays as it was.
+- Every other object file and code file is byte-identical (compared with the folder before the build).
+
+Checked: 56 tests (2 new; the counts of tiles and objects in four older ones went up by one); pictures of the header menu and the GIF
+bar. Not checked on the real PRTG: the GIF object in View Map, the Map Designer and the hover preview; how PRTG copes with a 150 KB
+HTML Before (sent on every refresh, saved by editmapobject); a GIF from a web address on a public map link.
+
 ## The Publish step says what happened (1.39.2, 2026-12-03)
 
 Owner: the card always read "Publishing to <map>" (present continuous), and the success message was only seen after scrolling

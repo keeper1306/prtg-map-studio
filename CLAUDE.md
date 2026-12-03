@@ -267,11 +267,8 @@ Not objects: Frame (could be, like Text), Connector (PRTG's own link). Backgroun
 setting itself).
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
 on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
-Owner's ideas for later (2026-12-03, from a dark-look mockup; explore later, ask first): a user button in the header showing who is
-signed in to the PRTG server, the connection state and the connection controls; a bell for the update notice.
-Owner's request (2026-12-03, for the record, not started; ask first): an object for adding GIFs (animated pictures) to a map. To settle
-before building: where the GIF comes from (a web address, kept in the map like the camera's; Chrome cannot put files into PRTG's
-`webroot\images`, see "option B" below; a small one inside the map itself), and whether it is an object of its own or a Picture kind.
+Done in 1.40.0 (owner's ideas of 2026-12-03): the user button in the header, the bell for updates, and the GIF object (its own tile;
+a web address, or a file of at most 150 KB kept in the map item's settings). Not yet checked on the real PRTG: `docs/HISTORY.md` 1.40.0.
 
 Agreed order of the OT plan (ask before starting each):
 1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.
