@@ -44,7 +44,8 @@ const PCSS=[
  '.note{font-size:11.5px;color:#6c7183;margin:4px 0;line-height:1.4}'
 ];
 /* extra rules the graph’s Chart menu added; every object has them now */
-const EXTRA=['.seg2{display:inline-flex;gap:2px}','.s.short{width:92px}',
+const EXTRA=['.seg2{display:inline-flex;gap:2px}',
+ '.t.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}','.t.ck input{margin:0;width:14px;height:14px;accent-color:#007DB8;cursor:pointer}','.s.short{width:92px}',
  '.shots{display:grid;grid-template-columns:repeat(4,116px);gap:6px}',
  '.shot{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;border:1px solid #DDE1E8;border-radius:7px;background:#fff;color:#1d2433;font:inherit;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}',
  '.shot i{display:block;height:42px;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}',
