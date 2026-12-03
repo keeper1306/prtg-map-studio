@@ -257,6 +257,27 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The Publish step says what happened (1.39.2, 2026-12-03)
+
+Owner: the card always read "Publishing to <map>" (present continuous), and the success message was only seen after scrolling
+(it was in the band at the top of the panel and under Undo at the bottom). The owner confirmed 1.39.1's long Review list works.
+
+- The card (`#pushto`) reads "Publish to", then "Publishing to", "Published to" (green), "Up to date", "Not finished on" (red),
+  "Undone on".
+- New `#pushresult` in `#pushfoot`, right above the Publish button (the sticky foot): progress ("Adding 3 of 11"), then what
+  was done. While the Publish step is open the band at the top and `#pushmsg` stay empty (one message in one place); on another
+  step the band still shows it. `#pushstatus` gets the same text as before (the tests read it).
+- It goes with Review, another map, a template, leaving the step, or (after a publish that worked) a change on the canvas.
+- The Review list is hidden once a publish or Undo starts to finish: it spoke in the future tense.
+- Found on the way: the sticky foot stopped 40 px above the panel's bottom (`#panel`'s padding), so the list showed through under
+  it, and its empty box cut the list when the button was hidden. In the Publish step the padding is on the pane instead.
+- Found on the way: a failed publish marked the canvas "Published to PRTG", and Undo left it so. Both now show the draft chip
+  (`DASHAPI.markDraft`).
+- Wording: "push" in these messages is now "publish".
+
+Checked: 54 tests (4 new); pictures of both looks at 1600 x 820 and 1280 x 720. Not checked on the real PRTG (what is sent to
+PRTG did not change).
+
 ## Review list scrolls by itself (1.39.1, 2026-12-03)
 
 Owner: the Review list (a template with 11 items) pushed everything below it out of sight. `#pushlist` now has

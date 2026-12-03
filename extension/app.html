@@ -2180,6 +2180,28 @@ html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
 #pushlist th{position:sticky;top:-8px;z-index:1;background:var(--bg-ffffff);box-shadow:0 1px 0 var(--ms-border2)}
 #dashpanel .dpane > .secfs > .advbar,#dashpanel .dpane > .secfs > .advbar.open{background:transparent;border-bottom:0;color:var(--ms-muted)}
 #dashpanel .dpane > .secfs > .advbar:hover{color:var(--ms-text)}
+
+/* 1.39.2: what the last publish did, right above the Publish button, which stays at the bottom of the panel */
+#pushfoot:not(:has(#pushgo:not([hidden]),#pushresult:not([hidden]))){display:none}
+#pushfoot{margin-top:8px}
+body[data-dstep="pub"] #panel{padding-bottom:0}   /* the foot sits on the panel's real bottom: nothing shows through under it */
+body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
+#pushresult{margin:0 0 8px;padding:10px 12px;border:1px solid var(--ms-border);border-radius:8px;background:var(--ms-btn);color:var(--ms-text);font-size:13px;line-height:1.45;max-height:40vh;overflow:auto}
+#pushresult[hidden]{display:none}
+#pushresult:has(+.row>#pushgo[hidden]){margin-bottom:0}
+#pushresult b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
+#pushresult span{display:block}
+#pushresult small{display:block;margin-top:6px;font-size:11px;color:var(--ms-muted)}
+#pushresult small:empty{display:none}
+#pushresult.ok{background:var(--ms-oktint);border-color:var(--ms-okborder)}
+#pushresult.ok b{color:var(--ms-ok)}
+#pushresult.err{background:var(--ms-dangertint);border-color:var(--ms-danger)}
+#pushresult.err b{color:var(--ms-danger)}
+#pushresult.busy b{color:var(--ms-accent)}
+#pushto.done{background:var(--ms-oktint);border-color:var(--ms-okborder)}
+#pushto.done .pt-l{color:var(--ms-ok);font-weight:700}
+#pushto.failed{background:var(--ms-dangertint);border-color:var(--ms-danger)}
+#pushto.failed .pt-l{color:var(--ms-danger);font-weight:700}
 </style>
 </head>
 <body>
@@ -2454,7 +2476,10 @@ html[data-theme="dark"] #dempty span{color:var(--ms-text2)}
     </details>
     <div class="row" style="margin-top:10px"><button class="btn ghost" id="pushreview" type="button" disabled>Review</button></div>
     <div id="pushlist" hidden></div>
-    <div class="row" style="margin-top:8px"><button class="btn" id="pushgo" type="button" hidden>Publish</button></div>
+    <div id="pushfoot" class="stickyfoot">
+      <div id="pushresult" role="status" hidden><b></b><span></span><small></small></div>
+      <div class="row"><button class="btn" id="pushgo" type="button" hidden>Publish</button></div>
+    </div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pushundo" type="button" disabled>Undo last publish</button></div>
     <p class="note pst" id="pushmsg"></p>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pushforget" type="button" hidden>Forget what was published</button></div>

@@ -46,6 +46,32 @@ try{
     p.style.left=(r.left+8)+'px';p.style.width=Math.max(260,r.width-16)+'px';p.style.top=top+'px';p.style.maxHeight=Math.max(180,window.innerHeight-top-12)+'px';
   }
   function say(msg,kind){var n=$('pushstatus'), m=$('pushmsg');n.textContent=msg;n.className='note pst'+(kind?' '+kind:'');if(m){m.textContent=msg;m.className='note pst'+(kind?' '+kind:'');}banner(msg,kind);}
+  /* 1.39.2: what a publish or an undo is doing, and then did, shown right above the Publish button (it was only at the very top and
+     the very bottom of the panel, out of sight), and in the words of the card above: Publish to, Publishing to, Published to.
+     PRES holds it until Review, another map, a change on the canvas or leaving the step. */
+  var PRES=null;
+  var PRTITLE={push:{busy:'Publishing\u2026',ok:'\u2713 Published',warn:'Published, but check this',err:'Publishing did not finish',same:'\u2713 Nothing to publish'},
+    undo:{busy:'Undoing\u2026',ok:'\u2713 Undone',warn:'Undone, but check this',err:'Undo did not finish'}};
+  var PRCARD={push:{busy:'Publishing to',ok:'\u2713 Published to',warn:'\u2713 Published to',err:'Not finished on',same:'\u2713 Up to date:'},
+    undo:{busy:'Undoing on',ok:'\u2713 Undone on',warn:'\u2713 Undone on',err:'Undo not finished on'}};
+  function pubShown(){return document.body.getAttribute('data-dstep')==='pub';}
+  function resultDraw(){
+    var box=$('pushresult');if(!box)return;
+    if(!PRES){box.hidden=true;box.className='';return;}
+    box.className=PRES.state==='warn'?'err':PRES.state;
+    box.querySelector('b').textContent=PRTITLE[PRES.what][PRES.state];
+    box.querySelector('span').textContent=PRES.text||'';
+    box.querySelector('small').textContent=PRES.tip||'';
+    box.hidden=false;
+  }
+  function result(what,state,text,tip){
+    PRES={what:what,state:state,text:text,tip:tip||'',map:String(mapId())};
+    resultDraw();updateTarget();
+    /* one message in one place: while the Publish step is open, not also in the band at the top and under Undo */
+    if(pubShown()){banner('','');$('pushmsg').textContent='';$('pushmsg').className='note pst';}
+  }
+  function resultClear(){if(!PRES||PRES.state==='busy')return;PRES=null;resultDraw();updateTarget();}
+  function resultShow(){if(pubShown())try{$('pushfoot').scrollIntoView({block:'nearest'});}catch(e){}}
   /* PRTG wants a login: say so and open the panel with the fields, ready to type */
   function authNeeded(){
     var was=!!(S.maps&&S.objFile);
@@ -328,21 +354,26 @@ try{
     if(!n){
       $('pushgo').hidden=true;S.reviewed=null;
       if(c.nMissing&&!c.removed.length&&!c.nSame)say('Nothing can be pushed yet.'+skip+' Copy the file into PRTG\u2019s mapobjects folder, then switch PRTG off and on again.','err');
-      else say(c.removed.length?('The map matches the Map designer apart from the removed '+(c.removed.length===1?'item. It is':'items. They are')+' still on the map: tick the box below to delete '+(c.removed.length===1?'it':'them')+'.'):(c.nSame?'The map already matches the Dashboard.':'Nothing to push.'),'');
+      else{
+        var none=c.removed.length?('The map matches the Map designer apart from the removed '+(c.removed.length===1?'item. It is':'items. They are')+' still on the map: tick the box above to delete '+(c.removed.length===1?'it':'them')+'.'):(c.nSame?'The map already matches the canvas.':'Nothing to publish.');
+        say(none,'');
+        if(!c.removed.length&&c.nSame&&!skip)result('push','same',none);
+      }
     }else{
       $('pushgo').textContent='Publish '+n+((c.nChanged||rm||c.nSame)?(n===1?' change':' changes'):(n===1?' item':' items'))+' to PRTG';
       $('pushgo').hidden=false;S.reviewed=sig(c,!!rm);
-      say('Check the list, then push.'+skip,'');
+      say('Check the list, then press Publish.'+skip,'');
     }
     updateButtons();
   }
   function review(){
     var p=plan(), c=classify(p), box=$('pushlist'), mixed=c.hadRec;
     S.cls=c;
+    resultClear();
     box.innerHTML='';box.hidden=false;
     function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
     if(!p.length&&!c.removed.length){
-      box.appendChild(el('p','psum','Nothing to push. Add items on the canvas first.'));
+      box.appendChild(el('p','psum','Nothing to publish. Add items on the canvas first.'));
       S.reviewed=null;$('pushgo').hidden=true;updateButtons();return;
     }
     var sum=el('p','psum');
@@ -547,7 +578,10 @@ try{
     if(!pt&&host){pt=document.createElement('div');pt.id='pushto';pt.setAttribute('aria-live','polite');host.parentNode.insertBefore(pt,host);}
     if(pt){
       pt.textContent='';
-      var lb=document.createElement('span');lb.className='pt-l';lb.textContent='Publishing to';pt.appendChild(lb);
+      var done=(PRES&&has&&!tn&&PRES.map===String(m.value))?PRES:null;
+      var lb=document.createElement('span');lb.className='pt-l';lb.textContent=done?PRCARD[done.what][done.state]:'Publish to';pt.appendChild(lb);
+      pt.classList.toggle('done',!!done&&(done.state==='ok'||done.state==='same'));
+      pt.classList.toggle('failed',!!done&&(done.state==='err'));
       var nm=document.createElement('strong');nm.textContent=has?m.options[m.selectedIndex].text:'no map chosen yet';pt.appendChild(nm);
       if(has&&m.value){var idn=document.createElement('small');idn.textContent='map '+m.value;pt.appendChild(idn);}
       pt.classList.toggle('none',!has&&!tn);
@@ -835,7 +869,7 @@ try{
     return http('POST','/api/editmapobject.htm',{subid:sub,id:id,top:v.top!==undefined?v.top:v.top,left:v.left,width:v.width,height:v.height,zindex:v.z,htmlbefore_:qfix(v.html),htmlafter_:qfix(v.after||''),ElementLink:v.link||''});
   }
   /* the layout data carries the layout's identity: keep it, and the pushed items can be updated later */
-  function offerLayout(){TNEW=null;try{$('dlayout').value=DASHAPI.layoutText();DASHAPI.markSaved('prtg');}catch(e){}}
+  function offerLayout(worked){TNEW=null;try{$('dlayout').value=DASHAPI.layoutText();if(worked)DASHAPI.markSaved('prtg');else DASHAPI.markDraft();}catch(e){}}
   function addParams(it){
     var o={objectid:0,top:it.top,left:it.left,id:mapId(),width:it.width,height:it.height,mapobject_:S.objFile,noautoposition:1,result:'html'};
     if(it.kind==='object'){o.objectid=it.object.target.id;o.mapobject_=it.object.value;}
@@ -849,18 +883,20 @@ try{
     c.items.forEach(function(it){if(it.status==='new')work.push({kind:'add',it:it});else if(it.status==='changed')work.push({kind:it.replace?'replace':'edit',it:it});});
     if(rm)c.removed.forEach(function(r){work.push({kind:'del',r:r});});
     var allAdds=work.every(function(w){return w.kind==='add';});
-    S.busy=true;S.storeFail=false;updateButtons();
-    function finish(msg,kind){
+    S.busy=true;S.storeFail=false;$('pushgo').hidden=true;result('push','busy','Starting\u2026');updateButtons();resultShow();
+    function finish(msg,kind,tip){
+      var worked=kind==='ok';
       if(entryCount(entry)){var h=loadHist();h.push(entry);saveHist(h);}
-      offerLayout();
+      offerLayout(worked);
       if(S.storeFail){msg+=storeWarn();kind='err';}
-      S.busy=false;S.reviewed=null;S.cls=null;$('pushgo').hidden=true;say(msg,kind);updateButtons();
+      S.busy=false;S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;   /* the list says what will happen: it is done now */
+      say(msg+(tip?' '+tip:''),kind);result('push',worked?(kind==='ok'?'ok':'warn'):'err',msg,tip);updateButtons();resultShow();
       if(kind==='ok'){try{$('scbox').classList.add('ask');scSync();scSay('Want this map for another screen size too? Pick the size and press Make the scaled copy.','');}catch(e){}}   /* 1.5.92 */
     }
     function fail(err){
       if(err&&err.status===401)authNeeded();
-      var w=work[k], hint=(w&&w.kind==='edit'&&err&&err.status&&err.status!==401)?' If you deleted this item in PRTG by hand, use \u201CForget what was pushed\u201D and push again.':'';
-      finish('Stopped after '+k+' of '+work.length+(allAdds?' items: ':' changes: ')+err.message+(entryCount(entry)?' What was already done is remembered, so Undo last push reverses it.':'')+hint,'err');
+      var w=work[k], hint=(w&&w.kind==='edit'&&err&&err.status&&err.status!==401)?' If you deleted this item in PRTG by hand, use \u201CForget what was published\u201D and publish again.':'';
+      finish('Stopped after '+k+' of '+work.length+(allAdds?' items: ':' changes: ')+err.message+(entryCount(entry)?' What was already done is remembered, so Undo last publish reverses it.':'')+hint,'err');
     }
     function addOne(it){
       return http('POST','/api/addobjecttomap.htm',addParams(it)).then(function(resp){
@@ -885,7 +921,7 @@ try{
     function checkAdded(done){
       var adds=work.filter(function(w){return w.kind==='add'||w.kind==='replace';}), lost=[], moved=[];
       if(!adds.length){done('');return;}
-      say('Checking the map\u2026','');
+      say('Checking the map\u2026','');result('push','busy','Checking the map\u2026');
       readMap().then(function(by){
         adds.forEach(function(w){var r=rec.items[w.it.id], x=r&&by[r.subid];if(!x)lost.push(w);else if(wrongSpot(x,fullSet(w.it)))moved.push(w);});
         if(!lost.length&&!moved.length){done(' Checked on the map: all '+adds.length+(adds.length===1?' item is':' items are')+' there.');return;}
@@ -909,17 +945,18 @@ try{
     (function next(){
       if(k>=work.length){
         var msg;
-        if(allAdds)msg='Added '+counts.added+(counts.added===1?' item':' items')+' to \u201C'+name+'\u201D. Open the map in PRTG to see them.';
+        if(allAdds)msg='Added '+counts.added+(counts.added===1?' item':' items')+' to \u201C'+name+'\u201D.';
         else{
           var parts=[];
           if(counts.added)parts.push('added '+counts.added);if(counts.updated)parts.push('updated '+counts.updated);if(counts.replaced)parts.push('replaced '+counts.replaced);if(counts.removed)parts.push('deleted '+counts.removed);
-          msg='Pushed to \u201C'+name+'\u201D: '+parts.join(', ')+'.'+(c.nSame?' '+c.nSame+(c.nSame===1?' item was':' items were')+' already up to date and not touched.':'')+' Open the map in PRTG to see the changes.';
+          msg='\u201C'+name+'\u201D: '+parts.join(', ')+'.'+(c.nSame?' '+c.nSame+(c.nSame===1?' item was':' items were')+' already up to date and not touched.':'');
         }
         if(c.nMissing)msg+=' '+c.nMissing+(c.nMissing===1?' object was':' objects were')+' skipped because PRTG does not list its file yet.';
-        checkAdded(function(extra){finish(msg+extra+' The layout box now holds this layout: copy it to keep updating these items later.','ok');});return;
+        checkAdded(function(extra){finish(msg+extra+' Open the map in PRTG to see '+(allAdds?'them.':'the changes.'),'ok','The layout box now holds this layout: copy it to keep updating these items later.');});return;
       }
       var w=work[k], it=w.it;
-      say((w.kind==='del'?'Deleting ':(w.kind==='edit'?'Updating ':(w.kind==='replace'?'Replacing ':'Adding ')))+(k+1)+' of '+work.length+'\u2026','');
+      var step=(w.kind==='del'?'Deleting ':(w.kind==='edit'?'Updating ':(w.kind==='replace'?'Replacing ':'Adding ')))+(k+1)+' of '+work.length+'\u2026';
+      say(step,'');result('push','busy',step);
       if(w.kind==='add'){
         addOne(it).then(function(){counts.added++;k++;setTimeout(next,CFG.push.pauseMs);},fail);
       }else if(w.kind==='replace'){
@@ -950,7 +987,7 @@ try{
     var lp=lastPush();if(!lp)return;
     var id=mapId(), rec=getRec(), ups=(lp.updated||[]).filter(function(u){return u.before;}).slice().reverse(), adds=entryAdded(lp).slice().reverse();
     var reverted=0, removed=0, failedUps=[], failedAdds=[], broke=false;
-    S.busy=true;S.storeFail=false;updateButtons();
+    S.busy=true;S.storeFail=false;$('pushgo').hidden=true;$('pushlist').hidden=true;S.reviewed=null;S.cls=null;result('undo','busy','Putting the map back\u2026');updateButtons();resultShow();
     function finish(){
       var h=loadHist(), k=-1, i;
       for(i=0;i<h.length;i++){if(h[i].at===lp.at&&h[i].srv===lp.srv&&String(h[i].map)===String(lp.map)){k=i;break;}}
@@ -968,7 +1005,8 @@ try{
         var parts=[];if(reverted)parts.push('reverted '+reverted+(reverted===1?' update':' updates'));if(removed)parts.push('removed '+removed+(removed===1?' added item':' added items'));
         msg='Undone: '+parts.join(', ')+'.'+((lp.removed||[]).length?' '+(lp.removed.length)+(lp.removed.length===1?' item that push deleted was':' items that push deleted were')+' not restored.':'');
       }
-      say(msg+storeWarn(),(left||S.storeFail)?'err':'ok');updateButtons();
+      try{DASHAPI.markDraft();}catch(e){}   /* what is on the canvas is no longer what is on the map */
+      say(msg+storeWarn(),(left||S.storeFail)?'err':'ok');result('undo',left?'err':(S.storeFail?'warn':'ok'),msg+storeWarn());updateButtons();resultShow();
     }
     (function next(){
       if(ups.length){
@@ -997,7 +1035,8 @@ try{
     }
     clearTimeout(S.forgetArm);S.forgetArm=null;
     dropRec();S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
-    say('Forgot what was pushed to \u201C'+mapName()+'\u201D for this layout. The next push adds everything as new.','ok');updateButtons();
+    resultClear();
+    say('Forgot what was published to \u201C'+mapName()+'\u201D for this layout. The next publish adds everything as new.','ok');updateButtons();
   }
   /* ---- the objects PRTG has: pick one to put on the canvas */
   /* ---- samples of how PRTG draws objects. Read only: nothing is changed in PRTG, and nothing is sent anywhere; the result is a file you choose what to do with. */
@@ -3819,6 +3858,12 @@ try{
   $('pushconnect').addEventListener('click',connect);
   $('pushreview').addEventListener('click',reviewGo);
   $('pushgo').addEventListener('click',push);
+  /* 1.39.2: the result of the last publish goes once it no longer says how things are: another map, another step, or (after a
+     publish that worked) a change on the canvas */
+  $('pushmap').addEventListener('change',resultClear);
+  document.addEventListener('mstemplate',resultClear);
+  try{new MutationObserver(function(){if(!pubShown())resultClear();}).observe(document.body,{attributes:true,attributeFilter:['data-dstep']});}catch(e){}
+  try{var dd=$('ddraft');if(dd)new MutationObserver(function(){if(PRES&&PRES.state!=='err'&&PRES.what==='push'&&!dd.hidden&&!dd.classList.contains('ok'))resultClear();}).observe(dd,{attributes:true,childList:true});}catch(e){}
   $('pushundo').addEventListener('click',undo);
   $('pushforget').addEventListener('click',forget);
   $('pushmap').addEventListener('change',function(){S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;updateButtons();});

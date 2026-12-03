@@ -4046,6 +4046,7 @@ try{
     DASHAPI.uid=function(){return D.uid;};
     DASHAPI.pv=DASHAPI.pv||{};
     DASHAPI.markSaved=function(src){savedSnap=snapModel();savedSrc=src||'';draftSync();};
+    DASHAPI.markDraft=function(){savedSnap=null;savedSrc='';draftSync();};   /* 1.39.2: after an undo, or a publish that did not finish */
     DASHAPI.isDirty=function(){return D.items.length>0&&snapModel()!==savedSnap;};
     DASHAPI.count=function(){return D.items.length;};
     DASHAPI.size=function(){return {w:D.w,h:D.h};};
