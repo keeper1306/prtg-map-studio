@@ -777,7 +777,7 @@ try{
     return http('POST','/api/editmapobject.htm',{subid:sub,id:id,top:v.top!==undefined?v.top:v.top,left:v.left,width:v.width,height:v.height,zindex:v.z,htmlbefore_:qfix(v.html),htmlafter_:qfix(v.after||''),ElementLink:v.link||''});
   }
   /* the layout data carries the layout's identity: keep it, and the pushed items can be updated later */
-  function offerLayout(){try{$('dlayout').value=DASHAPI.layoutText();DASHAPI.markSaved();}catch(e){}}
+  function offerLayout(){try{$('dlayout').value=DASHAPI.layoutText();DASHAPI.markSaved('prtg');}catch(e){}}
   function addParams(it){
     var o={objectid:0,top:it.top,left:it.left,id:mapId(),width:it.width,height:it.height,mapobject_:S.objFile,noautoposition:1,result:'html'};
     if(it.kind==='object'){o.objectid=it.object.target.id;o.mapobject_=it.object.value;}
@@ -3622,16 +3622,28 @@ try{
     if(PICK.mode!=='item'){if(PICK.mode==='s')$('tgttype').value='devices';PICK.mode='item';pickHead();trRender();}   /* done: back to choosing a target */
     m.className='note pst ok';m.textContent='Previews and new objects now use '+r.name+'.';
   }
+  /* 1.30.0: an object that only works on a sensor (Gauge) is not given a device or group: the device opens in the tree to show its
+     sensors, and the line under the tree says to pick one. Other mismatches are still allowed, with a warning (applyTarget) */
+  function needsSensor(itemId,r){
+    var dk=DASHAPI.dataKinds?DASHAPI.dataKinds(itemId):null, m=$('tgtmsg'), n;
+    if(!dk||dk.kinds.length!==1||dk.kinds[0]!=='s'||!r||!r.type||r.type==='sensor')return false;
+    n=(r.type==='device'&&TR.nodes)?TR.nodes[r.id]:null;
+    if(n&&!n.open&&TGT.view==='tree'){trToggle(n);try{var row=$('tgttree').querySelector('.trn[data-id="'+n.id+'"]');if(row)row.scrollIntoView({block:'nearest'});}catch(e){}}
+    m.className='note pst warn';
+    m.textContent='A '+dk.title.toLowerCase()+' needs a sensor, not a '+r.type+'. '+(n?'Choose one of the sensors of '+n.name+', now shown under it in the tree.':(r.type==='device'?'Open the device in the tree and choose one of its sensors.':'Open a device in the tree and choose one of its sensors.'));
+    return true;
+  }
   /* a target for an object, chosen with the button or dropped on it; a mismatch is allowed but said out loud */
   function applyTarget(itemId,r,dropped){
-    var lay=DASHAPI.objectLayout().filter(function(o){return o.id===itemId;})[0], ent=lay?catEntry(lay.file):null, warn='', m=$('tgtmsg'), k;
     if(dropped)DASHAPI.select(itemId);
+    if(needsSensor(itemId,r))return;
+    var lay=DASHAPI.objectLayout().filter(function(o){return o.id===itemId;})[0], ent=lay?catEntry(lay.file):null, warn='', m=$('tgtmsg'), k;
     DASHAPI.setTarget(itemId,{id:r.id,name:r.name});
     if(ent&&r.type){k=kindOf(ent);
       if(k!=='s'&&r.type==='sensor')warn=' Heads up: '+ent.name+' takes a '+(KINDNAME[k]||'group or device')+', so a sensor may show nothing.';
       else if(k==='s'&&r.type!=='sensor')warn=' Heads up: '+ent.name+' takes a sensor, so this may show nothing.';
     }
-    m.className='note pst '+(warn?'warn':'ok');m.textContent='Target of '+(lay?lay.name:'the object')+' set to '+r.name+'.'+warn;
+    m.className='note pst '+(warn?'warn':'ok');m.textContent='Target of '+(lay?String(lay.name).replace(/\s+-\s+style it with its gear$/i,''):'the object')+' set to '+r.name+'.'+warn;
   }
   function tgtUse(){
     var r=tgtPicked(), sel;

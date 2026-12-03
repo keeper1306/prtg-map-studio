@@ -6,7 +6,7 @@ try{
   function newUid(){return Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);}
   var D={w:CFG.canvas.w,h:CFG.canvas.h,grid:CFG.canvas.grid,zoom:CFG.canvas.zoom,items:[],nextId:1,sel:null,uid:newUid(),ordSeq:0};   /* the identity of this layout: items pushed to PRTG are remembered against it. ordSeq hands out ever-increasing stacking numbers (it.ord) so items can be reordered. */
   var scale=1, drag=null, editing=null, editFrame=false, pre=null, moveTimer=null;
-  var undoStack=[], redoStack=[], committed='', savedSnap=null;   /* savedSnap: the layout as it was when last saved, loaded or pushed */
+  var undoStack=[], redoStack=[], committed='', savedSnap=null, savedSrc='';   /* savedSnap: the layout as it was when last saved, loaded or pushed */
   var htmlCache={}, baseSnap=null, fontSig='';
   var canvas=document.getElementById('dcanvas');
   var wrap=document.getElementById('dwrap');
@@ -1303,7 +1303,7 @@ try{
     var wh=window.innerHeight;
     var upRoom, downRoom;
     if(wasAbove){upRoom=fr.top-8;downRoom=wh-(itemBottomPx(si)+10+bh)-8;}
-    else{downRoom=wh-fr.bottom-8;upRoom=itemTopPx(si)-10-bh-8;}
+    else{downRoom=wh-fr.bottom-8;upRoom=itemTopPx(si)-10-bh-Math.max(8,fbTop()+6);}
     var up=(need<=upRoom)||(need>downRoom&&upRoom>=downRoom);
     if(upRoom<=0&&downRoom<=0)up=wasAbove;   /* no room either way: the bar stays where it is */
     if(up&&!wasAbove&&upRoom>0){fbFlip=false;fbForceAbove=true;if(si)fbarPlace(si);}
@@ -1312,6 +1312,8 @@ try{
     var r2=fbar.getBoundingClientRect(), room=(pop.classList.contains('up')?r2.top-8:wh-r2.bottom-8)/kk-8;
     if(pop.offsetHeight>room){pop.style.maxHeight=Math.max(80,Math.floor(room))+'px';pop.style.overflowY='auto';}
   }
+  /* 1.30.0: the highest the bar may go: just under the canvas's toolbar rows (undo, grid, layouts), or the top of the window once they are scrolled away */
+  function fbTop(){var s=document.getElementById('dscroll'), t=(s&&s.getClientRects().length)?s.getBoundingClientRect().top:0;return Math.max(2,t+2);}
   /* the selected item's top and bottom edge in the window, turn handle included (as fbarPlace measures it) */
   function itemTopPx(it){if(!it)return 0;var wr=wrap.getBoundingClientRect(),bb=itemBox(it);return wr.top+bb.y*scale;}
   function itemBottomPx(it){if(!it)return window.innerHeight;var wr=wrap.getBoundingClientRect(),bb=itemBox(it);return wr.top+(bb.y+bb.h)*scale;}
@@ -1759,8 +1761,12 @@ try{
       topC=Math.min(topC,hy-8/scale);botC=Math.max(botC,hy+8/scale);
     }
     x=Math.max(2,Math.min(wr.left+bb.x*scale,ww-w-2));
-    y=wr.top+topC*scale-h-10;below=fbForceAbove?false:((y<2)||fbFlip);
-    if(below)y=wr.top+botC*scale+10;
+    /* 1.30.0: the bar goes under the item when above it would cover the canvas's own toolbar (the rows over #dscroll),
+       unless under it would run off the bottom of the window */
+    var yA=wr.top+topC*scale-h-10, yB=wr.top+botC*scale+10;
+    y=yA;below=fbForceAbove?false:((yA<fbTop())||fbFlip);
+    if(below&&!fbFlip&&yA>=2&&yB+h>window.innerHeight-2)below=false;
+    if(below)y=yB;
     cx=Math.max(14,Math.min(w-14,wr.left+(bb.x+bb.w/2)*scale-x));
     fbar.style.setProperty('--cx',(cx/k)+'px');fbar.setAttribute('data-pos',below?'below':'above');
     fbar.style.left=Math.round(x)+'px';fbar.style.top=Math.round(y)+'px';
@@ -2397,6 +2403,12 @@ try{
     if(!pop){pop=layPop=document.createElement('div');pop.id='dlaypop';pop.hidden=true;(railBody||layBtn.parentNode).appendChild(pop);
       ['mousedown','click','dblclick','keydown'].forEach(function(ev){pop.addEventListener(ev,function(e){e.stopPropagation();});});}
     pop.innerHTML='';
+    if(RAIL&&RAIL.on==='looks'){   /* 1.30.0: the Look button in the canvas toolbar shows only the looks for the whole map */
+      var lk=el_('div','ly-cur');layLooksInto(lk);pop.appendChild(lk);
+      var mo=document.createElement('button');mo.type='button';mo.className='btn ghost ly-back';mo.textContent='Layouts and templates';
+      mo.addEventListener('click',function(){railOpen('layouts');});pop.appendChild(mo);
+      return;
+    }
     if(LY.view==='build'){lbBuild(pop);return;}
     tmplChecklist(pop);
     tmplBlock(pop);   /* 1.29.1: the templates come first, before the looks and the layouts */
@@ -2770,13 +2782,13 @@ try{
   document.addEventListener('dsize',function(){var b=bgItem();if(b&&(b.w!==D.w||b.h!==D.h)){bgFix();refreshItem(b);}});
   /* ---- 1.5.70: the slim bar on the right of the canvas. Its panel slides out over the canvas and stays open while you work ---- */
   var railEl=document.getElementById('drail'), railPanel=document.getElementById('drpanel'), railBody=document.getElementById('drbody'), railTitle=document.getElementById('drtitle'), railBtns={}, RAIL={on:null};
-  var RAILT={layouts:'Layouts',bg:'Background',grid:'Grid and snapping'};
+  var RAILT={layouts:'Layouts',looks:'Look',bg:'Background',grid:'Grid and snapping'}, lookBtn=document.getElementById('dlookbtn');
   if(railEl)[].forEach.call(railEl.querySelectorAll('[data-rail]'),function(b){railBtns[b.getAttribute('data-rail')]=b;b.addEventListener('click',function(e){e.stopPropagation();railOpen(b.getAttribute('data-rail'));});});
   function railOpen(k,keep){
     if(!railPanel)return;
     if(RAIL.on===k&&!keep){railClose();return;}
     RAIL.on=k;
-    if(k==='layouts'){D.sel=null;msClear();updateSel();buildForm();}
+    if(k==='layouts'||k==='looks'){D.sel=null;msClear();updateSel();buildForm();}
     railPaint();
     try{railPanel.querySelector('#drclose').focus({preventScroll:true});}catch(e){}
   }
@@ -2790,8 +2802,8 @@ try{
   (function(){var st=document.getElementById('stage');if(st)st.addEventListener('scroll',railTop,{passive:true});window.addEventListener('resize',railTop);})();
   function railPaint(){
     var k=RAIL.on;
-    if(k==='layouts')layPopBuild();else if(k==='grid')gridPopBuild();else if(k==='bg')bgPopBuild();
-    if(layPop)layPop.hidden=k!=='layouts';
+    if(k==='layouts'||k==='looks')layPopBuild();else if(k==='grid')gridPopBuild();else if(k==='bg')bgPopBuild();
+    if(layPop)layPop.hidden=!(k==='layouts'||k==='looks');
     if(gridPop)gridPop.hidden=k!=='grid';
     if(bgPop)bgPop.hidden=k!=='bg';
     railTop();railPanel.classList.toggle('open',!!k);railPanel.setAttribute('aria-hidden',k?'false':'true');
@@ -2799,6 +2811,7 @@ try{
     if(railTitle)railTitle.textContent=k?RAILT[k]:'';
     Object.keys(railBtns).forEach(function(n){railBtns[n].setAttribute('aria-pressed',n===k?'true':'false');});
     if(layBtn)layBtn.classList.toggle('on',k==='layouts');
+    if(lookBtn)lookBtn.classList.toggle('on',k==='looks');
     if(gridBtn)gridBtn.classList.toggle('on',k==='grid');
   }
   if(railPanel){
@@ -2806,6 +2819,7 @@ try{
     var rc=document.getElementById('drclose');if(rc)rc.addEventListener('click',function(){railClose();});
   }
   if(layBtn)layBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('layouts');});
+  if(lookBtn)lookBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('looks');});
   if(gridBtn)gridBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('grid');});
   bgPopBuild();
   /* the zoom bar under the canvas, the Zoom list in Canvas size and grid, and the fit button all show the same zoom */
@@ -3508,6 +3522,15 @@ try{
   function updateUndoBtns(){
     document.getElementById('dundo').disabled=!undoStack.length;
     document.getElementById('dredo').disabled=!redoStack.length;
+    draftSync();
+  }
+  /* 1.30.0: a short line over the canvas says whether what is on it is only here (a draft) or what was last published */
+  function draftSync(){
+    var el=document.getElementById('ddraft'), n=D.items.length, dirty=n>0&&snapModel()!==savedSnap, pub=!dirty&&n>0&&savedSrc==='prtg';
+    if(!el)return;
+    el.hidden=!(dirty||pub);el.classList.toggle('ok',pub);
+    el.textContent=pub?'Published to PRTG':'Draft: publish to update PRTG';
+    el.title=pub?'The canvas is as it was when you last published it.':'What is on this canvas is kept in this browser only. The PRTG map changes when you publish (step 3).';
   }
   function commit(){
     var now=snapModel();
@@ -3929,13 +3952,13 @@ try{
     copyText(l.map(function(x){return '<link href="'+x.href+'" rel="stylesheet">';}).join(''));
   });
   document.getElementById('dsave').addEventListener('click',function(){
-    var t=snapModel();document.getElementById('dlayout').value=t;copyText(t);savedSnap=t;
+    var t=snapModel();document.getElementById('dlayout').value=t;copyText(t);savedSnap=t;savedSrc='';draftSync();
   });
   document.getElementById('dload').addEventListener('click',function(){
     var raw=document.getElementById('dlayout').value, m=null;
     try{m=JSON.parse(raw);}catch(err){}
     if(!validLayout(m)){toast('That is not valid layout data');return;}
-    restoreModel(raw);commit();savedSnap=snapModel();toast('Layout loaded');
+    restoreModel(raw);commit();savedSnap=snapModel();savedSrc='';draftSync();toast('Layout loaded');
   });
   document.getElementById('editdone').addEventListener('click',function(){finishEdit(true);});
   document.getElementById('editcancel').addEventListener('click',function(){finishEdit(false);});
@@ -3955,7 +3978,7 @@ try{
     /* what a push to PRTG needs: every item back to front, its box in canvas pixels, its code, and the web fonts that code uses */
     DASHAPI.uid=function(){return D.uid;};
     DASHAPI.pv=DASHAPI.pv||{};
-    DASHAPI.markSaved=function(){savedSnap=snapModel();};
+    DASHAPI.markSaved=function(src){savedSnap=snapModel();savedSrc=src||'';draftSync();};
     DASHAPI.isDirty=function(){return D.items.length>0&&snapModel()!==savedSnap;};
     window.addEventListener('beforeunload',function(e){if(DASHAPI.isDirty()){e.preventDefault();e.returnValue='';return '';}});   /* the browser asks before an unsaved layout is lost */
     /* 1.15.6: an object added by a double-click (no place given) goes into the first empty layout cell, not on top of whatever
@@ -3993,6 +4016,7 @@ try{
     DASHAPI.gearItem=function(id){return !!gearT(byId(id));};
     DASHAPI.findTpl=function(t){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl===t)return x.id;}return null;};
     DASHAPI.barOnly=function(id){var it=byId(id);return !!it&&(it.type==='prtgobj');};   /* 1.23.0: everything is in its bar on the canvas, nothing in the side panel */
+    DASHAPI.dataKinds=function(id){var it=byId(id), T=it&&it.type==='prtgobj'?gearT(it):null;return T?{kinds:T.kinds.slice(),title:T.title}:null;};   /* 1.30.0: what a Map Studio object takes (p, g, d, s) */
     DASHAPI.takesData=function(id){var it=byId(id), T;if(!it||it.type!=='prtgobj'||isMapDir(it))return false;T=gearT(it);return T?T.kinds.length>0:true;};
     DASHAPI.dropObject=function(entry,cx,cy){var r=canvas.getBoundingClientRect(), e={}, k;for(k in entry)e[k]=entry[k];e.at={x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))};addItem('prtgobj',e);};
     DASHAPI.add=function(type){

@@ -257,6 +257,39 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Design step from the two UI reviews (1.30.0, 2026-12-02)
+
+After ChatGPT's second review (of 1.29.1, through its Chrome extension, `evaluacion-map-studio-1.29.1.txt`) the owner agreed to
+the first of three proposed releases: the points both reviews shared that need no decision from the owner. What changed:
+- Design tiles under three headings (10-dashtabs.js, `.addgh`): Live data (the ten data objects, Fence, Line), Text and shapes
+  (Text, Shape), Map tools (Link style, Map directory, Background, Native PRTG Objects). Nothing hidden; a tile not named stays at
+  the end. Tips of the last column open to the left by class (`tipr`/`tipl`), since the headings broke the nth-child rule.
+- A Look button (`#dlookbtn`, palette icon) in the canvas toolbar opens the side panel with only "Look for the whole map"
+  (`RAIL.on==='looks'`, drawn by `layPopBuild` in `#dlaypop`), and a button to Layouts and templates. Same `layLookApply`.
+- `#ddraft` at the end of the toolbar row: "Draft: publish to update PRTG" while the canvas differs from what was last
+  published (`savedSnap`, the same test as the leave-page warning), "Published to PRTG" right after a publish (`markSaved('prtg')`).
+  A canvas restored when Map Studio opens counts as a draft (it is not compared with PRTG). The row wraps when narrow.
+- The object's bar (`fbarPlace`): above the item only if it stays below the top of `#dscroll` (`fbTop`), else under the
+  item; above again when under would run off the window. ChatGPT's screenshot showed Status counts' bar over Undo and Grid.
+- A Gauge (any object whose kinds are only `s`, `DASHAPI.dataKinds`) given a device or group, by click, the button or a drop,
+  keeps its target; the device opens in the tree to list its sensors and the line under the tree says to pick one
+  (`needsSensor` in 07). Other mismatches keep the old warning. The target message drops " - style it with its gear".
+- Page width: the Feedback button's hidden tip (`[data-tip]::after`, `left:0`, max 220 px) stuck out past the right edge
+  (1488 px of page in a 1390 px window); it now opens to the left (`.fbbtn`).
+
+Checked: 37 tests (new: page and side panel fit, three headings, Look panel, Draft line, bar not over the toolbar, gauge asks for a
+sensor; the 1.22.0 tile order updated). Playwright at 1390x800 and 1280x720: no sideways scroll, bar under a Status counts object
+at the canvas top. On the lab PRTG, web copies 30 and 31: the three headings, the bar under Status counts at the canvas top
+(not over the toolbar), a Gauge given the PRTG Core Server device kept its sensor and the tree listed the device's 3 sensors
+with the message, the Look panel (Dashboard dark on every object), Draft line, page and panel with no sideways scroll. Copy 30
+showed the side panel 410 px wide in 349: the hidden tips of the Object builder tab and of the third tile column (the tiles in
+the two right columns now open their tip to the left), fixed in 31. Not checked: "Published to PRTG" after a real publish
+(the line follows the same mark as the leave-page warning), the Chrome extension itself (same code), PRTG's Map Designer
+(nothing there changed).
+Not changed (decided with the owner pending): the Publish target after a template, keep or clear the canvas when loading a
+map, the empty-canvas start, calm stand-ins, the Table bar's first level (it is the same bar in every object file), Public
+links (the owner's own switch since 1.21.0).
+
 ## Quick fixes from the UI assessment (1.29.1, 2026-12-02)
 
 The owner asked for Claude's quick fixes (items 1 to 6 of `CLAUDE-UI-ASSESSMENT-1.29.0.md`, in `gui-review-2026-12-02` on the
