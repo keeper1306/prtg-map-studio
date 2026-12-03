@@ -134,7 +134,8 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
   Roboto Condensed 400 and the Design tiles have coloured pictures (`CI` in 10-dashtabs.js); the canvas keeps Roboto 300.
   Since 1.37.0 the dark values come from a small palette at the top of the dark block (`--ms-text`, `--ms-muted`, `--ms-icon`,
   `--ms-accent`, `--ms-border`, `--ms-disabled` ...), written by `tools/darklook.js`: run it after adding a colour, don't edit the
-  block by hand. The dark look fades nothing with opacity (disabled = `--ms-disabled`).
+  block by hand. The dark look fades nothing with opacity (disabled = `--ms-disabled`). Since 1.38.0 the palette has light values
+  too, and the page's controls share one look in both (app.html's last section: default, under the mouse, on, disabled, delete).
 - **Status colours are always PRTG's own** (up `#B8C419`, warning `#F5C500`, down `#E30613`, unusual
   `#F59C00`, paused `#477EC0`, unknown `#878787`). A look never changes them; only the Colors menu does.
   New objects start in the Corporate blue look.
@@ -295,9 +296,7 @@ file on a map keep their own looks.
 
 **Owner’s dark-look review (2026-12-03)**, three releases agreed (`docs/HISTORY.md` 1.37.0); ask before each of 2 and 3:
 1. Done in 1.37.0: contrast and palette (`--ms-*`), no purple-blue, nothing faded, header "PRTG Map" over a cyan "Studio".
-2. Button looks (default #CBD5E1 on #172436, hover white on #25364A, on #22C5EA on #103B4D, disabled #536174, delete #EF4444),
-   the 1-2-3 steps as plain numbered tabs with a thin cyan underline (no circles, no green), the zoom bar with - and +, a cyan
-   track and white thumb (double-click the number for 100 %; typing a number stays), the Connect button's contrast.
+2. Done in 1.38.0: one button look, the 1-2-3 steps as plain tabs, the zoom bar with - and +, calmer greens, Connect's contrast.
 3. Spacing and text sizes on a 4 px grid (12/13/14 px, radius 6 and 8), keeping the four-column tiles and the compact page.
 
 **UI reviews of 2026-12-02** (ChatGPT's second review and Claude's, `docs/HISTORY.md` 1.30.0): three releases, all done (1.30.0,

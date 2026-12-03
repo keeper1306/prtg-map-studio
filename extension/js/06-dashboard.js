@@ -3972,6 +3972,14 @@ try{
     var k=e.key, up=(k==='ArrowRight'||k==='ArrowUp'), dn=(k==='ArrowLeft'||k==='ArrowDown');
     if(!up&&!dn)return;e.preventDefault();zoomMid(scale*(up?1.1:1/1.1));
   });
+  /* 1.38.0: - and + beside the slider go to the next round ten (68 % -> 70 %, 60 %); a double-click on the number puts 100 % back */
+  (function(){
+    function step(up){var c=Math.round(scale*100), n=up?(Math.floor(c/10)+1)*10:(Math.ceil(c/10)-1)*10;zoomMid(Math.max(10,Math.min(400,n))/100);}
+    var mi=document.getElementById('dzminus'), pl=document.getElementById('dzplus'), zv=document.getElementById('dzval');
+    if(mi)mi.addEventListener('click',function(){step(false);});
+    if(pl)pl.addEventListener('click',function(){step(true);});
+    if(zv)zv.addEventListener('dblclick',function(e){e.preventDefault();var zi=document.getElementById('dzin');zoomMid(1);if(zi)zi.blur();zoomSync();});
+  })();
   /* 1.5.98: the zoom typed in per cent (10 to 400): Enter or leaving the box applies it, Esc puts the current zoom back, arrows step by 5 */
   (function(){
     var zi=document.getElementById('dzin');if(!zi)return;

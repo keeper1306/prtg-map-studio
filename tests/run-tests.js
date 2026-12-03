@@ -623,9 +623,9 @@ async function waitForServer() {
       u36.n === 18 && u36.pics === 18 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
     /* 1.37.0: the dark look's palette; the header's name in two lines; nothing faded with transparency in the dark look */
-    const u37 = await page.evaluate(() => {
+    const u37 = await page.evaluate(async () => {
       const H = document.documentElement, cs = (el) => getComputedStyle(el), q = (s) => document.querySelector(s);
-      const was = H.getAttribute('data-theme'); MSTHEME.set('dark');
+      const was = H.getAttribute('data-theme'); MSTHEME.set('dark'); await new Promise((ok) => setTimeout(ok, 300));   /* 1.38.0: buttons fade their colours in 0.12 s */
       const ico = [].slice.call(document.querySelectorAll('.ico')).filter((b) => b.offsetParent), on = ico.filter((b) => !b.disabled)[0], off = ico.filter((b) => b.disabled)[0];
       const fake = document.createElement('button'); fake.className = 'btn'; fake.disabled = true; fake.textContent = 'x'; document.getElementById('dashpanel').appendChild(fake);
       const r = { wm1: q('header h1 .wm1').textContent, wm2: cs(q('header h1 .wm2')).color, ver: !!q('header h1 .wm2 #ver'), text: cs(H).getPropertyValue('--ms-text').trim(),
@@ -638,6 +638,27 @@ async function waitForServer() {
       u37.wm1 === 'PRTG Map' && u37.wm2 === 'rgb(34, 197, 234)' && u37.ver && u37.text === '#f1f5f9' && u37.icon === 'rgb(203, 213, 225)' &&
       (!u37.offColor || (u37.offColor === 'rgb(83, 97, 116)' && u37.offOpacity === '1')) && u37.btnOff === '1 rgb(83, 97, 116)' &&
       u37.canvasText !== '' && !/ms-/.test(u37.canvasText) && u37.lightWm2 === 'rgb(0, 174, 239)', u37);
+
+    /* 1.38.0: the steps as plain numbered tabs; buttons in one look; the zoom bar's - and + and the double-click for 100 % */
+    const u38 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), cs = (el) => getComputedStyle(el), q = (s) => document.querySelector(s);
+      MSTHEME.set('dark'); await wait(300);
+      const tabs = [].slice.call(document.querySelectorAll('#dtabs button')), on = tabs.filter((b) => b.classList.contains('on'))[0];
+      const dti = tabs.map((b) => cs(b.querySelector('.dti')).backgroundColor);
+      const ico = [].slice.call(document.querySelectorAll('#dashstage .ico')).filter((b) => b.offsetParent && !b.classList.contains('txt'))[0];
+      const zi = q('#dzin'), mi = q('#dzminus'), pl = q('#dzplus'), zv = q('#dzval');
+      zi.value = '68'; zi.dispatchEvent(new Event('change')); await wait(50); const z0 = zi.value;
+      pl.click(); await wait(50); const z1 = zi.value; mi.click(); mi.click(); await wait(50); const z2 = zi.value;
+      zv.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(50); const z3 = zi.value;
+      const msg = q('#prtgmsg'), was = msg.className; msg.className = 'ok'; const okBg = cs(msg).backgroundColor, okFg = cs(msg).color; msg.className = was;
+      return { n: tabs.length, text: tabs.map((b) => b.textContent.replace(/\s+/g, ' ').trim()).join('|'), dti: dti.join(','), onColor: on && cs(on).color, onLine: on && cs(on).borderBottomColor,
+        ico: ico && (cs(ico).width + ' ' + cs(ico).borderRadius + ' ' + cs(ico.querySelector('svg')).width), z0, z1, z2, z3, okBg, okFg,
+        connect: cs(q('.lgbtn')).backgroundColor, bar: cs(q('#dzoombar')).height };
+    });
+    check('1.38.0: "1 Map 2 Design 3 Publish" as plain tabs (no circles, the open one cyan underlined); 32 px buttons, 18 px icons; zoom - and + by tens, double-click 100 %; calm success band; Connect on #007db8',
+      u38.n === 3 && /^1 ?Map\|2 ?Design/.test(u38.text) && /^(rgba\(0, 0, 0, 0\),?){3}$/.test(u38.dti) && u38.onColor === 'rgb(34, 197, 234)' && u38.onLine === 'rgb(34, 197, 234)' &&
+      u38.ico === '32px 6px 18px' && u38.z0 === '68' && u38.z1 === '70' && u38.z2 === '50' && u38.z3 === '100' &&
+      u38.okBg === 'rgb(23, 42, 44)' && u38.okFg === 'rgb(134, 207, 160)' && u38.connect === 'rgb(0, 125, 184)' && u38.bar === '44px', u38);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {

@@ -257,6 +257,37 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Dark look review, release 2: buttons, steps, zoom bar, calmer greens (1.38.0, 2026-12-03)
+
+Owner: "Do step 2, these greens are also horrible" (a screenshot of the Map step: the green "all installed" box and the green
+"Connected" band, bright green on dark green).
+
+What changed:
+- The palette (`--ms-*`) has light values too, written by `tools/darklook.js` into a `:root` block before the dark one (and back
+  to light on the canvas); new names `track`, `hoverfg`, `dangertint`, `ok`, `oktint`, `okborder`, `thumb`, `primary`,
+  `primaryhover`. So the new rules below style both looks, each in its own colours.
+- Greens: every green tint of the light list becomes `--ms-oktint` (#172a2c) in the dark look, green borders `--ms-okborder`, green
+  text `--ms-ok` (#86cfa0, 9:1). PRTG's status colours and the connection dot are not tints and keep their green.
+- One look for controls (a section at the end of app.html's stylesheet, "1.38.0: one look for the page's controls"): `.ico` 32 px
+  (`.md` 34, `.sm` 28), corners 6 px, icons 18 px with 1.75 strokes; states default (`--ms-icon` on `--ms-btn`), under the mouse
+  (`--ms-hoverfg` on `--ms-btnhover`), on (`aria-pressed`/`aria-expanded`/`.on`: `--ms-accent` on `--ms-btnon`), disabled
+  (`--ms-disabled`, no fill, opacity 1), delete to confirm (`#deleteMapBtn.armed`, `#dclean.armed`: `--ms-danger` on
+  `--ms-dangertint`). The same states on the side bar (`#drail .drb`), the item's floating bar (`#dfbar .fb`), the device tree's
+  arrows and icons, `.btn.ghost`, Open | New (`.mmbtn`). Main `.btn` buttons stay cyan with white text (#007DB8, 4.6:1).
+- Connect (`.lgbtn`): #007DB8 instead of #00AEEF (white on #00AEEF was 2.6:1), corners 6 px; in both looks.
+- The steps (`#dtabs`): "1 Map", "2 Design", "3 Publish" in one line each, 13 px; the open one `--ms-accent` with a 2 px cyan
+  underline, done ones `--ms-icon`, the others `--ms-muted`, disabled `--ms-disabled`. The circles and the green of finished steps
+  are gone. The count on Design (items on the canvas) is a plain "(2)" instead of a filled badge. The step logic is unchanged.
+- Zoom bar: `-` (`#dzminus`), slider, `+` (`#dzplus`), a thin line, the number. 44 px high, corners 22 px, at least 320 px wide;
+  track 6 px, cyan up to the zoom and `--ms-track` after; knob 16 px white with a cyan edge; tabular numbers. `-` and `+` go to
+  the next round ten (68 to 70, 60); a double-click on the number puts 100 % back (`zoomMid(1)`, the same as typing 100); typing a
+  number, the arrows, the wheel and the slider are unchanged (06-dashboard.js, after the slider's keydown). The two dots are gone.
+
+Checked: 48 tests (new: the tabs without circles and the open one cyan, 32 px buttons with 18 px icons, - and + by tens and the
+double-click, the success band's calm colours, Connect's colour; the 1.37.0 test now waits for the buttons' 0.12 s colour fade).
+The contrast scan of every visible text (Map, Design, Publish, Feedback) in the dark look: all at 4.5:1 or more. Pictures of both
+looks. Not checked on the real PRTG (nothing that goes into PRTG changed).
+
 ## Dark look review, release 1: contrast, palette, header (1.37.0, 2026-12-03)
 
 The owner brought a review of the dark look (contrast, purple toolbar accents, spacing and type, zoom bar, the 1-2-3 steps) with a

@@ -277,26 +277,65 @@
 /* dark: begin */
 /* 1.35.0: the dark look (the switch in the header). Each colour of the list above, as it is in the dark look.
    1.37.0: made from one small palette, the --ms- names first; change a colour there and every part using it follows.
-   Made by a script from the light list: text, icons and borders meet WCAG AA on the dark panels. */
+   Made by a script from the light list: text, icons and borders meet WCAG AA on the dark panels.
+   1.38.0: the palette has light values too (first), for the parts styled with it in both looks. */
+:root{
+  --ms-text:#1a2342;
+  --ms-text2:#4b5563;
+  --ms-muted:#6b7380;
+  --ms-icon:#383b47;
+  --ms-accent:#007db8;
+  --ms-border:#d0d1d5;
+  --ms-border2:#e5e6e9;
+  --ms-border3:#b9bfcc;
+  --ms-disabled:#b6bcc8;
+  --ms-track:#d0d5de;
+  --ms-btn:#ffffff;
+  --ms-btnhover:#f1f5f9;
+  --ms-hoverfg:#050f34;
+  --ms-btnon:#e6f3fa;
+  --ms-danger:#d0021b;
+  --ms-dangertint:#fdecec;
+  --ms-ok:#1e7b34;
+  --ms-oktint:#f1faf3;
+  --ms-okborder:#b7dfc1;
+  --ms-head:#050f34;
+  --ms-soft:#eef1f6;
+  --ms-soft2:#f6f8fb;
+  --ms-cyantint:#e6f4fb;
+  --ms-cyantint2:#f3fafe;
+  --ms-thumb:#ffffff;
+  --ms-primary:#007db8;
+  --ms-primaryhover:#006a9b;
+}
 html[data-theme="dark"]{color-scheme:dark;
   --ms-text:#f1f5f9;   /* main text */
   --ms-text2:#b0bece;   /* secondary text */
-  --ms-muted:#8b9bb0;   /* hints, muted text */
-  --ms-icon:#cbd5e1;   /* icons and headings */
+  --ms-muted:#8b9bb0;   /* hints, muted text, steps to come */
+  --ms-icon:#cbd5e1;   /* icons, headings, steps done */
   --ms-accent:#22c5ea;   /* the active colour */
   --ms-border:#334155;   /* panel borders */
   --ms-border2:#2a374a;   /* thin dividers */
   --ms-border3:#475569;   /* outlines of fields */
   --ms-disabled:#536174;   /* disabled controls */
+  --ms-track:#536174;   /* empty part of a slider */
   --ms-btn:#172436;   /* button */
   --ms-btnhover:#25364a;   /* button under the mouse */
+  --ms-hoverfg:#ffffff;   /* icon under the mouse */
   --ms-btnon:#103b4d;   /* button that is on */
   --ms-danger:#ef4444;   /* delete, confirm */
+  --ms-dangertint:#3a1d24;   /* behind a delete to confirm */
+  --ms-ok:#86cfa0;   /* success text */
+  --ms-oktint:#172a2c;   /* success boxes */
+  --ms-okborder:#2b4a42;   /* success box borders */
   --ms-head:#0b1220;   /* the header */
   --ms-soft:#1b2a3e;   /* soft bands and cards */
   --ms-soft2:#182638;   /* very light tints */
   --ms-cyantint:#103b4d;   /* cyan tints */
   --ms-cyantint2:#14303f;   /* light cyan tints */
+  --ms-thumb:#ffffff;   /* knob of a slider */
+  --ms-primary:#007db8;   /* main buttons (white text) */
+  --ms-primaryhover:#006a9b;   /* main button under the mouse */
   --bg-blue:var(--ms-head);
   --bg-g10:#0f1728;
   --bg-g20:#0b111e;
@@ -321,15 +360,15 @@ html[data-theme="dark"]{color-scheme:dark;
   --bg-ffffff-94:rgba(18,28,48,0.94);
   --bg-fbfcfe:var(--ms-soft2);
   --bg-fafbfc:var(--ms-soft2);
-  --bg-f0fdf4:#163e2f;
-  --bg-ecfdf5:#163e36;
+  --bg-f0fdf4:var(--ms-oktint);
+  --bg-ecfdf5:var(--ms-oktint);
   --bg-f3fafe:var(--ms-cyantint2);
   --bg-f5f9ff:var(--ms-soft2);
   --bg-fff8e8:#383424;
   --bg-fff7ed:#382f24;
   --bg-f7f8fa:var(--ms-soft2);
   --bg-f5f8fc:var(--ms-soft2);
-  --bg-f1faf3:#163e2b;
+  --bg-f1faf3:var(--ms-oktint);
   --bg-fff7e6:#383324;
   --bg-fff7e0:#383524;
   --bg-f6f7f9:#131e33;
@@ -348,12 +387,12 @@ html[data-theme="dark"]{color-scheme:dark;
   --bg-fdf2f2:#381b24;
   --bg-fff3e0:#383124;
   --bg-eaf6fd:var(--ms-cyantint2);
-  --bg-e9f7ee:#163e30;
+  --bg-e9f7ee:var(--ms-oktint);
   --bg-eaf5fc:var(--ms-cyantint2);
   --bg-eef3ff:var(--ms-soft2);
   --bg-eef3f7:var(--ms-soft);
   --bg-fef3c7:#383724;
-  --bg-eaf6e4:#213e24;
+  --bg-eaf6e4:var(--ms-oktint);
   --bg-e8f4fb:var(--ms-cyantint);
   --bg-fbf1dc:#383324;
   --bg-e6f4fb:var(--ms-cyantint);
@@ -361,11 +400,11 @@ html[data-theme="dark"]{color-scheme:dark;
   --bg-e6f3fa:var(--ms-cyantint);
   --bg-eef1f6:var(--ms-soft);
   --bg-eef1f5:var(--ms-soft);
-  --bg-e6f4ea:#163e2e;
+  --bg-e6f4ea:var(--ms-oktint);
   --bg-eef0f4:var(--ms-soft);
   --bg-fdecec:#381b24;
   --bg-e7f0ff:var(--ms-soft);
-  --bg-dcf5e3:#163e2e;
+  --bg-dcf5e3:var(--ms-oktint);
   --bg-e9ecf1:var(--ms-soft);
   --bg-ffe8c7:#383024;
   --bg-e3e8f4:var(--ms-soft);
@@ -385,7 +424,7 @@ html[data-theme="dark"]{color-scheme:dark;
   --fg-8b93a3:var(--ms-muted);
   --fg-8b90a0:var(--ms-muted);
   --fg-b7791f:#e6b46b;
-  --fg-3a9d23:#86df71;
+  --fg-3a9d23:var(--ms-ok);
   --fg-6b7380:var(--ms-text2);
   --fg-4b7a91:var(--ms-text2);
   --fg-b26a00:#ffb952;
@@ -400,9 +439,9 @@ html[data-theme="dark"]{color-scheme:dark;
   --fg-5b6684:var(--ms-text2);
   --fg-5f6674:var(--ms-text);
   --fg-b45309:#f79e5a;
-  --fg-1e7b34:#74dd8d;
+  --fg-1e7b34:var(--ms-ok);
   --fg-9a5b00:#ffb852;
-  --fg-1c7a3f:#72df9a;
+  --fg-1c7a3f:var(--ms-ok);
   --fg-5b6075:var(--ms-text);
   --fg-59616d:var(--ms-text);
   --fg-5b6070:var(--ms-text);
@@ -411,19 +450,19 @@ html[data-theme="dark"]{color-scheme:dark;
   --fg-8a5a00:#ffc352;
   --fg-7a5a12:#e9c168;
   --fg-575b6b:var(--ms-text);
-  --fg-2e6b1e:#8cd978;
+  --fg-2e6b1e:var(--ms-ok);
   --fg-9a4b00:#ffa652;
   --fg-4b5563:var(--ms-text);
   --fg-4b5263:var(--ms-text);
   --fg-6d3bd4:#a78bfa;
-  --fg-166534:#71e09b;
+  --fg-166534:var(--ms-ok);
   --fg-7a4b00:#ffbc52;
   --fg-4a4f5e:var(--ms-text);
   --fg-44505e:var(--ms-text);
   --fg-92400e:#f09761;
   --fg-0b5c85:var(--ms-accent);
-  --fg-065f46:#5cf5ca;
-  --fg-14532d:#73dd9d;
+  --fg-065f46:var(--ms-ok);
+  --fg-14532d:var(--ms-ok);
   --fg-0b4f6c:var(--ms-accent);
   --fg-b4232b:#e78389;
   --fg-b42318:#ee847c;
@@ -455,17 +494,17 @@ html[data-theme="dark"]{color-scheme:dark;
   --bd-e3e6ec:var(--ms-border);
   --bd-e3e5e9:var(--ms-border);
   --bd-dfe3ec:var(--ms-border);
-  --bd-a7f3d0:#1a7253;
+  --bd-a7f3d0:var(--ms-okborder);
   --bd-bfe3f4:#1e5a6e;
   --bd-d8dce6:var(--ms-border);
-  --bd-bfe5cc:#1a7243;
+  --bd-bfe5cc:var(--ms-okborder);
   --bd-d6dbe6:var(--ms-border);
   --bd-f3d9a4:#6c5727;
   --bd-d5dae3:var(--ms-border);
   --bd-c9d8ff:var(--ms-border);
   --bd-cfd9e2:var(--ms-border);
   --bd-cfd5e3:var(--ms-border);
-  --bd-b7dfc1:#1a723b;
+  --bd-b7dfc1:var(--ms-okborder);
   --bd-cdd3dd:var(--ms-border);
   --bd-f3c6c6:#6c1f27;
   --bd-c9ced9:var(--ms-border);
@@ -510,6 +549,33 @@ html[data-theme="dark"]{color-scheme:dark;
 }
 /* the canvas is the PRTG map: it keeps the light colours, and so does the start card over it */
 html[data-theme="dark"] :is(#dcanvas,#dempty){color-scheme:light;
+  --ms-text:#1a2342;
+  --ms-text2:#4b5563;
+  --ms-muted:#6b7380;
+  --ms-icon:#383b47;
+  --ms-accent:#007db8;
+  --ms-border:#d0d1d5;
+  --ms-border2:#e5e6e9;
+  --ms-border3:#b9bfcc;
+  --ms-disabled:#b6bcc8;
+  --ms-track:#d0d5de;
+  --ms-btn:#ffffff;
+  --ms-btnhover:#f1f5f9;
+  --ms-hoverfg:#050f34;
+  --ms-btnon:#e6f3fa;
+  --ms-danger:#d0021b;
+  --ms-dangertint:#fdecec;
+  --ms-ok:#1e7b34;
+  --ms-oktint:#f1faf3;
+  --ms-okborder:#b7dfc1;
+  --ms-head:#050f34;
+  --ms-soft:#eef1f6;
+  --ms-soft2:#f6f8fb;
+  --ms-cyantint:#e6f4fb;
+  --ms-cyantint2:#f3fafe;
+  --ms-thumb:#ffffff;
+  --ms-primary:#007db8;
+  --ms-primaryhover:#006a9b;
   --bg-blue:var(--blue);
   --bg-cyan:var(--cyan);
   --bg-cyan2:var(--cyan2);
@@ -1359,7 +1425,6 @@ body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;p
 #dgridpop .gp-btns{display:flex;gap:6px}
 #dgridpop .gp-btns .btn{flex:1;padding:7px 6px;font-size:12px}
 #dzoombar{position:sticky;bottom:14px;z-index:20;display:flex;align-items:center;gap:10px;width:max-content;max-width:100%;margin:12px auto 0;padding:8px 16px;background:var(--bg-ffffff-94);border:1px solid var(--bd-g20);border-radius:999px;box-shadow:0 2px 10px var(--sh-0f172a-14)}
-#dzoombar .dzdot{width:5px;height:5px;border-radius:50%;background:var(--bg-8b90a0);flex:none}
 #dzval{display:inline-flex;align-items:center;min-width:44px;justify-content:flex-end;font-weight:600;font-size:15px;color:var(--fg-4b5263);font-variant-numeric:tabular-nums;cursor:text}
 #dzin{width:3.1em;padding:2px 1px 2px 2px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;font:inherit;color:inherit;text-align:right;font-variant-numeric:tabular-nums}
 #dzin:hover{border-color:var(--bd-g20)}
@@ -1993,6 +2058,83 @@ body.pkopen #obar{visibility:hidden!important}
 .csp-inline{display:block}.csp-inline .csp-btn{min-width:0}
 .csp-inline .csp-pop{position:static;box-shadow:none;border:0;padding:6px 0 0}
 .csp-inline .csp-row{padding:5px 8px;font-size:12px}
+
+/* ===== 1.38.0: one look for the page's controls (the owner's dark-look review, release 2) =====
+   Colours come from the palette (--ms-*, both looks: tools/darklook.js). Every button has the same states: default (icon
+   --ms-icon on --ms-btn), under the mouse (--ms-hoverfg on --ms-btnhover), on (--ms-accent on --ms-btnon), disabled
+   (--ms-disabled, no fill, never faded with opacity) and delete-to-confirm (--ms-danger on --ms-dangertint). Icons 18 px,
+   strokes 1.75, buttons 32 to 36 px, corners 6 px. Things on the canvas (the PRTG map) are not touched. */
+/* round icon buttons: the canvas toolbar, the connection row, the Layouts panel */
+.ico{width:32px;height:32px;border:1px solid var(--ms-border);border-radius:6px;background:var(--ms-btn);color:var(--ms-icon);transition:background .12s,color .12s,border-color .12s}
+.ico svg{width:18px;height:18px;stroke-width:1.75}
+.ico.md{width:34px;height:34px}.ico.md svg{width:18px;height:18px}
+.ico.sm{width:28px;height:28px}.ico.sm svg{width:16px;height:16px}
+.ico.txt{width:auto;height:32px}
+.ico:hover:not(:disabled){background:var(--ms-btnhover);color:var(--ms-hoverfg);border-color:var(--ms-border3)}
+.ico:is([aria-pressed="true"],[aria-expanded="true"],.on):not(:disabled){background:var(--ms-btnon);color:var(--ms-accent);border-color:var(--ms-accent)}
+.ico:disabled,html[data-theme="dark"] .ico:disabled{opacity:1;color:var(--ms-disabled);background:transparent;border-color:var(--ms-border2)}
+.ico:focus-visible{outline:2px solid var(--ms-accent);outline-offset:2px}
+#prtgmsg .ico{border:0;background:transparent;color:inherit}#prtgmsg .ico:hover:not(:disabled){background:transparent;color:inherit}
+/* the right-hand side bar (Layouts, Background, Grid, Devices) */
+#drail .drb{color:var(--ms-icon);border-radius:6px}
+#drail .drb svg{width:18px;height:18px;stroke-width:1.75}
+#drail .drb span{font-size:10px}
+#drail .drb:hover{background:var(--ms-btnhover);color:var(--ms-hoverfg)}
+#drail .drb[aria-pressed=true]{background:var(--ms-btnon);color:var(--ms-accent);font-weight:600}
+#drail .drb:focus-visible{outline-color:var(--ms-accent)}
+/* the floating bar of a selected item */
+#dfbar .fb{color:var(--ms-icon);border-radius:6px}
+#dfbar .fb:hover{background:var(--ms-btnhover);color:var(--ms-hoverfg)}
+#dfbar .fb.on,#dfbar .fb.open{background:var(--ms-btnon);color:var(--ms-accent)}
+/* the device tree's fold arrows and icons */
+.trn .tchev{color:var(--ms-icon)}
+.trn .tico{stroke:var(--ms-icon);stroke-width:1.5}
+/* text buttons: the main ones stay cyan with white text; the plain ones follow the states above */
+.btn{border-radius:6px}
+.btn.ghost{background:var(--ms-btn);color:var(--ms-text);border-color:var(--ms-border)}
+.btn.ghost:hover{background:var(--ms-btnhover);color:var(--ms-hoverfg);border-color:var(--ms-border3)}
+.btn.ghost.on,.btn.ghost[aria-pressed="true"]{background:var(--ms-btnon);color:var(--ms-accent);border-color:var(--ms-accent)}
+.btn:disabled,html[data-theme="dark"] .btn:disabled{opacity:1;color:var(--ms-disabled);background:transparent;border-color:var(--ms-border2);box-shadow:none}
+/* Open | New */
+.mapmode{border-color:var(--ms-border);border-radius:6px;background:var(--ms-btn)}
+.mmbtn{background:transparent;color:var(--ms-icon);border-radius:0;font-weight:500}
+.mmbtn:hover:not(:disabled):not(.on){background:var(--ms-btnhover);color:var(--ms-hoverfg)}
+.mmbtn.on{background:var(--ms-btnon);color:var(--ms-accent);font-weight:600;box-shadow:inset 0 -2px 0 var(--ms-accent)}
+.mmbtn:disabled,html[data-theme="dark"] .mmbtn:disabled{opacity:1;color:var(--ms-disabled);background:transparent}
+/* delete to confirm (the second click deletes) */
+#deleteMapBtn.armed,#dclean.armed{color:var(--ms-danger);background:var(--ms-dangertint);border-color:var(--ms-danger);box-shadow:none}
+#deleteMapBtn.armed{border-radius:6px;padding:3px 8px;text-decoration:none}
+/* Connect: white text on the darker cyan (on the bright cyan it was 2.6:1) */
+.lgbtn{background:var(--ms-primary);color:var(--fg-ffffff);border-radius:6px}
+.lgbtn:hover:not(:disabled){filter:none;background:var(--ms-primaryhover)}
+.lgbtn:disabled,html[data-theme="dark"] .lgbtn:disabled{opacity:1;background:transparent;color:var(--ms-disabled);border:1px solid var(--ms-border)}
+
+/* the steps as plain numbered tabs: "1 Map  2 Design  3 Publish", the one open underlined in cyan; no circles, no green */
+#dtabs{background:var(--bg-ffffff);border-bottom:1px solid var(--ms-border2)}
+#dtabs button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:500;letter-spacing:0;padding:11px 4px 9px;background:transparent;color:var(--ms-muted);border-bottom:2px solid transparent}
+#dtabs button .dti,#dtabs button.on .dti,#dtabs button.done .dti{display:inline;width:auto;height:auto;line-height:inherit;margin:0;border-radius:0;background:none;color:inherit;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+#dtabs button.done{color:var(--ms-icon)}
+#dtabs button.on{color:var(--ms-accent);border-bottom-color:var(--ms-accent);font-weight:600}
+#dtabs button:hover:not(:disabled):not(.on){color:var(--ms-hoverfg)}
+#dtabs button:disabled,#dtabs button:disabled:hover{color:var(--ms-disabled)}
+#dtabs button:focus-visible{outline:2px solid var(--ms-accent);outline-offset:-2px}
+#dtabs .dtn{position:static;background:none;color:var(--ms-muted);border-radius:0;padding:0;font-size:12px;font-weight:400;line-height:1}
+#dtabs .dtn::before{content:'('}#dtabs .dtn::after{content:')'}
+
+/* the zoom bar:  -  [slider]  +  |  68 %   (the number can be typed; a double-click on it puts 100 % back) */
+#dzoombar{gap:8px;height:44px;box-sizing:border-box;padding:0 14px 0 8px;min-width:320px;justify-content:center;background:var(--ms-btn);border:1px solid var(--ms-border);border-radius:22px;box-shadow:0 2px 8px var(--sh-0f172a-14)}
+#dzoombar .dzb{width:28px;height:28px;flex:none;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ms-icon);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#dzoombar .dzb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#dzoombar .dzb:hover{background:var(--ms-btnhover);color:var(--ms-hoverfg)}
+#dzoombar .dzb:focus-visible{outline:2px solid var(--ms-accent);outline-offset:1px}
+#dzoombar .dzsep{width:1px;height:20px;background:var(--ms-border);flex:none;margin:0 2px}
+#dzslider{width:200px;height:18px}
+#dzslider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ms-accent) 0,var(--ms-accent) var(--p),var(--ms-track) var(--p),var(--ms-track) 100%)}
+#dzslider::-webkit-slider-thumb{width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--ms-thumb);border:1.5px solid var(--ms-accent);box-shadow:0 1px 3px var(--sh-0f172a-25)}
+#dzslider:focus-visible{outline-color:var(--ms-accent)}
+#dzval{min-width:50px;font-size:14px;font-weight:600;color:var(--ms-text);font-variant-numeric:tabular-nums}
+#dzin:hover{border-color:var(--ms-border3)}
+#dzin:focus{border-color:var(--ms-accent);background:var(--ms-btn)}
 </style>
 </head>
 <body>
@@ -2582,7 +2724,7 @@ body.pkopen #obar{visibility:hidden!important}
       <button type="button" id="dalignclear" title="Clear the selection" aria-label="Clear selection">Clear</button>
     </div>
     <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="obj"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
-    <div id="dzoombar"><span class="dzdot"></span><input type="range" id="dzslider" min="0" max="1000" step="any" value="624" aria-label="Zoom"><span class="dzdot"></span><label id="dzval" title="Type a zoom from 10 to 400 and press Enter"><input id="dzin" type="text" inputmode="numeric" value="100" maxlength="4" aria-label="Zoom in per cent"><span>%</span></label></div>
+    <div id="dzoombar"><button type="button" class="dzb" id="dzminus" data-tip="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="range" id="dzslider" min="0" max="1000" step="any" value="624" aria-label="Zoom"><button type="button" class="dzb" id="dzplus" data-tip="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button><span class="dzsep"></span><label id="dzval" title="Type a zoom from 10 to 400 and press Enter; double-click for 100 %"><input id="dzin" type="text" inputmode="numeric" value="100" maxlength="4" aria-label="Zoom in per cent"><span>%</span></label></div>
     <p class="note"><strong>Guides:</strong> while you drag or resize, an item snaps to the edges and centres of the others, and a dashed line shows what it lines up with. Hold Alt to move freely. Shift+click adds items to a selection: they move together, and the bar above the canvas aligns or spaces them out.</p>
     <p class="note"><strong>Keys:</strong> arrow keys nudge the selected item (Shift = 10 px), Delete removes it, Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste. Double-click a label or button to type its text; its style is open under it. Moving a frame moves what is inside it.</p>
     <p class="note warn"><strong>Stacking order:</strong> frames sit at the back, number tiles above them, then labels, buttons and status chips. Inside a group, items go in the order you added them. That is the order they will be sent to PRTG.</p>
