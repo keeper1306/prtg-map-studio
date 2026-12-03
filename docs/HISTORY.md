@@ -257,6 +257,14 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## The logo in the header (1.36.1, 2026-12-03)
+
+The owner sent a logo (a folded map with three joined points inside cyan corner marks, and the words PRTG Map Studio below, on navy)
+for "the top app icon". The header already has the name in words, so only the drawing is used: cut from the owner's picture
+(the corner marks plus a margin, 890 px square), made smaller in halves to 96 px (`img/logo.png`, 16 KB) and shown at 34 px with
+rounded corners before the name (`header .applogo`). The header is navy in both looks, so one picture serves both.
+Not changed: the Chrome toolbar icon (`icons/`; changing it needs a reload in chrome://extensions).
+
 ## Coloured tile pictures and Roboto Condensed (1.36.0, 2026-12-03)
 
 Step 3 of the dark mockup plan (the owner: "do the dark and light thing, then the icons").

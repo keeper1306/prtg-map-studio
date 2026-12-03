@@ -758,6 +758,7 @@ html[data-theme="dark"] :is(#dcanvas,#dempty){color-scheme:light;
 *{box-sizing:border-box} 
 body{margin:0;font-family:'Roboto Condensed','Roboto',Arial,Helvetica,sans-serif;font-weight:400;color:var(--fg-g90);background:var(--bg-ffffff);font-size:15px;line-height:1.5}
 header{background:var(--bg-blue);color:var(--fg-ffffff);padding:18px 28px;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap}
+header .applogo{align-self:center;width:34px;height:34px;border-radius:8px;margin:-6px -4px -6px -6px;flex-shrink:0}   /* 1.36.1: the owner's logo */
 header h1{font-size:19px;font-weight:500;margin:0;letter-spacing:.2px} 
 header p{margin:0;font-size:13px;color:var(--fg-9aa3b8)}
 /* 1.5.95: Feedback */
@@ -1969,6 +1970,7 @@ body.pkopen #obar{visibility:hidden!important}
 </div>
 
 <header id="appHeader" hidden>
+  <img class="applogo" src="img/logo.png" width="34" height="34" alt="">
   <h1>PRTG Map Studio <span id="ver" style="font-weight:300;color:#9aa3b8;"></span></h1>
   <button type="button" class="updbtn" id="updbtn" hidden><i aria-hidden="true"></i><span>Update available</span></button>
   <p>Design PRTG maps: add objects, style them, publish</p>
