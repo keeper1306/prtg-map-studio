@@ -679,6 +679,43 @@ async function waitForServer() {
     check('1.39.0: no Map designer title; connection row a card; Download ZIP with its picture; Load is a main button; Delete this map has a picture',
       u39.title === 'none' && u39.zip === 'Download ZIP' && u39.zipIcon === '""' && u39.load === 'btn' && u39.card === '8px' && u39.del === '""', u39);
 
+    /* 1.39.2: the card says Publish to, then Published to; the result sits by the button, in view, and goes with the next change */
+    const seen = () => page.evaluate(() => {
+      const $ = (id) => document.getElementById(id), box = $('pushresult'), pt = $('pushto'), r = box.getBoundingClientRect(), p = $('panel').getBoundingClientRect();
+      return { card: pt.querySelector('.pt-l').textContent, cardCls: pt.className, shown: !box.hidden && r.height > 0, inView: r.top >= p.top && r.bottom <= p.bottom + 1,
+        cls: box.className, title: box.querySelector('b').textContent, text: box.querySelector('span').textContent,
+        band: $('prtgmsg').hidden, under: $('pushmsg').textContent, list: $('pushlist').hidden, go: $('pushgo').hidden, draft: $('ddraft').textContent };
+    });
+    const toStep = (k) => page.evaluate(async (k) => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: k })); await new Promise((ok) => setTimeout(ok, 200)); }, k);
+    await start(); await addGauge('a.htm'); await toStep('pub');
+    await page.evaluate(() => { for (let i = 0; i < 10; i++) DASHAPI.addObject({ cat: 'Gauges', name: 'Gauge ' + i, value: 'a.htm', target: { id: 3001, name: 'Sensor' } }); });
+    await page.click('#pushreview');
+    const a = await seen();
+    await page.click('#pushgo');
+    await page.waitForFunction(() => !PUSHAPI.state.busy, null, { timeout: 30000 });
+    await page.waitForTimeout(300);
+    const b = await seen();
+    check('1.39.2: before publishing the card says "Publish to"; after it "Published to", with the result in view by the button and nowhere else; the list goes',
+      a.card === 'Publish to' && !a.shown && !a.go && b.card === '✓ Published to' && /done/.test(b.cardCls) && b.shown && b.inView && b.cls === 'ok' &&
+      b.title === '✓ Published' && /^Added 11 items/.test(b.text) && b.band && b.under === '' && b.list && b.go, { a, b });
+    await page.click('#pushreview');
+    const same = await seen();
+    await toStep('add'); await toStep('pub');
+    const back = await seen();
+    check('1.39.2: Review with nothing changed says "Nothing to publish" by the button; leaving the step clears the result',
+      same.shown && same.title === '✓ Nothing to publish' && same.card === '✓ Up to date:' && !back.shown && back.card === 'Publish to', { same, back });
+    await page.evaluate(() => PUSHAPI.undo());
+    await page.waitForFunction(() => !PUSHAPI.state.busy, null, { timeout: 30000 });
+    const un = await seen();
+    check('1.39.2: after Undo the card and the result say undone, and the canvas is a draft again',
+      un.card === '✓ Undone on' && un.title === '✓ Undone' && /Removed 11 items/.test(un.text) && /^Draft/.test(un.draft), un);
+    await start(); await addGauge('a.htm'); await toStep('pub');
+    await mock('/__mode?m=' + encodeURIComponent('{"addfail":1}'));
+    await push();
+    const bad = await seen();
+    check('1.39.2: a publish that fails says so, in red, and the canvas stays a draft',
+      bad.card === 'Not finished on' && /failed/.test(bad.cardCls) && bad.cls === 'err' && bad.title === 'Publishing did not finish' && /^Stopped after 0 of 1/.test(bad.text) && /^Draft/.test(bad.draft), bad);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();
