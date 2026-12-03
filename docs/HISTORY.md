@@ -257,6 +257,12 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Review list scrolls by itself (1.39.1, 2026-12-03)
+
+Owner: the Review list (a template with 11 items) pushed everything below it out of sight. `#pushlist` now has
+`max-height:min(55vh,480px)` and its own scroll (`overscroll-behavior:contain`); the column names (`th`) stay on top
+(sticky). Checked: 50 tests. Not checked with a long list in a picture, nor on the real PRTG (nothing that goes into PRTG changed).
+
 ## The Map step like the owner's mockup (1.39.0, 2026-12-03)
 
 Owner asked whether the "MAP DESIGNER" title should stay (it had been in their pasted review as "simplify the left sidebar heading",
