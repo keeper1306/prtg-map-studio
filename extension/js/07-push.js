@@ -3962,7 +3962,7 @@ try{
     ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','fbttl');
     function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;}
     box.appendChild(el('h3',null,'Send feedback')).id='fbttl';
-    box.appendChild(el('p','fbp','Your feedback goes to PRTG Map Studio\u2019s page on GitHub as a new issue. GitHub opens in a new tab with the form filled in; you read it, add what you want and press Create there. You need a GitHub account.'));
+    box.appendChild(el('p','fbp','Your feedback goes to Map Studio for PRTG\u2019s page on GitHub as a new issue. GitHub opens in a new tab with the form filled in; you read it, add what you want and press Create there. You need a GitHub account.'));
     var kinds=el('div','fbkinds');
     [['problem','Report a problem','Something does not work as expected'],['idea','Suggest an idea','Something you would like it to do']].forEach(function(k){
       var b=el('button','fbkind');b.type='button';b.setAttribute('data-k',k[0]);b.appendChild(el('b',null,k[1]));b.appendChild(el('span',null,k[2]));

@@ -634,8 +634,8 @@ async function waitForServer() {
       fake.remove(); MSTHEME.set('light'); r.lightWm2 = cs(q('header h1 .wm2')).color; MSTHEME.set(was || 'dark');
       return r;
     });
-    check('1.37.0: dark look from one palette (icons #cbd5e1, disabled #536174 without fading); header "PRTG Map" over a cyan "Studio"; the canvas keeps the light colours',
-      u37.wm1 === 'PRTG Map' && u37.wm2 === 'rgb(34, 197, 234)' && u37.ver && u37.text === '#f1f5f9' && u37.icon === 'rgb(203, 213, 225)' &&
+    check('1.37.0: dark look from one palette (icons #cbd5e1, disabled #536174 without fading); header "Map Studio" over a cyan "for PRTG"; the canvas keeps the light colours',
+      u37.wm1 === 'Map Studio' && u37.wm2 === 'rgb(34, 197, 234)' && u37.ver && u37.text === '#f1f5f9' && u37.icon === 'rgb(203, 213, 225)' &&
       (!u37.offColor || (u37.offColor === 'rgb(83, 97, 116)' && u37.offOpacity === '1')) && u37.btnOff === '1 rgb(83, 97, 116)' &&
       u37.canvasText !== '' && !/ms-/.test(u37.canvasText) && u37.lightWm2 === 'rgb(0, 174, 239)', u37);
 

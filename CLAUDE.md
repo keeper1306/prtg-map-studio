@@ -1,4 +1,4 @@
-# PRTG Map Studio - notes for Claude
+# Map Studio for PRTG (formerly PRTG Map Studio) - notes for Claude
 
 Read this file first in every session. It is short on purpose: Claude Code loads it every time.
 
@@ -192,6 +192,9 @@ Claude never types the owner's PRTG username, passhash or password; use the tab 
 - Rewriting git history to remove old internal details was offered and declined (it breaks every clone).
 
 ## 6. Pending work
+
+**Chrome Web Store (2.0.0, 2026-12-04):** renamed Map Studio for PRTG; store texts in docs/STORE.md, policy in PRIVACY.md. The owner
+submits it. Next, after publishing: ChatGPT's review of 2026-12-04 (docs/HISTORY.md 2.0.0). Store copies update only by a new ZIP upload.
 
 **Owner's second list of 2026-12-01: all done (1.21.0 to 1.25.0).** (Planned in five steps, each its own release tested on the lab PRTG; ask before starting each
 of steps 2 to 5). The owner accepted all suggested answers:

@@ -257,6 +257,17 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## First public version: Map Studio for PRTG (2.0.0, 2026-12-04)
+
+Owner: publish it on the Chrome Web Store; picked the name "Map Studio for PRTG" from a mockup of three (a name starting with
+PRTG could read as Paessler's own). Changed: the name (manifest, action title, page title, header "Map Studio" over a cyan "for
+PRTG", update text, feedback text, install script comment), the manifest description, version 2.0.0. New: PRIVACY.md (the store's
+privacy policy URL) and docs/STORE.md (store texts, permission and remote-code answers). Checked before: no eval or new Function
+anywhere in the extension; host permissions are already optional (asked per server at connect). Left as it is: the sandbox CSP
+allows PRTG's own scripts in preview-sandbox.html (explained in STORE.md). Tests 58 PASS. ChatGPT's engineering review of the web
+copy (speed of looks and layouts, Unbound template slots, Review and the map background, panel over the tree) left for after
+publishing (owner, at 84% of the weekly use).
+
 ## Design search, Updated badge, Graph limit line (1.41.0, 2026-12-03)
 
 Owner: "Proceed with 2, 3 and 4" (search among the Design tiles; step 1 of the OT plan, the "Last updated" badge; the dashed limit
