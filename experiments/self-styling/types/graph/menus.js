@@ -20,6 +20,12 @@
       U.pfRange(pop,'Fill strength','fillA',0,80,' %');showWhen(U,pop.lastChild,hist);
       U.pfRange(pop,'Bar corner radius','bradius',0,12);showWhen(U,pop.lastChild,hist);
       U.pfRange(pop,'Most channels','maxCh',1,12,'');showWhen(U,pop.lastChild,function(e){return grShowNow(e)==='hist';});
+      /* 1.41.0: a dashed limit line across the chart */
+      var lim=function(e){var k=grShowNow(e);return (k==='hist'||k==='each'||k==='multi')&&['heatmap','ring','spark','mirror'].indexOf(e.cstyle)<0;};
+      var lh=el('div','ph','Limit line');pop.appendChild(lh);showWhen(U,lh,lim);
+      showWhen(U,pfText(U,pop,'At the value (blank = no line)','limV','80',20),lim);
+      showWhen(U,pfText(U,pop,'Words on the line','limL','CPU limit',40),lim);
+      showWhen(U,U.pfSeg(pop,'Colour',[['down','Red'],['warning','Yellow']],'limC').parentNode,lim);
       /* the bars */
       var bars=function(e){return e.kind==='bars';};
       showWhen(U,U.pfSeg(pop,'Direction',[['row','Rows'],['col','Columns']],'bdir').parentNode,bars);

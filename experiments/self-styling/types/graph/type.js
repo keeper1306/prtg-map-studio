@@ -23,7 +23,8 @@ module.exports={
     legend:['bool'], axis:['bool'], maxCh:['int',1,12],
     bdir:['enum',ids(k.GRPICK.bdir)], bcolor:['enum',ids(k.GRPICK.bcolor)], bmax:['int',1,40], chNames:['text',80],
     blab:['enum',['sensor','device','both']], bord:['enum',['high','low']],
-    sname:['text',80], stag:['text',80], mch:['text',40], lmax:['int',1,60]
+    sname:['text',80], stag:['text',80], mch:['text',40], lmax:['int',1,60],
+    limV:['text',20], limL:['text',40], limC:['enum',['down','warning']]
   },
   /* what a graph script comes down to: its drawing functions and their settings */
   scriptKey:function(b){
@@ -37,6 +38,7 @@ module.exports={
     {patch:{kind:'bars',bsrc:'status',bdir:'col'}},
     {patch:{kind:'bars',bsrc:'channels',bcolor:'cat',chNames:'Traffic'}},
     {patch:{kind:'bars',bsrc:'sensors',bmax:12,stag:'ping'}},
-    {patch:{cstyle:'heatmap',dots:true,lw:3,gridOn:false,legend:false}}
+    {patch:{cstyle:'heatmap',dots:true,lw:3,gridOn:false,legend:false}},
+    {patch:{limV:'80',limL:'CPU limit',limC:'warning'}}
   ]
 };

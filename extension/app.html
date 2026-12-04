@@ -2240,6 +2240,14 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 .bellbtn.has svg{animation:msbell 1.2s ease-in-out 2}
 @keyframes msbell{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 .bellbtn[data-tip]:not([data-tip=""])::after{left:auto;right:0}
+
+/* 1.41.0: the search box over the Design tiles */
+.addsearch{grid-column:1/-1;position:relative;margin:2px 0 4px}
+.addsearch svg{position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;fill:none;stroke:var(--ms-muted);stroke-width:2;stroke-linecap:round;pointer-events:none}
+.addsearch input{width:100%;box-sizing:border-box;padding:8px 10px 8px 32px;border:1px solid var(--ms-border);border-radius:6px;background:var(--ms-btn);color:var(--ms-text);font:inherit;font-size:13px}
+.addsearch input:focus{outline:none;border-color:var(--ms-accent)}
+.addnone{grid-column:1/-1;font-size:12px;color:var(--ms-muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 6px}
+.addnone[hidden],.addgrid>.btn[hidden],.addgrid>.addgh[hidden]{display:none!important}
 </style>
 </head>
 <body>

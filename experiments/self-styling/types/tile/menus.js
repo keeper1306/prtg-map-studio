@@ -35,5 +35,6 @@
       U.pfCheck(k,'REC mark','camRec');U.pfCheck(k,'Clock','camClock');U.pfCheck(k,'Night look (black and white)','camGray');
       pfText(U,k,'Label on the picture','camLabel','for example: PADDOCK 1',60);
       U.note(k,'Put it on the camera’s sensor in PRTG, for example a Ping or HTTP sensor: the frame takes its state’s colour, and while it is down the picture says NO SIGNAL.');
+      var lu=part(['stat','string','bar','interface','chips','chipsfit']);U.pfCheck(lu,'Show when PRTG last checked it (\u201CUpdated 17 s ago\u201D)','lu');   /* 1.41.0 */
     },'shotsw');
   }
