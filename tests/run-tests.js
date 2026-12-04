@@ -762,6 +762,34 @@ async function waitForServer() {
     check('1.40.0: the GIF tile adds a GIF object; a file kept in the map goes to PRTG in short lines and the object draws it; anything but a picture is refused',
       u40g.tile && u40g.kinds === 0 && u40g.src && u40g.fit === 'cover' && u40g.shown && u40g.kept && u40g.lines && !u40g.bad && /gear/.test(u40g.badSay) && /map-studio-object-gif\.htm$/.test(u40g.file), u40g);
 
+    /* 1.41.0: the search over the Design tiles */
+    await start(); await toStep('add');
+    const u41s = await page.evaluate(async () => {
+      const q = document.getElementById('addq'), vis = () => [].filter.call(document.querySelectorAll('#dashpanel .addgrid > .btn'), (b) => !b.hidden && b.offsetParent).map((b) => b.textContent.trim());
+      const type = (v) => { q.value = v; q.dispatchEvent(new Event('input')); return vis(); };
+      const all = vis().length, pump = type('pump'), pic = type('picture'), none = type('zzzz'), noneSay = !document.querySelector('.addnone').hidden;
+      q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); const back = vis().length;
+      return { all, pump, pic, none, noneSay, back };
+    });
+    check('1.41.0: the search keeps the matching Design tiles (by name or usual words), says when none match, and Esc shows them all again',
+      u41s.all === 19 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 19, u41s);
+
+    /* 1.41.0: the Updated badge on a Tile, drawn by the tile's own code from PRTG's lastcheck */
+    const u41b = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), T = MSTPL.find((x) => x.t === 'tile');
+      let f = await (await fetch('templates/' + T.file)).text();
+      const cfg = (c) => '<i class="mst-cfg" data-c="' + encodeURIComponent(JSON.stringify(c)) + '"></i>';
+      f = f.replace(/<#objectstatus name="lastcheck" id="<@objectid>">/, '12/3/2026 5:00:00 PM <span class="percent">[17 s ago]</span>').replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[#@][^>]*>/g, '');
+      await new Promise((ok) => { const s = document.createElement('script'); s.src = 'templates/' + T.code; s.onload = ok; document.head.appendChild(s); });
+      const mk = (id, c) => { const d = document.createElement('div'); d.innerHTML = f.replace(/id="[^"]*" objectid/, 'id="' + id + '" objectid'); const r = d.querySelector('.map_object'); r.id = id; r.style.cssText += ';position:absolute;left:-2000px;width:300px;height:160px'; r.insertAdjacentHTML('afterbegin', cfg(c)); document.body.appendChild(r); window.__MSK.tile(id); return r; };
+      const on = mk('tlu1', { lu: true }), off = mk('tlu2', {});
+      await wait(400);
+      const b = on.querySelector('.tlu');
+      return { text: b && b.textContent, title: b && b.title, off: !!off.querySelector('.tlu'), lc: !!on.querySelector('.tlu-lc') };
+    });
+    check('1.41.0: a Tile with "Show when PRTG last checked it" says "Updated 17 s ago" (the date under the mouse); without it, nothing',
+      u41b.text === 'Updated 17 s ago' && u41b.title === '12/3/2026 5:00:00 PM' && !u41b.off && u41b.lc, u41b);
+
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

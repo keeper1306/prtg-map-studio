@@ -1,6 +1,6 @@
 <!--Map Studio: Map Studio Tile - style it with its gear-->
 
-<div data-mst="tile" data-mst-src="/javascript/mapstudio/obj/ms-tile-2b61fe04ae.js" class="map_object mssk map_graph ptl_stat_tile <#sensor type="colorclassofstate" prefix="tlst-" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="260" initialheight="170" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="tile" data-mst-src="/javascript/mapstudio/obj/ms-tile-07b8bb751f.js" class="map_object mssk map_graph ptl_stat_tile <#sensor type="colorclassofstate" prefix="tlst-" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="260" initialheight="170" data-status="loading" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
 <#mapobject type="objectgrip" mode="<@editmode>">
 <#mapobject type="htmlbefore" subid="<@subid>">
 <#checkobjecttype objecttype="sensor" nicemessage="true" id="<@objectid>">
@@ -46,6 +46,7 @@
     <div class="gtitle"><b><#objectproperty name="Name" id="<@objectid>"></b></div>
     <div class="tbody"></div>
     <div class="tmsg" style="display:none"><#objectstatus name="message" id="<@objectid>"></div>
+    <div class="tlu-lc" style="display:none"><#objectstatus name="lastcheck" id="<@objectid>"></div>
     <!--
     {
       "objects":<#table
@@ -68,7 +69,7 @@
 .mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .mssk .mst-cfg{display:none;}
 </style>
-<script src="/javascript/mapstudio/obj/ms-tile-2b61fe04ae.js"></script>
+<script src="/javascript/mapstudio/obj/ms-tile-07b8bb751f.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["tile"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>

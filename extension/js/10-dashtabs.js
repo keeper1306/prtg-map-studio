@@ -167,6 +167,44 @@ try{
       else if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
     });
   })();
+  /* 1.41.0: a search box over the Design tiles: typing keeps the tiles whose name or usual words match; with none, it offers PRTG's own objects */
+  (function(){
+    var grid=document.querySelector('#dashpanel .addgrid');if(!grid)return;
+    var KW={'tpl:table':'list sensors rows','tpl:graph':'chart history trend line bars limit','tpl:gauge':'dial meter speedometer needle','tpl:donut':'pie ring chart',
+      'tpl:sunburst':'rings tree hierarchy','tpl:status':'counts summary up down tiles','tpl:tile':'stat value kpi number camera chips interface traffic string bar',
+      'tpl:icon':'status dot symbol light','tpl:ind':'ot industrial plc pump motor valve fan conveyor tank silo lamp lamps ups breaker drive process value countdown',
+      'tpl:geomap':'map location world country','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',
+      'tpl:gif':'gif picture image animation animated photo logo','tpl:links':'lines connections links style','fence':'area zone outline','fline':'line path pipe cable',
+      'mapdir':'navigation directory buttons maps menu','bgpick':'background colour color picture wallpaper','existing':'prtg own native objects'};
+    var box=document.createElement('div');box.className='addsearch';
+    box.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="addq" placeholder="Search the objects" spellcheck="false" aria-label="Search the objects">';
+    var none=document.createElement('div');none.className='addnone';none.hidden=true;
+    none.innerHTML='<span></span> <button type="button" class="btn ghost sm" id="addqprtg">Search PRTG\u2019s own objects</button>';
+    var sub=grid.querySelector('.addsub');grid.insertBefore(box,sub?sub.nextSibling:grid.firstChild);
+    var q=box.querySelector('input');
+    function keyOf(b){return b.getAttribute('data-add')||(b.classList.contains('bgpick')?'bgpick':(b.id==='showexisting'?'existing':''));}
+    function run(){
+      var v=q.value.trim().toLowerCase(), words=v.split(/\s+/).filter(Boolean), shown=0, kids=[].slice.call(grid.children), head=null, headN=0;
+      kids.forEach(function(n){
+        if(n===box||n===none||(n.classList.contains('addsub')&&!n.classList.contains('addgh')))return;
+        if(n.classList.contains('addgh')){if(head)head.hidden=!!v&&!headN;head=n;headN=0;return;}
+        if(!n.classList.contains('btn'))return;
+        var hay=(n.textContent+' '+(KW[keyOf(n)]||'')).toLowerCase(), ok=words.every(function(w){return hay.indexOf(w)>=0;});
+        n.hidden=!ok;if(ok){shown++;headN++;}
+      });
+      if(head)head.hidden=!!v&&!headN;
+      none.hidden=!v||shown>0;none.firstChild.textContent='No Map Studio object matches \u201C'+q.value.trim()+'\u201D.';
+      if(!none.parentNode)grid.insertBefore(none,box.nextSibling);
+    }
+    q.addEventListener('input',run);
+    q.addEventListener('keydown',function(e){if(e.key==='Escape'&&q.value){e.preventDefault();q.value='';run();}});
+    none.querySelector('button').addEventListener('click',function(){
+      var fs=document.getElementById('objfs'), btn=document.getElementById('showexisting'), os=document.getElementById('objsearch');
+      if(fs&&btn&&fs.classList.contains('folded'))btn.click();
+      if(os&&!os.disabled){os.value=q.value.trim();os.dispatchEvent(new Event('input',{bubbles:true}));}
+    });
+    window.ADDSEARCH={run:run};
+  })();
   /* the Native PRTG Objects section (PRTG's own object files) is shown by its tile */
   (function(){
     var fs=document.getElementById('objfs'), btn=document.getElementById('showexisting');

@@ -266,12 +266,12 @@ gear too (same file names; their settings stay in `msf-cfg`/`msd-cfg`, the share
 Not objects: Frame (could be, like Text), Connector (PRTG's own link). Background is an object since 1.25.0 (it changes the map
 setting itself).
 Ideas left for later (from the owner's ChatGPT review, `gui-review-2026-11-30` on the Desktop): an edit mode showing every gear
-on the PRTG map, a visible way to the Link style, search among the objects, one screen without steps. Ask before starting.
+on the PRTG map, a visible way to the Link style, one screen without steps. Ask before starting.
 Done in 1.40.0 (owner's ideas of 2026-12-03): the user button in the header, the bell for updates, and the GIF object (its own tile;
 a web address, or a file of at most 150 KB kept in the map item's settings). Not yet checked on the real PRTG: `docs/HISTORY.md` 1.40.0.
 
 Agreed order of the OT plan (ask before starting each):
-1. "Last updated" time on other objects (tiles, process value, lamps), reusing the 1.12.0 badge.
+1. Done in 1.41.0: "Last updated" on Tile and Industrial objects (a checkbox in the gear).
 2. OT symbols for the Status icon (PLC, RTU, HMI, SCADA server, industrial switch, gateway, robot, CNC,
    cabinet, firewall, engineering workstation; own drawings).
 3. Pipe flow direction on Line, instrument symbols on Process value. (Geo map markers: not doable.)
@@ -306,7 +306,7 @@ not a "Choose a sensor" card. Instead of invented sample data, 1.32.0 starts sen
 blank on Core Health was the 5-row preview missing the main channel (fixed 1.32.1). Left as they are: the Table bar's first level, Public links.
 
 Offered, no answer yet:
-- From the dashboard mockups review (2026-12-01, `docs/HISTORY.md` 1.26.0): a dashed limit line on Graph, then a chart of several
+- From the dashboard mockups review (2026-12-01, `docs/HISTORY.md` 1.26.0): (the dashed limit line on Graph and a search over the Design tiles done in 1.41.0) a chart of several
   sensors on one time axis; maybe later a machine state
   timeline and bars inside table cells; a look matching the mockups. Advised against: event list, phone alarm cards, header pickers.
   Done from that list: the tile grid in Status counts (1.26.0, the owner's choice: in Status counts, not a new object), the Tile

@@ -4,6 +4,7 @@ module.exports={
   mstype:'tile', build:'buildTile', blank:'blankInd', pfx:'msin.', noun:'industrial object', title:'Industrial',
   noLooks:['PRTG default'],
   expose:['iKindSvg','IKINDS','IEQ','EQNEW'],
+  extra:'extra.js',
   spec:{
     kind:['enum',['lamps','onoff','tank','equip','pv','count']],
     channel:['text',60], chan2:['text',60],
@@ -15,7 +16,7 @@ module.exports={
     sp:['text',20], trend:['bool'], cStyle:['enum',['ring','pill']],
     ms:['bool'], hb:['bool'], hage:['bool'], msch:['text',60], fch:['text',60], val2:['text',60],
     wRun:['text',120], wStop:['text',120], wChg:['text',120], wFault:['text',120], wShow:['text',120],
-    stale:['text',6], ageCh:['text',60]
+    stale:['text',6], ageCh:['text',60], lu:['bool']
   },
   /* machine state and the health badge read three hidden lines the other kinds do not have; this file always carries them */
   tweakEvery:true,

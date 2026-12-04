@@ -18,13 +18,16 @@ module.exports={
     chipw:['int',60,400],
     cols:['text',4], ratio:['text',8],
     camUrl:['text',300], camMode:['enum',['snap','stream']], camSec:['int',1,3600], camFit:['enum',['cover','contain']],
-    camRec:['bool'], camClock:['bool'], camGray:['bool'], camLabel:['text',60]
+    camRec:['bool'], camClock:['bool'], camGray:['bool'], camLabel:['text',60], lu:['bool']
   },
   tweakEvery:true,
+  /* 1.41.0: and when the sensor was last checked, for the "Updated" badge */
   fileTweak:function(file){
-    if(/class="tmsg"/.test(file))return file;
     const at='<div class="tbody"></div>';
     if(file.indexOf(at)<0)throw new Error('tile: no .tbody in the file');
-    return file.replace(at,at+'\n    <div class="tmsg" style="display:none"><#objectstatus name="message" id="<@objectid>"></div>');
+    let add='';
+    if(!/class="tmsg"/.test(file))add+='\n    <div class="tmsg" style="display:none"><#objectstatus name="message" id="<@objectid>"></div>';
+    add+='\n    <div class="tlu-lc" style="display:none"><#objectstatus name="lastcheck" id="<@objectid>"></div>';
+    return file.replace(at,at+add);
   }
 };

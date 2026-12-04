@@ -94,6 +94,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
     if(v==='glow')return '0 0 0 1px '+tint(L.accent,0.35)+',0 8px 26px '+tint(L.accent,0.2);
     return '';
   }
+  function lc(x){return String(x||'').trim().toLowerCase();}
   function initAttr(M){
     var w=parseInt(M.initW,10), h=parseInt(M.initH,10);
     return (w>0&&h>0)?' initialwidth="'+Math.min(w,4000)+'" initialheight="'+Math.min(h,4000)+'"':'';
@@ -556,6 +557,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
       min=0;max=0;
       D.s.forEach(function(q){if(q.g===1){q.v.forEach(function(x){if(x!==null&&x>max1)max1=x;});}else{q.v.forEach(function(x){if(x===null)return;if(x>max)max=x;if(x< min)min=x;});if(q.hi)q.hi.forEach(function(x,k){if(x!==null&&x>max)max=x;var y=q.lo[k];if(y!==null&&y< min)min=y;});}});
       if(C.stack){max=0;D.rows.forEach(function(r0,ri){var t0=0;D.s.forEach(function(q){var x=q.v[ri];if(x!==null&&x>0)t0+=x;});if(t0>max)max=t0;});}
+      if(typeof C.lim==='number'&&!C.mirror){if(C.lim>max)max=C.lim;if(min>C.lim)min=C.lim;}   /* 1.41.0: the limit line is always in sight */
       if(max<=min)max=min+1;
       if(C.mirror){var m2=Math.max(Math.abs(min),Math.abs(max));min=-m2;max=m2;}
       ticks=nice(min,max,Math.max(2,Math.min(5,Math.floor(ih/38))));min=ticks[0];max=ticks[ticks.length-1];
@@ -572,6 +574,11 @@ window.__MSK["graph"]=function(ITEMID,ED){
         if(C.gridOn!==false||tv===0)el('line',{x1:pl,x2:W-pr,y1:y,y2:y,stroke:C.grid,'stroke-width':1,'stroke-dasharray':tv===0?'':'3 4'},svg);
         if(C.axis){var tx=el('text',{x:pl-8,y:y+4,'text-anchor':'end',fill:C.muted,'font-size':11},svg);tx.textContent=fmt(C.mirror?Math.abs(tv):tv);}
       });
+      if(typeof C.lim==='number'&&!C.mirror){   /* 1.41.0: a dashed line at a value chosen in the bar, with its words */
+        var lyy=Y(C.lim), lc=C.limC==='warning'?C.warn:C.down;
+        el('line',{x1:pl,x2:W-pr,y1:lyy,y2:lyy,stroke:lc,'stroke-width':1.6,'stroke-dasharray':'6 4'},svg);
+        if(C.limL){var ltx=el('text',{x:W-pr-4,y:Math.max(pt+11,lyy-5),'text-anchor':'end',fill:lc,'font-size':11,'font-weight':600},svg);ltx.textContent=C.limL;}
+      }
       if(C.axis&&has1){
         var c1=D.s.filter(function(q){return q.g===1;})[0].col||C.colors[1];
         tk1.forEach(function(tv,ti){var t1=el('text',{x:W-pr+8,y:Y(tv,1)+4,'text-anchor':'start',fill:C.muted,'font-size':11},svg);t1.textContent=fmt(tv);});
@@ -694,7 +701,9 @@ window.__MSK["graph"]=function(ITEMID,ED){
     load();
     if(!C.sample&&C.refresh>0)timer=setInterval(function(){if(!document.body.contains(box)){stop();return;}load();},C.refresh*1000);
   }
-  function grCfg(G,L){var c=graphConfig(G,L), k=lookTs(L);if(TYPE==='graph'&&isFlex(G))c.flex=flexNorm(G);if(k!==1)c.ts=k;return c;}
+  function grCfg(G,L){var c=graphConfig(G,L), k=lookTs(L);if(TYPE==='graph'&&isFlex(G))c.flex=flexNorm(G);if(k!==1)c.ts=k;
+    var lv=String(G.limV==null?'':G.limV).trim().replace(',','.');if(lv!==''&&!isNaN(+lv)){c.lim=+lv;if(G.limL)c.limL=clean(G.limL).slice(0,40);if(G.limC==='warning')c.limC='warning';}   /* 1.41.0: only when a limit is set, so other graphs stay as they were */
+    return c;}
   function graphConfig(G,L){
     var P=donutPalette(L), per=G.period||0, spec=[{range:7200,avg:0,points:120,refresh:60},{range:172800,avg:300,points:576,refresh:300},{range:2592000,avg:3600,points:720,refresh:900},{range:31536000,avg:86400,points:365,refresh:3600}][per]||{range:7200,avg:0,points:120,refresh:60},
         cardBg=(L.card===false)?'#FFFFFF':L.cardBg, acc=(L.accent&&L.accent!==LOOKBASE.accent)?L.accent:((L.link&&L.link!==LOOKBASE.link)?L.link:(L.accent||'#4F8FC9'));
@@ -1372,7 +1381,7 @@ function hex(v){
    }
    };
   var BASECLS=["map_object","map_graph","pgr_sensor_graph"];
-  var SPEC={"kind":["enum",["sensor","sensors","multi","bars"]],"bsrc":["enum",["status","channels","sensors"]],"period":["int",0,3],"cstyle":["enum",["area","smooth","line","bars","stacked","overlap","stackarea","mirror","threshold","glow","step","spark","combo","heatmap","band","dots","ring"]],"dots":["bool"],"lw":["int",1,6],"fillA":["int",0,80],"gridOn":["bool"],"bradius":["int",0,12],"legend":["bool"],"axis":["bool"],"maxCh":["int",1,12],"bdir":["enum",["row","col"]],"bcolor":["enum",["status","limits","cat","one"]],"bmax":["int",1,40],"chNames":["text",80],"blab":["enum",["sensor","device","both"]],"bord":["enum",["high","low"]],"sname":["text",80],"stag":["text",80],"mch":["text",40],"lmax":["int",1,60]};
+  var SPEC={"kind":["enum",["sensor","sensors","multi","bars"]],"bsrc":["enum",["status","channels","sensors"]],"period":["int",0,3],"cstyle":["enum",["area","smooth","line","bars","stacked","overlap","stackarea","mirror","threshold","glow","step","spark","combo","heatmap","band","dots","ring"]],"dots":["bool"],"lw":["int",1,6],"fillA":["int",0,80],"gridOn":["bool"],"bradius":["int",0,12],"legend":["bool"],"axis":["bool"],"maxCh":["int",1,12],"bdir":["enum",["row","col"]],"bcolor":["enum",["status","limits","cat","one"]],"bmax":["int",1,40],"chNames":["text",80],"blab":["enum",["sensor","device","both"]],"bord":["enum",["high","low"]],"sname":["text",80],"stag":["text",80],"mch":["text",40],"lmax":["int",1,60],"limV":["text",20],"limL":["text",40],"limC":["enum",["down","warning"]]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -2192,6 +2201,12 @@ function hex(v){
       U.pfRange(pop,'Fill strength','fillA',0,80,' %');showWhen(U,pop.lastChild,hist);
       U.pfRange(pop,'Bar corner radius','bradius',0,12);showWhen(U,pop.lastChild,hist);
       U.pfRange(pop,'Most channels','maxCh',1,12,'');showWhen(U,pop.lastChild,function(e){return grShowNow(e)==='hist';});
+      /* 1.41.0: a dashed limit line across the chart */
+      var lim=function(e){var k=grShowNow(e);return (k==='hist'||k==='each'||k==='multi')&&['heatmap','ring','spark','mirror'].indexOf(e.cstyle)< 0;};
+      var lh=el('div','ph','Limit line');pop.appendChild(lh);showWhen(U,lh,lim);
+      showWhen(U,pfText(U,pop,'At the value (blank = no line)','limV','80',20),lim);
+      showWhen(U,pfText(U,pop,'Words on the line','limL','CPU limit',40),lim);
+      showWhen(U,U.pfSeg(pop,'Colour',[['down','Red'],['warning','Yellow']],'limC').parentNode,lim);
       /* the bars */
       var bars=function(e){return e.kind==='bars';};
       showWhen(U,U.pfSeg(pop,'Direction',[['row','Rows'],['col','Columns']],'bdir').parentNode,bars);

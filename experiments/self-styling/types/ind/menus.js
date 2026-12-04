@@ -47,5 +47,6 @@
       var e3=part(function(e){return e.kind==='equip'&&!!e.hb;},eq);
       U.pfCheck(e3,'With the time of the last reading','hage');
       pfText(U,e3,'Stale after (minutes; blank = 3 sensor scans)','stale','',6);pfText(U,e3,'Age from a channel','ageCh','',60);
+      U.pfCheck(part(function(e){return e.kind!=='equip';}),'Show when PRTG last checked it (\u201CUpdated 17 s ago\u201D)','lu');   /* 1.41.0; Equipment has its own badge */
     },'shotsw');
   }

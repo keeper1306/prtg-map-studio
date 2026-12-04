@@ -257,6 +257,21 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Design search, Updated badge, Graph limit line (1.41.0, 2026-12-03)
+
+Owner: "Proceed with 2, 3 and 4" (search among the Design tiles; step 1 of the OT plan, the "Last updated" badge; the dashed limit
+line on Graph from the mockups review).
+- Search: `ADDSEARCH` in 10-dashtabs.js, a box over the tiles with a keyword list per tile (`KW`); headings with no tile left hide;
+  "Nothing matches" offers Native PRTG Objects. Esc clears.
+- Badge: `lu` setting on Tile and Industrial (`luDraw` in types/tile/extra.js and the new types/ind/extra.js). The tile file now
+  always carries a hidden `.tlu-lc` with PRTG's `<#objectstatus name="lastcheck">`; Industrial reads its existing `.eqs-lc`.
+  The text in PRTG's [...] ("17 s ago") is shown; the full date is the title. Not on camera tiles or the equipment kind.
+- Limit line: Graph settings `limV`, `limL`, `limC` (down or warning colour), drawn in `graphRuntime` (09-objects.js, copied into
+  the graph file); the y range includes the limit.
+- Checked: tests (58 PASS; the badge check runs the tile's own code on a stand-in item), compare.js all identical, only the graph,
+  ind and tile files and templates/index.js changed. Not checked on the real PRTG: none of the three (badge text from a real
+  lastcheck, the limit line in View Map, Map Designer and the hover preview).
+
 ## GIF object, bell, user button (1.40.0, 2026-12-03)
 
 Owner: "Do the bell, user button, gif object" (from CLAUDE.md's ideas for later). Owner's answers for the GIF: both sources (a web
