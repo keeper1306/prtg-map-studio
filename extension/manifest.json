@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "PRTG Map Studio",
-  "version": "1.41.0",
-  "description": "Build and push PRTG map objects/dashboards to any PRTG server you sign in to.",
+  "name": "Map Studio for PRTG",
+  "version": "2.0.0",
+  "description": "Design PRTG maps and live map objects, then publish them to your own PRTG server. Not made by or affiliated with Paessler.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -16,7 +16,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "PRTG Map Studio"
+    "default_title": "Map Studio for PRTG"
   },
   "background": {
     "service_worker": "background.js"

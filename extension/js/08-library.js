@@ -105,7 +105,7 @@ try{
   function installScript(files,dir){
     var o=[], i, j, b, hasJs=files.some(function(f){return f.js;});
     if(hasJs)files=files.filter(function(f){return f.js;}).concat(files.filter(function(f){return !f.js;}));
-    o.push('# PRTG Map Studio: puts the map object files into PRTG\'s webroot\\mapobjects folder on this computer.');
+    o.push('# Map Studio for PRTG: puts the map object files into PRTG\'s webroot\\mapobjects folder on this computer.');
     o.push('# Run it on the PRTG server: paste it into PowerShell opened as administrator, or right-click the saved .ps1 and choose Run with PowerShell.');
     o.push('$msFile = $PSCommandPath');
     o.push('$script:msRelaunched = $false');

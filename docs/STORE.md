@@ -1,0 +1,51 @@
+# Chrome Web Store: texts to paste
+
+## Store listing
+
+**Name:** Map Studio for PRTG (taken from the manifest)
+
+**Summary** (from the manifest, max 132 characters):
+Design PRTG maps and live map objects, then publish them to your own PRTG server. Not made by or affiliated with Paessler.
+
+**Category:** Developer Tools  **Language:** English
+
+**Description:**
+
+Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish them straight to your own PRTG server.
+
+- Design on a canvas: layouts, scenario templates (NOC wallboard, data center, OT process overview and more) and 15 looks.
+- Live map objects: tables, gauges, graphs, donuts, sunbursts, status counts, tiles, Industrial (OT) symbols, icons, text,
+  shapes, fences and lines, a map directory, link styles, GIFs and map backgrounds.
+- Every object shows PRTG's own live status and has a gear on the PRTG map to change its look later.
+- Publish to a new or an existing map, review what changes first, and undo a publish.
+- Works with the PRTG sign-in you already have in your browser. Your data stays between your browser and your PRTG server.
+
+Map objects are installed once on the PRTG server with a script the extension writes for you.
+
+Map Studio for PRTG is an independent project. It is not made by, endorsed by or affiliated with Paessler GmbH. PRTG is a
+trademark of Paessler GmbH.
+
+## Privacy tab
+
+**Single purpose:** Design PRTG network monitoring maps and publish them to the user's own PRTG server.
+
+**Permission justifications:**
+- `storage`: keeps the user's designs, saved objects, settings, the servers they connected to and the history used for Undo,
+  in the browser only.
+- Host permissions (optional, asked at connect time for the one server address the user types): read the user's maps, devices
+  and sensors from their PRTG server and write map items to it when they press Publish. No other site is accessed.
+
+**Remote code:** No, the extension uses no remote code. All its scripts are in the package. The one sandboxed page
+(`preview-sandbox.html`, declared in the manifest's `sandbox` section) shows the user's own PRTG map previews: PRTG's answer
+contains PRTG's own scripts, which run only inside that sandbox, with no access to the extension, its storage or Chrome APIs.
+
+**Data use:** tick nothing under "collected data" (the extension collects no user data for the developer). Tick the three
+statements: no selling to third parties, no use unrelated to the single purpose, no use for credit decisions.
+
+**Privacy policy URL:** https://github.com/keeper1306/prtg-map-studio/blob/main/PRIVACY.md
+
+## Pictures the store needs
+
+- Screenshots: at least 1, up to 5, 1280 x 800 (the Design step with a template, the Publish step, a live map in PRTG).
+- Small promo tile: 440 x 280.
+- Icon: taken from the package (128 x 128).
