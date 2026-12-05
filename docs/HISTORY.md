@@ -257,6 +257,15 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Fewer redraws (2.0.2, 2026-12-05)
+
+Measured on the stand-in (a timing script, not in the repo): one look change redrew the canvas 23 times (renderAll -> dashrender ->
+pvSync -> changed -> DASHAPI.rerender -> renderAll, once per preview answer), a template 45, a layout 19; on screen in 0.06-0.13 s.
+Now `DASHAPI.rerender` and the dashrender -> pvSync listener each run once per frame (rAF, or 100 ms when hidden): look 11-13, layout
+13-15 and 0.06 s (was 0.13), template 31-33. Still left: previews arriving one after another each cause one redraw; the preview key
+holds the object size, so a layout that resizes objects asks PRTG again for each (the likely cost on the real PRTG, not measured
+there). Tests 58 PASS.
+
 ## Fixes from ChatGPT's review (2.0.1, 2026-12-05)
 
 Owner agreed to Claude's reading of the review (docs/HISTORY.md 2.0.0): Review (07-push.js `reviewNotes`) warns when the map has a

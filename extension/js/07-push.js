@@ -3834,7 +3834,8 @@ try{
   try{$('objlive').checked=(localStorage.getItem(CFG.keys.livePreview)!=='0');}catch(e){}
   $('objlive').addEventListener('change',function(){try{localStorage.setItem(CFG.keys.livePreview,this.checked?'1':'0');}catch(e){}pvSync();pvPaneShow();});
   $('objlivego').addEventListener('click',function(){PV.cache={};PV.pending={};PV.inflight={};PV.queue=[];PV.applied={};var ids=Object.keys(DASHAPI.pv);ids.forEach(function(k){if(DASHAPI.pv[k].state!=='ok')delete DASHAPI.pv[k];});pvSync();pvPaneShow();});
-  document.addEventListener('dashrender',pvSync);
+  /* 2.0.2: one preview sync per moment, however many redraws asked for it */
+  var pvPend=0;document.addEventListener('dashrender',function(){if(pvPend)return;pvPend=1;var go=function(){if(!pvPend)return;pvPend=0;pvSync();};requestAnimationFrame(go);setTimeout(go,100);});
   DASHAPI.onMove=function(it){var w=pvWrap(it.id);if(w){w.style.left=it.x+'px';w.style.top=it.y+'px';}};
   $('objsearch').addEventListener('input',renderObjList);
   $('objlist').addEventListener('keydown',function(e){
