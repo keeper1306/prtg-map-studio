@@ -4115,7 +4115,8 @@ try{
     DASHAPI.tplSet=function(id,c){var it=byId(id);if(!isTpl(it))return false;it.p.cfg=(c&&typeof c==='object')?JSON.parse(JSON.stringify(c)):{};tplSync(it);refreshItem(it);if(D.sel===id)buildForm();commit();return true;};
     DASHAPI.setNatural=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='content')return;w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));if(it.w===w&&it.h===h)return;it.w=w;it.h=h;var n=nodeOf(id);if(n){n.style.width=w+'px';n.style.height=h+'px';}var gf={};gf[id]=1;glueFollowers(gf);updateSel();buildList();if(D.sel===id)buildForm();};
     DASHAPI.applyInitial=function(id,w,h){var it=byId(id);if(!it||it.type!=='prtgobj'||objMode(it)!=='box'||!(it.w===320&&it.h===200))return false;it.w=w;it.h=h;renderAll();var gf2={};gf2[id]=1;glueFollowers(gf2);return true;};   /* the size the object file itself asks for, if you have not changed the default */
-    DASHAPI.rerender=function(){renderAll();};
+    /* 2.0.2: previews arriving one after another each asked for a full redraw (20 to 45 per click, measured); now they share one */
+    var rrPend=0;DASHAPI.rerender=function(){if(rrPend)return;rrPend=1;var go=function(){if(!rrPend)return;rrPend=0;renderAll();};requestAnimationFrame(go);setTimeout(go,100);};
     DASHAPI.selected=function(){var it=byId(D.sel);return it?{id:it.id,type:it.type,p:it.p,name:itemName(it)}:null;};
     /* 1.15.7: bind an object to a default (it stays marked as the default until you choose its real target) */
     DASHAPI.setTargetDefault=function(id,tgt){var it=byId(id);if(!it||it.type!=='prtgobj')return false;it.p.target={id:parseInt(tgt.id,10)||0,name:tgt.name||''};it.p.targetDefault=true;refreshItem(it);if(D.sel===id)buildForm();commit();return true;};
