@@ -257,6 +257,16 @@ The owner asked to continue with 1.12.0 (done, below), then put the Map director
 3. Pipe flow direction on Line, instrument symbols on Process value. Geo map markers: not doable (PRTG draws them).
 Also offered, not done: machine state in the floating bar (only the side panel has it), and showing a fault channel on other symbols.
 
+## Fixes from ChatGPT's review (2.0.1, 2026-12-05)
+
+Owner agreed to Claude's reading of the review (docs/HISTORY.md 2.0.0): Review (07-push.js `reviewNotes`) warns when the map has a
+Background object (it changes the map only through its gear in PRTG) and lists objects still on a stand-in sensor (row label
+"sample: no sensor chosen", was "preview default"); a template slot clicked in the Layouts panel closes the panel (`railClose`) so the
+device tree is free, with a toast saying to click the sensor; CFG.version outside the extension (the web copy) falls back to the
+changelog's newest version instead of the old fixed 1.5.36. Not done: the "sample" tag on the canvas object itself, and measuring
+the look/layout speed (5 s reported, with automation overhead) - next. Tests 58 PASS. Not checked on the real PRTG. The store has
+2.0.0 under review; 2.0.1 is on GitHub and the Desktop, its store ZIP waits until 2.0.0 is approved.
+
 ## First public version: Map Studio for PRTG (2.0.0, 2026-12-04)
 
 Owner: publish it on the Chrome Web Store; picked the name "Map Studio for PRTG" from a mockup of three (a name starting with

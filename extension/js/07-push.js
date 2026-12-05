@@ -390,7 +390,7 @@ try{
     function row(it,status,note,cls){
       var r=el('tr',cls), c0=el('td');
       c0.title=it.name;c0.appendChild(el('span','pn',it.name));
-      if(it.kind==='object'){var tg=it.object.target;c0.appendChild(el('span','pt'+((tg&&(tg.id||tg.name))?'':' warn'),it.object.cat+' \u2192 '+((tg&&tg.name)||(tg&&tg.id?('ID '+tg.id):'no target chosen'))+(it.object.targetDefault?' (preview default)':'')));}
+      if(it.kind==='object'){var tg=it.object.target;c0.appendChild(el('span','pt'+((tg&&(tg.id||tg.name))?'':' warn'),it.object.cat+' \u2192 '+((tg&&tg.name)||(tg&&tg.id?('ID '+tg.id):'no target chosen'))+(it.object.targetDefault?' (sample: no sensor chosen)':'')));}
       if(mixed||status==='removed'||status==='missing'){c0.appendChild(el('span','ps '+status,note));}
       r.appendChild(c0);
       [it.left,it.top,it.width,it.height].forEach(function(v){r.appendChild(el('td','',v===undefined?'':v));});
@@ -408,6 +408,7 @@ try{
       box.appendChild(lab);
     }
     reviewKinds(p,box);
+    reviewNotes(p,box);
     reviewTpl(c,box);
     refreshGo();
   }
@@ -431,6 +432,19 @@ try{
         p.appendChild(document.createTextNode(' '));p.appendChild(btn);note.appendChild(p);note.hidden=false;
       },function(){});
     });
+  }
+  /* 2.1.0: two things a review of a published map found misleading. The Background object changes the map's background only through
+     its own gear in PRTG, so publishing it alone leaves the map as it was; and an object still on its stand-in sensor shows that
+     sensor's values under its own title, which can look like the real reading. */
+  function reviewNotes(p,box){
+    var bg=p.some(function(i){return i.kind==='object'&&/map-studio-object-bg\.htm$/i.test(String(i.object.value||''));}),
+        smp=p.filter(function(i){return i.kind==='object'&&i.object.targetDefault;}), msgs=[];
+    if(bg)msgs.push('The Background object does not change the map’s background by itself. After publishing, open the map in PRTG, click the Background object’s gear and pick a colour, a pattern or a picture.');
+    if(smp.length)msgs.push((smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' (marked “sample” above): '+smp.map(function(i){return '“'+i.name+'”';}).join(', ')+'. Choose its sensor in the device tree first, or its values will be the stand-in sensor’s.');
+    if(!msgs.length)return;
+    var n=document.createElement('div');n.className='note pst warn';n.id='pushnotes';
+    msgs.forEach(function(t){var q=document.createElement('p');q.textContent=t;n.appendChild(q);});
+    box.appendChild(n);
   }
   /* 1.15.6: ask PRTG whether each object can show on its target (one small preview request per object and target, cached), and warn
      under the list when PRTG says it cannot. A warning, not a block: the push still goes ahead if asked. */

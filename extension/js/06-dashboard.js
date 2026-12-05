@@ -2048,7 +2048,7 @@ try{
       b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
       b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
       b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):root?'shows all of PRTG (a click, then a group, narrows it)':('shows '+(tg.name||('PRTG object '+tg.id)));
-      b.addEventListener('click',function(){select(it.id);showTree();layPopBuild();});
+      b.addEventListener('click',function(){select(it.id);railClose();showTree();try{if(DASHAPI.toast)DASHAPI.toast('Now click its device or sensor in the device tree.');}catch(e){}});   /* 2.1.0: the panel lay over the device tree the user is told to click */
       li.appendChild(b);ul.appendChild(li);
     });
     h.textContent=todo?('Choose a sensor for '+todo+' of '+L.length+' objects'):'Every object shows real data';
