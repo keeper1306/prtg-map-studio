@@ -2866,7 +2866,7 @@ try{
      inside the same wrappers PRTG uses for a map (#mapshow > #mapview), because tables take their look from those. The object's own scripts run, as they do in PRTG;
      PRTG's page scripts are not loaded, so charts PRTG draws with its own plugins (the sparklines) stay empty. */
   var PAD=40, PV={cache:{},pending:{},inflight:{},queue:[],running:0,applied:{}};
-  function pvKeyOf(o,mode){return [o.file,o.target,mapId(),(mode||o.mode)==='content'?'natural':(o.w+'x'+o.h)].concat(o.rows?['rows'+o.rows]:[]).join('|');}
+  function pvKeyOf(o,mode){return [o.file,o.target,mapId(),(mode||o.mode)==='content'?'natural':(/^map-studio-object-/.test(o.file||'')?'box':(o.w+'x'+o.h))].concat(o.rows?['rows'+o.rows]:[]).join('|');}
   function pvOn(){return !!($('objlive').checked)&&!!(S.maps&&S.catalog&&mapId());}
   function pvLayer(){var c=$('dcanvas'),l=$('dprev');if(!l){l=document.createElement('div');l.id='dprev';c.insertBefore(l,c.firstChild);}return l;}
   function pvWrap(id){return pvLayer().querySelector('.dprevitem[data-id="'+id+'"]');}
@@ -3099,8 +3099,8 @@ try{
         w.appendChild(f);L.appendChild(w);
       }
       f=w.firstChild;
-      if(w.getAttribute('data-key')!==key+(o.cfg||'')){
-        w.setAttribute('data-key',key+(o.cfg||''));
+      if(w.getAttribute('data-key')!==key+'|'+o.w+'x'+o.h+(o.cfg||'')){
+        w.setAttribute('data-key',key+'|'+o.w+'x'+o.h+(o.cfg||''));
         if(pvNeedsLibs(ent)&&EX.libsFor!==(base()||pageOrigin()||'')&&!PV.libWait){
           PV.libWait=exLibs().then(function(){PV.libWait=null;[].forEach.call(pvLayer().querySelectorAll('.dprevitem'),function(x){x.removeAttribute('data-key');});pvSync();},function(){PV.libWait=null;});
         }
