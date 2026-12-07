@@ -26,6 +26,10 @@
     });
     menu(r1,'Colors',function(pop){
       var box=el('div');pop.appendChild(box);vis(U,box,boxy);
+      var HQ=[{name:'Look’s own'},{name:'See-through light',see:1,fg:'#1F2233',v:{fillA:0,tcolor:'#1F2233'}},{name:'See-through dark',see:1,fg:'#F1F5F9',v:{fillA:0,tcolor:'#F1F5F9'}}];
+      U.pfQuick(box,HQ,function(s){var e=E();return s.v?(e.fillA===0&&e.tcolor===s.v.tcolor):(d.fill==null&&d.fillA==null&&d.bcolor==null&&d.tcolor==null);},
+        function(s){['fill','fillA','bcolor','tcolor'].forEach(function(k){delete d[k];});if(s.v)Object.keys(s.v).forEach(function(k){d[k]=s.v[k];});});
+      box.appendChild(el('div','ph','Fine-tune'));
       pfColor(box,'Fill',function(){return E().fill;},function(v){d.fill=v;},function(){delete d.fill;});
       pfRange(box,'Fill strength','fillA',0,100,' %');
       pfColor(box,'Border',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=2;},function(){delete d.bcolor;});

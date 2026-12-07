@@ -1,3 +1,10 @@
+  /* 2.3.0: the table's colour parts, by what they colour: key, name, the part outlined on the table, shown only when */
+  var TPARTS=[['bg','Background',''],['border','Border',''],
+    ['tbg','Title bar','.tabletitle',function(e){return e.showTitle!==false&&e.ts==='bar';}],['tfg','Title text','.tabletitle',function(e){return e.showTitle!==false;}],
+    ['hbg','Header row','thead',function(e){return e.head!==false;}],['hfg','Header text','thead',function(e){return e.head!==false;}],
+    ['text','Numbers and words','tbody'],['muted','Small text','tbody'],['link','Links','tbody'],
+    ['stripe','Stripes','tbody',function(e){return !!e.stripes;}],['line','Row lines','tbody',function(e){return !!e.lines;}],
+    ['hover','Row under the mouse','tbody',function(e){return !!e.hover;}],['accent','Highlights','']];
   function barMenus(U){
     var d=U.d, E=U.E, sync=U.sync, change=U.change, syncs=U.syncs, r1=U.r1, host=U.host, menu=U.menu, pf=U.pf, pfRange=U.pfRange,
       pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note, sep=U.sep;
@@ -16,6 +23,25 @@
       pfCheck(pop,'Border round the card','border');
     },'wide');
     menu(r1,'Colors',function(pop){
+      /* 2.3.0: quick sets, then the parts by name (outlined on the table under the mouse), then the status colours */
+      var TQ=[{name:'Look’s own'},
+        {name:'See-through light',see:1,fg:'#1F2233',ov:{bg:'none',text:'#1F2233',muted:'#5E5D62',hbg:'#F2F4F7',hfg:'#5E5D62',tfg:'#1F2233'}},
+        {name:'See-through dark',see:1,fg:'#F1F5F9',ov:{bg:'none',text:'#F1F5F9',muted:'#CBD5E1',hbg:'#1E293B',hfg:'#CBD5E1',tfg:'#F1F5F9',link:'#38BDF8',line:'#475569',hover:'#1E293B'}}];
+      U.pfQuick(pop,TQ,function(s){var a=E().ov||{}, b=s.ov||{}, k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(function(x){return a[x]===b[x];});},
+        function(s){if(s.ov)d.ov=mix(s.ov);else delete d.ov;});
+      pop.appendChild(el('div','ph','Fine-tune'));
+      TPARTS.forEach(function(p){
+        var w=pfColor(pop,p[1],function(){var e=E(), L=LOOKS[e.look], v=e.ov&&e.ov[p[0]];return (v&&v!=='none')?v:((p[0]==='stripe'?(L.zebra||'#F8FAFC'):L[p[0]])||'#FFFFFF');},
+          function(v){d.ov=mix(d.ov);d.ov[p[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[p[0]];}});
+        if(p[0]==='bg'){
+          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.insertBefore(c,w.querySelector('input'));
+          ci.addEventListener('change',function(){d.ov=mix(d.ov);if(ci.checked)d.ov.bg='none';else delete d.ov.bg;change();sync();});
+          syncs.push(function(){ci.checked=!!(E().ov&&E().ov.bg==='none');});
+        }
+        if(p[3])syncs.push(function(){w.style.display=p[3](E())?'':'none';});
+        U.markPart(w,p[2]);
+      });
+      pop.appendChild(el('div','ph','Status colours'));
       pfSelect(pop,'Status colours',Object.keys(SETS).map(function(k){return [k,SETS[k][0]];}).concat([['own','My own']]),'set');
       var g=el('div','cols2');pop.appendChild(g);
       STKEYS.forEach(function(s,i){
@@ -25,11 +51,6 @@
           o[s[0]]=inp.value;d.own=o;d.set='own';change();sync();});
         syncs.push(function(){var e=E(), S=SETS[e.set]||SETS.prtg;inp.value=(e.set==='own'&&e.own&&e.own[s[0]])||S[i+1];});
         g.appendChild(w);
-      });
-      pop.appendChild(el('div','ph','Or each colour of the look on its own'));
-      OV.forEach(function(o){
-        pfColor(pop,o[1],function(){var e=E(), L=LOOKS[e.look];return (e.ov&&e.ov[o[0]])||(o[0]==='stripe'?(L.zebra||'#F8FAFC'):L[o[0]])||'#000000';},
-          function(v){d.ov=mix(d.ov);d.ov[o[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[o[0]];}});
       });
     },'wide');
     menu(r1,'Header',function(pop){

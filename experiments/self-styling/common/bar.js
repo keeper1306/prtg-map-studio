@@ -129,6 +129,24 @@
       w.querySelector('button').addEventListener('click',function(){reset();change();sync();});
       syncs.push(function(){i.value=get();});pop.appendChild(w);return w;
     }
+    /* 2.3.0: the Colours menu's quick sets (s: name, see, fg, bg) and a row's part outlined on the object while the mouse is over it */
+    function pfQuick(pop,sets,isOn,apply){
+      pop.appendChild(el('div','ph','Quick colours'));var q=el('div','qs');pop.appendChild(q);
+      sets.forEach(function(s){
+        var b=el('button','');b.type='button';
+        b.innerHTML='<i class="'+(s.see?'chk':'')+'" style="'+(s.see?'':'background:'+(s.bg||'#FFFFFF')+';')+'color:'+(s.fg||'#383B47')+'">Aa</i>'+esc(s.name);
+        b.addEventListener('click',function(){apply(s);change();sync();});q.appendChild(b);
+      });
+      syncs.push(function(){[].forEach.call(q.children,function(b,i){b.classList.toggle('on',!!isOn(sets[i]));});});
+    }
+    function markPart(w,sel){
+      function mk(on){
+        try{var r=liveRoot(), t=(sel&&r.querySelector(sel))||r;
+          if(on){t.__msol=t.style.outline;t.__msoo=t.style.outlineOffset;t.style.outline='2px dashed #E24B4A';t.style.outlineOffset='2px';}
+          else{t.style.outline=t.__msol||'';t.style.outlineOffset=t.__msoo||'';}}catch(e){}
+      }
+      w.addEventListener('mouseenter',function(){mk(true);});w.addEventListener('mouseleave',function(){mk(false);});
+    }
     function note(pop,text){pop.appendChild(el('div','note',esc(text)));}
     /* Fixed | Flexible: Flexible remembers the size the item has now as its normal size */
     function flexSeg(row,tipFixed,tipFlex,keys){
@@ -147,7 +165,7 @@
       row.appendChild(w);return w;
     }
     var U={d:d,E:E,sync:sync,change:change,syncs:syncs,r1:r1,r2:r2,host:host,view:view,pub:pub,sep:sep,lab:lab,numBox:numBox,toggle:toggle,sel:sel,
-      menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg};
+      menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg,pfQuick:pfQuick,markPart:markPart};
 
     /* ---- row 1: the type's menus, then Undo, Show the gear on public links, what was saved, and close ----
        1.21.0: there is no Save menu. Every change is saved for everyone by itself (in the item's HTML Before), once the changes

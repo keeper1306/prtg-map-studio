@@ -15,11 +15,15 @@
       pfRange(pop,'Border','bw',0,12);
     });
     menu(r1,'Colors',function(pop){
+      var XQ=[{name:'Look’s own'},{name:'See-through light',see:1,fg:'#1F2233',v:{fillA:0,color:'#1F2233'}},{name:'See-through dark',see:1,fg:'#F1F5F9',v:{fillA:0,color:'#F1F5F9'}}];
+      U.pfQuick(pop,XQ,function(s){var e=E();return s.v?(e.fillA===0&&e.color===s.v.color):(d.color==null&&d.fill==null&&d.fillA==null&&d.bcolor==null);},
+        function(s){['color','fill','fillA','bcolor'].forEach(function(k){delete d[k];});if(s.v)Object.keys(s.v).forEach(function(k){d[k]=s.v[k];});});
+      pop.appendChild(el('div','ph','Fine-tune'));
       pfColor(pop,'Words',function(){return E().color;},function(v){d.color=v;},function(){delete d.color;});
       pfColor(pop,'Fill',function(){return E().fill;},function(v){d.fill=v;if(!(E().fillA>0))d.fillA=100;},function(){delete d.fill;delete d.fillA;});
       pfRange(pop,'Fill strength','fillA',0,100,' %');
       pfColor(pop,'Border',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=1;},function(){delete d.bcolor;});
-      note(pop,'The look’s colours, changed one by one. Picking a look again starts from its own.');
+      note(pop,'Fill strength 0 % is see-through. Picking a look again starts from its own colours.');
     },'wide');
     menu(r1,'Text',function(pop){
       var sg=pfSeg(pop,'Kind',KINDS,'kind');
