@@ -8,10 +8,15 @@
       pfRange(pop,'Border','bw',0,12);
     });
     menu(r1,'Colors',function(pop){
+      /* 2.3.1: as the other objects' Colours menus: quick sets, then the parts */
+      U.pfQuick(pop,[{name:'Look’s own'},{name:'See-through',see:1,fg:'#383B47',v:{fillA:0,bw:0}}],
+        function(s){var e=E();return s.v?(e.fillA===0&&!(e.bw>0)):(d.fill==null&&d.fillA==null&&d.bcolor==null&&d.bw==null);},
+        function(s){['fill','fillA','bcolor','bw'].forEach(function(k){delete d[k];});if(s.v)Object.keys(s.v).forEach(function(k){d[k]=s.v[k];});});
+      pop.appendChild(el('div','ph','Fine-tune'));
       pfColor(pop,'Background',function(){return E().fill;},function(v){d.fill=v;if(!(E().fillA>0))d.fillA=100;},function(){delete d.fill;delete d.fillA;});
       pfRange(pop,'Background strength','fillA',0,100,' %');
       pfColor(pop,'Border',function(){return E().bcolor;},function(v){d.bcolor=v;if(!(E().bw>0))d.bw=1;},function(){delete d.bcolor;});
-      note(pop,'The look’s colours, changed one by one. Picking a look again starts from its own.');
+      note(pop,'Background strength 0 % is see-through. Picking a look again starts from its own colours.');
     },'wide');
     menu(r1,'Picture',function(pop){
       pfSeg(pop,'Where it comes from',SRCS,'src');

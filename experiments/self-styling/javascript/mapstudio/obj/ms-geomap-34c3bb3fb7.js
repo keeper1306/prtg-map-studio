@@ -1282,7 +1282,8 @@ function hex(v){
       pfPics(U,pop,'Symbol (picking one sets \u201cOne symbol\u201d)',EXP.GMSYMS,gmSymPic,'sym',function(v){d.icon='symbol';d.sym=v;});
     },'shotsw');
     U.menu(U.r1,'Colors',function(pop){
-      var w=U.pf(pop,'Status colours'), s=el('select','ps');w.appendChild(s);
+      pop.appendChild(el('div','ph','Status colours'));   /* 2.3.1: a Geo map's colours are its markers' status colours */
+      var w=U.pf(pop,'Up, warning, down and the other states'), s=el('select','ps');w.appendChild(s);
       KSETS.forEach(function(x){var o=el('option');o.value=x[0];o.textContent=x[1];s.appendChild(o);});
       var oc=el('option');oc.value='custom';oc.textContent='My own colours';s.appendChild(oc);
       s.addEventListener('change',function(){

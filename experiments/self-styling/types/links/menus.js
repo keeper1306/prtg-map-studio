@@ -19,7 +19,7 @@
       showWhen(U,U.pfCheck(pop,'Round line ends','round').parentNode,lkIsPlain);
       U.pfRange(pop,'Show PRTG’s own lines if this has not run after','wait',1,10,' s');
     },'shotsw');
-    U.menu(U.r1,'Color',function(pop){
+    U.menu(U.r1,'Colors',function(pop){
       U.pfSelect(pop,'Color',[['status','From the two items’ status (like PRTG)'],['custom','One color for every line']],'colorMode');
       U.pfColor(pop,'Line color',function(){var e=U.E();return /^#[0-9a-fA-F]{6}$/.test(e.color||'')?e.color:'#2f80ed';},
         function(v){U.d.color=v;},function(){delete U.d.color;});
