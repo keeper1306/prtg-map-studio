@@ -544,7 +544,7 @@ async function waitForServer() {
       return { st, full, empty, btns, step };
     });
     check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers three ways to start',
-      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'tmpl,obj,map' && u32.step === 'add', u32);
+      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,tmpl,obj,map' && u32.step === 'add', u32);
 
     /* 1.32.1: the canvas asks PRTG for every channel of a gauge (PRTG's 5 rows can leave out the sensor's main channel) */
     await page.evaluate(async () => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:gauge'); await new Promise((ok) => setTimeout(ok, 2500)); });

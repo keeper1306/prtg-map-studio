@@ -3535,9 +3535,10 @@ try{
     emptySync();
   }
   /* 1.32.0: an empty canvas offers three ways to start: a template, an object, or a map already in PRTG */
+  var emptyClosed=false;   /* 2.0.4: its × closes it until the page is opened again */
   function emptySync(){
     var e=document.getElementById('dempty');if(!e)return;
-    e.hidden=D.items.length>0||!!canvas.querySelector('.dexitem');   /* a loaded map's own items count too */
+    e.hidden=emptyClosed||D.items.length>0||!!canvas.querySelector('.dexitem');   /* a loaded map's own items count too */
   }
   (function(){
     var e=document.getElementById('dempty');if(!e)return;
@@ -3545,6 +3546,7 @@ try{
     e.addEventListener('click',function(ev){
       var b=ev.target.closest?ev.target.closest('button[data-go]'):null, k=b&&b.getAttribute('data-go');
       if(!k)return;
+      if(k==='close'){emptyClosed=true;e.hidden=true;return;}
       if(k==='tmpl'){railOpen('layouts');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
       else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
       else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}
