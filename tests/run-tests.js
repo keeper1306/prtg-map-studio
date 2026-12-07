@@ -268,7 +268,7 @@ async function waitForServer() {
       return { sets, ov: cfg.ov, rows, on, see, backOv: back.ov || null };
     });
     check('2.2.0: the Colours menu starts with quick colour sets; See-through dark saves a see-through background; Look’s own clears it; the parts are named by what they colour',
-      u22.sets.length === 6 && u22.ov && u22.ov.cardBg === 'none' && /See-through dark$/.test(u22.on) && u22.see && !u22.backOv && u22.rows.indexOf('Background') === 0 && u22.rows.indexOf('Numbers and words') > 0, u22);
+      u22.sets.length === 3 && u22.ov && u22.ov.cardBg === 'none' && /See-through dark$/.test(u22.on) && u22.see && !u22.backOv && u22.rows.indexOf('Background') === 0 && u22.rows.indexOf('Numbers and words') > 0, u22);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */

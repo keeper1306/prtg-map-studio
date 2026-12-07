@@ -1138,13 +1138,10 @@ function hex(v){
   }
   /* parts of a menu shown only for some choices */
   function showWhen(U,node,test){U.syncs.push(function(){node.style.display=test(U.E())?'':'none';});return node;}
-  /* 2.2.0: the Colours menu's quick sets (each sets the look's colours at once; cardBg 'none' is see-through) and its parts */
+  /* 2.2.0: the Colours menu's quick sets (cardBg 'none' is see-through; 2.2.1: only what the Looks cannot do) and its parts */
   var QSETS=[['','Look\u2019s own',null],
-    ['light','Light',{cardBg:'#FFFFFF',border:'#D9DADE',text:'#1F2233',muted:'#5E5D62',titleText:'#1F2233',titleBg:'#F2F4F7',titleColor:'#1F2233',accent:'#007DB8'}],
-    ['dark','Dark',{cardBg:'#1E293B',border:'#334155',text:'#F1F5F9',muted:'#A9B7CA',titleText:'#F1F5F9',titleBg:'#0F172A',titleColor:'#F1F5F9',accent:'#38BDF8'}],
     ['seel','See-through light',{cardBg:'none',text:'#1F2233',muted:'#5E5D62',titleText:'#1F2233',titleBg:'#F2F4F7',titleColor:'#1F2233',accent:'#007DB8'}],
-    ['seed','See-through dark',{cardBg:'none',text:'#F1F5F9',muted:'#CBD5E1',titleText:'#F1F5F9',titleBg:'#1E293B',titleColor:'#F1F5F9',accent:'#38BDF8'}],
-    ['navy','Brand navy',{cardBg:'#0A1742',border:'#1B2B63',text:'#E6ECF8',muted:'#8C9AC2',titleText:'#E6ECF8',titleBg:'#050F34',titleColor:'#E6ECF8',accent:'#00AEEF'}]];
+    ['seed','See-through dark',{cardBg:'none',text:'#F1F5F9',muted:'#CBD5E1',titleText:'#F1F5F9',titleBg:'#1E293B',titleColor:'#F1F5F9',accent:'#38BDF8'}]];
   function qsSame(a,b){var k=Object.keys(a), j=Object.keys(b);if(k.length!==j.length)return false;for(var i=0;i< k.length;i++)if(a[k[i]]!==b[k[i]])return false;return true;}
   function titleOn(e){return HASTITLE&&e.showTitle!==false;}
   var KPARTS=[['cardBg','Background','box'],['border','Border','box'],
