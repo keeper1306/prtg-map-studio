@@ -65,6 +65,7 @@ try{
     'Light card':{stage:'#EDF0F4'},
     'Dark card':{muted:'#A9B7CA',cardBg:'#1E293B',border:'#334155',titleBg:'#0F172A',titleColor:'#F1F5F9',headBg:'#243047',headColor:'#94A3B8',text:'#E2E8F0',link:'#38BDF8',line:'#334155',hover:'#2A3A55',zebraBg:'#243047',stage:'#171926'},
     'Minimal':{card:false,titleStyle:'heading',titleSize:14,headStyle:'plain',line:'#E5E7EB',hover:'#F8FAFC',pad:7,size:13},
+    'Minimal dark':{card:false,titleStyle:'heading',titleSize:14,headStyle:'plain',titleText:'#F1F5F9',titleColor:'#F1F5F9',headColor:'#CBD5E1',text:'#F1F5F9',muted:'#CBD5E1',link:'#38BDF8',line:'#475569',hover:'#1E293B',stage:'#171926',pad:7,size:13},   /* 2.1.0: see-through, light text for dark map backgrounds */
     'Wall display':{muted:'#A9B7CA',size:18,pad:13,dot:16,cardBg:'#0F172A',border:'#1E293B',titleBg:'#007DB8',titleColor:'#FFFFFF',titleSize:18,headBg:'#1E293B',headColor:'#94A3B8',text:'#F1F5F9',link:'#38BDF8',line:'#243047',hover:'#1E293B',zebraBg:'#111C33',stage:'#0B1220'}
     ,'Brand navy':{cardBg:'#0A1742',border:'#1B2B63',bw:1,radius:10,shadow:'none',titleStyle:'heading',titleText:'#E6ECF8',titleSize:16,cardPad:14,
       headStyle:'plain',headColor:'#8C9AC2',headUpper:true,text:'#E6ECF8',link:'#00AEEF',line:'#1B2B63',hover:'#101F52',pad:10,cellX:10,
@@ -79,7 +80,7 @@ try{
       headStyle:'plain',headColor:'#C6E0FB',headUpper:false,text:'#FFFFFF',link:'#00ADEF',line:'#13224D',hover:'#0B1A45',pad:10,cellX:12,
       status:'dot',stage:'#0E1122',muted:'#C6DDF7',accent:'#00ADEF'}
   };
-  var LOOKORDER=['PRTG new UI','Clean card','Corporate blue','Executive dark','Indigo board','Slate fintech','Neon plum','Teal glass','Light card','Dark card','Minimal','Wall display','Brand navy','Dashboard light','Dashboard dark','PRTG default'];
+  var LOOKORDER=['PRTG new UI','Clean card','Corporate blue','Executive dark','Indigo board','Slate fintech','Neon plum','Teal glass','Light card','Dark card','Minimal','Minimal dark','Wall display','Brand navy','Dashboard light','Dashboard dark','PRTG default'];
   /* a look never carries status colours: l.c always starts from LOOKBASE.c (PRTG UI). The c:{...} still written in
      some LOOKS entries below is left in place as a record of what they used to set, but it is deliberately not read. */
   function lookOf(name){var l=mix(LOOKBASE,LOOKS[name]||{});l.c=mix(LOOKBASE.c,{});l.name=name;return l;}

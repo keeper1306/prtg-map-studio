@@ -250,7 +250,7 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
@@ -755,7 +755,7 @@ async function waitForServer() {
       const good = mk('gtest1', html), bad = mk('gtest2', html.replace(encodeURIComponent('image/gif'), encodeURIComponent('text/html')));
       await wait(300);
       const img = good.querySelector('img.msg-i');
-      return { tile: !!tile && !!tile.querySelector('svg.ci') && tile.textContent.trim() === 'GIF', kinds: T.kinds.length, src: !!img && img.getAttribute('src') === px, fit: img && img.style.objectFit,
+      return { tile: !!tile && !!tile.querySelector('svg.ci') && tile.textContent.trim() === 'Image/GIF', kinds: T.kinds.length, src: !!img && img.getAttribute('src') === px, fit: img && img.style.objectFit,
         shown: !!img && img.style.display !== 'none', kept: !!cfg && cfg.data === px, lines: html.split('\n').every((l) => l.length < 900), bad: !!bad.querySelector('img.msg-i'),
         badSay: bad.querySelector('.msg-m').textContent, file: DASHAPI.pushItems().find((x) => x.id === id).object.value };
     });
@@ -772,7 +772,7 @@ async function waitForServer() {
       return { all, pump, pic, none, noneSay, back };
     });
     check('1.41.0: the search keeps the matching Design tiles (by name or usual words), says when none match, and Esc shows them all again',
-      u41s.all === 19 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 19, u41s);
+      u41s.all === 19 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('Image/GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 19, u41s);
 
     /* 1.41.0: the Updated badge on a Tile, drawn by the tile's own code from PRTG's lastcheck */
     const u41b = await page.evaluate(async () => {
