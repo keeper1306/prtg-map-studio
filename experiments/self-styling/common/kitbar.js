@@ -22,6 +22,28 @@
   }
   /* parts of a menu shown only for some choices */
   function showWhen(U,node,test){U.syncs.push(function(){node.style.display=test(U.E())?'':'none';});return node;}
+  /* 2.2.0: the Colours menu's quick sets (each sets the look's colours at once; cardBg 'none' is see-through) and its parts */
+  var QSETS=[['','Look’s own',null],
+    ['light','Light',{cardBg:'#FFFFFF',border:'#D9DADE',text:'#1F2233',muted:'#5E5D62',titleText:'#1F2233',titleBg:'#F2F4F7',titleColor:'#1F2233',accent:'#007DB8'}],
+    ['dark','Dark',{cardBg:'#1E293B',border:'#334155',text:'#F1F5F9',muted:'#A9B7CA',titleText:'#F1F5F9',titleBg:'#0F172A',titleColor:'#F1F5F9',accent:'#38BDF8'}],
+    ['seel','See-through light',{cardBg:'none',text:'#1F2233',muted:'#5E5D62',titleText:'#1F2233',titleBg:'#F2F4F7',titleColor:'#1F2233',accent:'#007DB8'}],
+    ['seed','See-through dark',{cardBg:'none',text:'#F1F5F9',muted:'#CBD5E1',titleText:'#F1F5F9',titleBg:'#1E293B',titleColor:'#F1F5F9',accent:'#38BDF8'}],
+    ['navy','Brand navy',{cardBg:'#0A1742',border:'#1B2B63',text:'#E6ECF8',muted:'#8C9AC2',titleText:'#E6ECF8',titleBg:'#050F34',titleColor:'#E6ECF8',accent:'#00AEEF'}]];
+  function qsSame(a,b){var k=Object.keys(a), j=Object.keys(b);if(k.length!==j.length)return false;for(var i=0;i<k.length;i++)if(a[k[i]]!==b[k[i]])return false;return true;}
+  function titleOn(e){return HASTITLE&&e.showTitle!==false;}
+  var KPARTS=[['cardBg','Background','box'],['border','Border','box'],
+    ['titleText','Title','title',function(e){return titleOn(e)&&e.ts!=='bar';}],
+    ['titleBg','Title bar','title',function(e){return titleOn(e)&&e.ts==='bar';}],
+    ['titleColor','Title bar text','title',function(e){return titleOn(e)&&e.ts==='bar';}],
+    ['text','Numbers and words','body'],['muted','Small text and labels','body'],['accent','Highlights','body']];
+  /* the part a Colours row stands for, outlined on the object while the mouse is over the row */
+  function partMark(which,on){
+    try{
+      var r=liveRoot(), t=(which==='title'?r.querySelector('.gtitle'):r.querySelector('.gbox'))||r;
+      if(on){t.__msol=t.style.outline;t.__msoo=t.style.outlineOffset;t.style.outline='2px dashed #E24B4A';t.style.outlineOffset='2px';}
+      else{t.style.outline=t.__msol||'';t.style.outlineOffset=t.__msoo||'';}
+    }catch(e){}
+  }
   function barMenus(U){
     var d=U.d, E=U.E, sync=U.sync, change=U.change, syncs=U.syncs, r1=U.r1, host=U.host, menu=U.menu, pf=U.pf, pfRange=U.pfRange,
       pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note;
@@ -41,13 +63,31 @@
     },'wide');
     if(lb&&typeof lookShown==='function')syncs.push(function(){lb.parentNode.style.display=lookShown(E())?'':'none';});
     menu(r1,'Colors',function(pop){
-      pfSelect(pop,'Status colours',KSETS.map(function(s){return [s[0],s[1]];}),'set');
-      note(pop,'Up, warning, down and the other states, as in Map Studio’s Colors menu.');
-      pop.appendChild(el('div','ph','Or each colour of the look on its own'));
-      KOV.forEach(function(o){
-        pfColor(pop,o[1],function(){var e=E(), L=lookBase(e.look);return (e.ov&&e.ov[o[0]])||(/^#[0-9a-fA-F]{6}$/.test(L[o[0]]||'')?L[o[0]]:'#000000');},
-          function(v){d.ov=mix(d.ov);d.ov[o[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[o[0]];}});
+      /* 2.2.0: quick colour sets first, then each part by the name of what it colours (hover a row: the part is outlined on the
+         object), then the status colours */
+      pop.appendChild(el('div','ph','Quick colours'));
+      var q=el('div','qs');pop.appendChild(q);
+      QSETS.forEach(function(s){
+        var o=s[2]||{}, see=o.cardBg==='none', b=el('button','');b.type='button';b.setAttribute('data-v',s[0]);
+        b.innerHTML='<i class="'+(see?'chk':'')+'" style="'+(see?'':'background:'+(o.cardBg||'#FFFFFF')+';')+'color:'+(o.text||'#383B47')+'">Aa</i>'+esc(s[1]);
+        b.addEventListener('click',function(){if(s[2])d.ov=mix(s[2]);else delete d.ov;change();sync();});
+        q.appendChild(b);
       });
+      syncs.push(function(){var cur=E().ov||{};[].forEach.call(q.children,function(b,i){b.classList.toggle('on',qsSame(cur,QSETS[i][2]||{}));});});
+      pop.appendChild(el('div','ph','Fine-tune'));
+      KPARTS.forEach(function(p){
+        var w=pfColor(pop,p[1],function(){var e=E(), L=lookBase(e.look), v=e.ov&&e.ov[p[0]];return (v&&v!=='none')?v:(/^#[0-9a-fA-F]{6}$/.test(L[p[0]]||'')?L[p[0]]:'#FFFFFF');},
+          function(v){d.ov=mix(d.ov);d.ov[p[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[p[0]];}});
+        if(p[0]==='cardBg'){
+          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.insertBefore(c,w.querySelector('input'));
+          ci.addEventListener('change',function(){d.ov=mix(d.ov);if(ci.checked)d.ov.cardBg='none';else delete d.ov.cardBg;change();sync();});
+          syncs.push(function(){ci.checked=!!(E().ov&&E().ov.cardBg==='none');});
+        }
+        if(p[3])showWhen(U,w,p[3]);
+        w.addEventListener('mouseenter',function(){partMark(p[2],true);});w.addEventListener('mouseleave',function(){partMark(p[2],false);});
+      });
+      pop.appendChild(el('div','ph','Status colours'));
+      pfSelect(pop,'Up, warning, down and the other states',KSETS.map(function(s){return [s[0],s[1]];}),'set');
     },'wide');
     typeMenus(U);
     if(HASTITLE)menu(r1,'Title',function(pop){

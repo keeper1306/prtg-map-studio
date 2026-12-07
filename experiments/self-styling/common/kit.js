@@ -38,7 +38,7 @@
     put('shadow',has(KSHADOWS,o.shadow)?o.shadow:undefined);
     put('ts',has(KTS,o.ts)?o.ts:undefined);
     put('talign',(o.talign===''||o.talign==='left'||o.talign==='center'||o.talign==='right')?o.talign:undefined);
-    if(o.ov&&typeof o.ov==='object'){v={};KOV.forEach(function(s){var h=hex(o.ov[s[0]]);if(h)v[s[0]]=h;});if(Object.keys(v).length)c.ov=v;}
+    if(o.ov&&typeof o.ov==='object'){v={};KOV.forEach(function(s){var h=(s[0]==='cardBg'&&o.ov.cardBg==='none')?'none':hex(o.ov[s[0]]);if(h)v[s[0]]=h;});if(Object.keys(v).length)c.ov=v;}
     ['border','showTitle','flex','tflex','publicGear'].forEach(function(b){put(b,bool(o[b]));});
     put('fw',int(o.fw,40,6000));put('fh',int(o.fh,30,6000));
     v=txt(o.title,80);if(v!==undefined)put('title',v.replace(/["]/g,'').trim());
@@ -62,7 +62,8 @@
     if(L.mode!=='prtg'){
       L.mode='custom';L.font=c.font;L.size=c.size;L.titleSize=c.tsize;L.radius=c.radius;L.shadow=c.shadow;
       L.bw=c.border?(L.bw>0?L.bw:1):0;L.titleStyle=c.ts;L.align=c.talign;
-      KOV.forEach(function(o){if(ov[o[0]]){L[o[0]]=ov[o[0]];if(o[0]==='cardBg'||o[0]==='border')L.card=true;}});
+      KOV.forEach(function(o){if(ov[o[0]]&&ov[o[0]]!=='none'){L[o[0]]=ov[o[0]];if(o[0]==='cardBg'||o[0]==='border')L.card=true;}});
+      if(ov.cardBg==='none')L.card=false;   /* 2.2.0: see-through, from the Colours menu */
     }
     m.look=L;
     if(!c.showTitle)m.titleMode='none';else if(c.title){m.titleMode='custom';m.title=c.title;}else if(m.titleMode==='none')m.titleMode='object';

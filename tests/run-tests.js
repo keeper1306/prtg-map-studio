@@ -251,6 +251,24 @@ async function waitForServer() {
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
       tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+    /* 2.2.0: the Colours menu: quick sets first (See-through dark saves a see-through background), parts named by what they colour */
+    const u22 = await page.evaluate(async () => {
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      [].find.call(sr.querySelectorAll('button.t'), (x) => /^Colors/.test(x.textContent)).click();
+      const pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden);
+      const sets = [].map.call(pop.querySelectorAll('.qs button'), (b) => b.textContent);
+      [].find.call(pop.querySelectorAll('.qs button'), (b) => /See-through dark/.test(b.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const cfg = DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html) || {};
+      const rows = [].filter.call(pop.querySelectorAll('.pr'), (r) => r.style.display !== 'none').map((r) => r.querySelector('span').textContent);
+      const on = (pop.querySelector('.qs button.on') || {}).textContent, see = pop.querySelector('.see input').checked;
+      [].find.call(pop.querySelectorAll('.qs button'), (b) => /Look/.test(b.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const back = DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html) || {};
+      return { sets, ov: cfg.ov, rows, on, see, backOv: back.ov || null };
+    });
+    check('2.2.0: the Colours menu starts with quick colour sets; See-through dark saves a see-through background; Look’s own clears it; the parts are named by what they colour',
+      u22.sets.length === 6 && u22.ov && u22.ov.cardBg === 'none' && /See-through dark$/.test(u22.on) && u22.see && !u22.backOv && u22.rows.indexOf('Background') === 0 && u22.rows.indexOf('Numbers and words') > 0, u22);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */

@@ -123,11 +123,11 @@
     }
     function pfSelect(pop,text,opts,key){var w=pf(pop,text), s=sel(opts,key,'ps');w.appendChild(s);return s;}
     function pfColor(pop,text,get,set,reset){
-      var w=el('div','pr','<span>'+esc(text)+'</span><input type="color"><button type="button" class="cp" title="Back to the look’s colour">Look’s</button>');
+      var w=el('div','pr','<span>'+esc(text)+'</span><input type="color"><button type="button" class="cp" title="Back to the look’s colour" aria-label="Back to the look’s colour">↺</button>');
       var i=w.querySelector('input');
       i.addEventListener('input',function(){set(i.value);change();});
       w.querySelector('button').addEventListener('click',function(){reset();change();sync();});
-      syncs.push(function(){i.value=get();});pop.appendChild(w);
+      syncs.push(function(){i.value=get();});pop.appendChild(w);return w;
     }
     function note(pop,text){pop.appendChild(el('div','note',esc(text)));}
     /* Fixed | Flexible: Flexible remembers the size the item has now as its normal size */

@@ -45,6 +45,15 @@ const PCSS=[
 ];
 /* extra rules the graph’s Chart menu added; every object has them now */
 const EXTRA=['.seg2{display:inline-flex;gap:2px}',
+ '.qs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:2px 0 6px}',
+ '.qs button{border:1px solid #DDE1E8;border-radius:8px;background:#fff;padding:4px;cursor:pointer;font-size:11px;color:#4b5263}',
+ '.qs button.on{border:2px solid #007DB8;padding:3px}',
+ '.qs i{display:block;height:24px;border-radius:5px;margin-bottom:3px;border:1px solid #DDE1E8;font-style:normal;font-weight:600;line-height:24px}',
+ '.chk{background-color:#fff;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%),linear-gradient(45deg,#ccc 25%,transparent 25%,transparent 75%,#ccc 75%);background-size:8px 8px;background-position:0 0,4px 4px}',
+ '.qs i.chk{text-shadow:0 0 3px #000}',
+ '.see{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:#4b5263;white-space:nowrap}',
+ '.pr:hover{background:#F2F6FA;border-radius:6px}',
+ '.cp{font-size:13px !important;line-height:1}',
  '.t.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}','.t.ck input{margin:0;width:14px;height:14px;accent-color:#007DB8;cursor:pointer}','.s.short{width:92px}',
  '.shots{display:grid;grid-template-columns:repeat(4,116px);gap:6px}',
  '.shot{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:4px;border:1px solid #DDE1E8;border-radius:7px;background:#fff;color:#1d2433;font:inherit;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}',
