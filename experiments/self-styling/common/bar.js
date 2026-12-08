@@ -13,6 +13,46 @@
     R.open=false;R.undo=null;if(!keepDraft){R.draft=null;sizeRevert();}selRemove();
     var r=liveRoot();if(r)r.classList.remove('mst-open');
   }
+  /* 2.9.0: on the map, double-click the title to type a new one (as a Text's words since 1.33.0). Enter keeps it, Escape leaves it
+     as it was. It goes into the bar's own Title box, so it is saved for everyone like any change made in the bar; a bar that was not
+     open is closed again once it is saved. Only where the gear is; not in PRTG's preview or Map Designer. */
+  var TTYPE=null;
+  function titleTyping(sel){
+    if(typeof ED==='object'&&ED)return;
+    root.addEventListener('dblclick',function(e){
+      var g=root.querySelector('.mst-gear'), t=e.target&&e.target.closest&&e.target.closest(sel), was, r, cs, inp, tip, old, done=false, w, h;
+      if(TTYPE||!g||!t||!root.contains(t)||inPreview()||inDesigner()||root.classList.contains('mst-pick'))return;
+      e.preventDefault();e.stopPropagation();
+      was=!!barHost();old=String(t.textContent||'').replace(/\s+/g,' ').trim();
+      cs=getComputedStyle(t);r=t.getBoundingClientRect();w=Math.max(180,r.width);h=Math.max(30,r.height+6);
+      inp=document.createElement('input');inp.type='text';inp.value=old;inp.maxLength=80;inp.setAttribute('aria-label','The title of this object');inp.setAttribute('spellcheck','false');
+      inp.style.cssText='position:fixed;z-index:100003;box-sizing:border-box;left:'+Math.round(r.left)+'px;top:'+Math.round(r.top+r.height/2-h/2)+'px;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;'+
+        'margin:0;padding:2px 8px;font-family:'+cs.fontFamily+';font-size:'+Math.max(12,Math.min(40,Math.round(parseFloat(cs.fontSize)||14)))+'px;font-weight:'+cs.fontWeight+
+        ';color:#0f172a;background:#fff;border:2px solid #2f80ed;border-radius:6px;outline:none;box-shadow:0 4px 14px rgba(15,23,42,.25)';
+      tip=document.createElement('div');tip.textContent='Enter: done · Esc: cancel';
+      tip.style.cssText='position:fixed;z-index:100003;left:'+Math.round(r.left)+'px;top:'+Math.round(r.top+r.height/2+h/2+4)+'px;font:12px/1.4 Roboto,"Segoe UI",Arial,sans-serif;color:#fff;'+
+        'background:rgba(15,23,42,.85);padding:2px 8px;border-radius:4px;white-space:nowrap;pointer-events:none';
+      function end(save){
+        if(done)return;done=true;TTYPE=null;
+        var v=inp.value.replace(/\s+/g,' ').trim(), hb, sr, mb, box;
+        [inp,tip].forEach(function(n){if(n.parentNode)n.parentNode.removeChild(n);});
+        if(!save||v===old)return;
+        if(!barHost())openBar();
+        hb=barHost();sr=hb&&hb.shadowRoot;if(!sr)return;
+        mb=[].filter.call(sr.querySelectorAll('button.t'),function(b){return /^Title\b/.test(b.textContent);})[0];if(!mb)return;
+        mb.click();   /* the bar's Title menu: its first box is the title's text */
+        box=mb.parentNode.querySelector('.pop input[type=text]');
+        if(box){box.value=v;box.dispatchEvent(new Event('input'));}
+        mb.click();   /* and closed again */
+        if(!was&&hb.__close)hb.__close();   /* saves now and closes the bar opened for it */
+      }
+      ['mousedown','click','dblclick','keyup','keypress'].forEach(function(ev){inp.addEventListener(ev,function(k){k.stopPropagation();});});
+      inp.addEventListener('keydown',function(k){k.stopPropagation();if(k.key==='Enter'){k.preventDefault();end(true);}else if(k.key==='Escape'){k.preventDefault();end(false);}});
+      inp.addEventListener('blur',function(){end(true);});
+      document.body.appendChild(inp);document.body.appendChild(tip);TTYPE={end:end};
+      inp.focus();inp.select();
+    });
+  }
   /* where the object is on the top page */
   function topRect(el){
     var r=(el||liveRoot()).getBoundingClientRect(), x=r.left, y=r.top, w=window, fe;
@@ -79,7 +119,7 @@
 
     /* ---- menus ---- */
     var openPop=null, menuBtns=[];
-    function closePops(){if(openPop){openPop.hidden=true;openPop.__btn.classList.remove('open');openPop=null;}if(!ED)R.menu=null;}
+    function closePops(){pickStop();if(openPop){openPop.hidden=true;openPop.__btn.classList.remove('open');openPop=null;}if(!ED)R.menu=null;}
     function menu(row,text,build,cls){
       var m=el('span','m'), b=el('button','t'+(cls?' '+cls:''),esc(text)+' <i>▾</i>'), pop=el('div','pop'), mi=menuBtns.length;menuBtns.push(b);
       b.type='button';pop.hidden=true;pop.__btn=b;m.appendChild(b);m.appendChild(pop);row.appendChild(m);
@@ -88,8 +128,9 @@
         e.stopPropagation();
         if(openPop===pop){closePops();return;}
         closePops();
-        if(!built){build(pop);built=true;sync();}
+        if(!built){build(pop);if(text==='Colors')backBtn(pop);built=true;sync();}
         pop.hidden=false;b.classList.add('open');openPop=pop;if(!ED||FL)placePop(pop,b);if(!ED)R.menu=mi+1;
+        pickStart(pop);
       });
       return b;
     }
@@ -122,30 +163,150 @@
       return g;
     }
     function pfSelect(pop,text,opts,key){var w=pf(pop,text), s=sel(opts,key,'ps');w.appendChild(s);return s;}
-    function pfColor(pop,text,get,set,reset){
-      var w=el('div','pr','<span>'+esc(text)+'</span><input type="color"><button type="button" class="cp" title="Back to the look’s colour" aria-label="Back to the look’s colour">↺</button>');
-      var i=w.querySelector('input');
-      i.addEventListener('input',function(){set(i.value);change();});
-      w.querySelector('button').addEventListener('click',function(){reset();change();sync();});
-      syncs.push(function(){i.value=get();});pop.appendChild(w);return w;
+    /* 2.9.0: a part's colour: its name and a swatch; a click opens 8 colour dots (the look's own colours first, then common ones),
+       More colours (the full picker) and ↺ (back to the look's colour). One part open at a time. */
+    var COMMONDOTS=['#FFFFFF','#F2F4F7','#CBD5E1','#64748B','#1F2233','#0F172A','#007DB8','#38BDF8','#B8C419','#E30613'];
+    function lookCols(){
+      try{
+        var e=E(), L;
+        if(typeof lookBase==='function'){L=lookBase(e.look);return [L.cardBg,L.text,L.muted,L.titleBg,L.accent,L.line];}
+        if(typeof LOOKS!=='undefined'&&e.look&&LOOKS[e.look]){L=LOOKS[e.look];return [L.bg,L.text,L.muted,L.tbg,L.accent||L.link,L.line];}
+      }catch(x){}
+      return [];
     }
-    /* 2.3.0: the Colours menu's quick sets (s: name, see, fg, bg) and a row's part outlined on the object while the mouse is over it */
+    function dotCols(){
+      var out=[];
+      lookCols().concat(COMMONDOTS).forEach(function(c){c=String(c||'').toUpperCase();if(/^#[0-9A-F]{6}$/.test(c)&&out.indexOf(c)<0&&out.length<8)out.push(c);});
+      return out;
+    }
+    function pfColor(pop,text,get,set,reset){
+      var w=el('div','co','<div class="coh"><i class="sw"></i><span>'+esc(text)+'</span><b class="slot"></b>'+
+        '<button type="button" class="cp" title="Back to the look’s colour" aria-label="Back to the look’s colour">↺</button></div><div class="dots"></div>');
+      var h=w.firstChild, sw=h.querySelector('.sw'), dt=w.lastChild, mo=el('label','more','<input type="color"><span>More colours</span>'), i=mo.querySelector('input'), dl=[];
+      for(var k=0;k<8;k++){
+        var b=el('button','dt');b.type='button';
+        b.addEventListener('click',function(){set(this.getAttribute('data-v'));change();sync();});
+        dt.appendChild(b);dl.push(b);
+      }
+      dt.appendChild(mo);
+      w.__open=function(){[].forEach.call(pop.querySelectorAll('.co.open'),function(x){if(x!==w)x.classList.remove('open');});w.classList.add('open');};
+      h.addEventListener('click',function(e){
+        if(e.target.closest&&e.target.closest('.cp,.slot'))return;
+        if(w.classList.contains('open'))w.classList.remove('open');else w.__open();
+      });
+      i.addEventListener('input',function(){set(i.value);sw.style.background=i.value;change();});
+      h.querySelector('.cp').addEventListener('click',function(){reset();change();sync();});
+      syncs.push(function(){
+        var v=String(get()), c=dotCols();i.value=v;sw.style.background=v;
+        dl.forEach(function(b,j){var x=c[j]||'#FFFFFF';b.setAttribute('data-v',x);b.style.background=x;b.title=x;b.classList.toggle('on',x===v.toUpperCase());});
+      });
+      w.__get=get;w.__reset=reset;(pop.__rows||(pop.__rows=[])).push(w);
+      pop.appendChild(w);return w;
+    }
+    /* the bottom of a Colours menu: every part back to the look's colour (pop.__back: what else a type clears) */
+    function backBtn(pop){
+      if(!pop.__rows||pop.__rows.length<2)return;
+      var b=el('button','b back','↺ Back to the look’s colours');b.type='button';
+      b.addEventListener('click',function(){pop.__rows.forEach(function(w){w.__reset();});if(pop.__back)pop.__back();change();sync();});
+      pop.appendChild(b);
+    }
+    /* 2.3.0: the Colours menu's quick sets (s: name, see, fg, bg; 2.9.0: mu, ac, tb, drawn as a small card); a set with no colours is
+       the look's own, drawn in the look's colours */
+    function qpic(s){
+      var own=!s.see&&!s.bg&&!s.fg, L=own?lookCols():[], bg=s.bg||L[0]||'#FFFFFF', fg=s.fg||L[1]||'#383B47', mu=s.mu||L[2]||fg, tb=s.tb||L[3]||'', ac=s.ac||L[4]||fg;
+      return '<i class="qp'+(s.see?' chk':'')+'" style="'+(s.see?'':'background:'+bg)+'"><b style="background:'+(tb||'transparent')+'"></b>'+
+        '<u style="top:13px;background:'+fg+';right:28%"></u><u style="top:19px;background:'+mu+';right:48%"></u><s style="background:'+ac+'"></s></i>';
+    }
     function pfQuick(pop,sets,isOn,apply){
-      pop.appendChild(el('div','ph','Quick colours'));var q=el('div','qs');pop.appendChild(q);
+      pop.appendChild(el('div','ph','Colour sets'));var q=el('div','qs');pop.appendChild(q);
       sets.forEach(function(s){
         var b=el('button','');b.type='button';
-        b.innerHTML='<i class="'+(s.see?'chk':'')+'" style="'+(s.see?'':'background:'+(s.bg||'#FFFFFF')+';')+'color:'+(s.fg||'#383B47')+'">Aa</i>'+esc(s.name);
+        b.innerHTML=qpic(s)+'<span>'+esc(s.name)+'</span>';
         b.addEventListener('click',function(){apply(s);change();sync();});q.appendChild(b);
       });
-      syncs.push(function(){[].forEach.call(q.children,function(b,i){b.classList.toggle('on',!!isOn(sets[i]));});});
+      syncs.push(function(){[].forEach.call(q.children,function(b,i){
+        b.classList.toggle('on',!!isOn(sets[i]));
+        var s=sets[i];if(!s.see&&!s.bg&&!s.fg)b.firstChild.outerHTML=qpic(s);
+      });});
     }
+    /* 2.9.0: the status colour sets as rows of their six colours (list: [key, name, [up, warning, down, unusual, paused, unknown]]); the
+       set the look has anyway is not kept in the settings */
+    var SETNAMES={prtg:'PRTG standard',safe:'Colour-blind safe',fresh:'Soft',vivid:'Vivid',bright:'Bright, for dark cards'}, SETORDER=['prtg','safe','fresh','vivid','bright'];
+    function pfSets(pop,list,key){
+      var g=el('div','sets');
+      list=list.slice().sort(function(a,b){var x=SETORDER.indexOf(a[0]), y=SETORDER.indexOf(b[0]);return (x<0?99:x)-(y<0?99:y);});
+      list.forEach(function(s){
+        var b=el('button','set','<span>'+esc(SETNAMES[s[0]]||s[1])+'</span>'+(s[2]?'<em>'+s[2].map(function(c){return '<i style="background:'+c+'"></i>';}).join('')+'</em>':''));
+        b.type='button';b.setAttribute('data-v',s[0]);
+        b.addEventListener('click',function(){delete d[key];if(String(E()[key]||'prtg')!==s[0])d[key]=s[0];change();sync();});g.appendChild(b);
+      });
+      syncs.push(function(){var v=String(E()[key]||'prtg');[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});});
+      pop.appendChild(g);return g;
+    }
+    /* a row's part outlined on the object while the mouse is over the row; 2.9.0: and, while the menu is open, a click on that part
+       of the object opens the row (pickStart) */
+    function pickEl(w){var r=liveRoot();return (w.__sel&&r.querySelector(w.__sel))||r;}
     function markPart(w,sel){
       function mk(on){
-        try{var r=liveRoot(), t=(sel&&r.querySelector(sel))||r;
+        try{var t=pickEl(w);
           if(on){t.__msol=t.style.outline;t.__msoo=t.style.outlineOffset;t.style.outline='2px dashed #E24B4A';t.style.outlineOffset='2px';}
           else{t.style.outline=t.__msol||'';t.style.outlineOffset=t.__msoo||'';}}catch(e){}
       }
+      w.__sel=sel||'';
+      var p=w.parentNode;if(p)(p.__parts||(p.__parts=[])).push(w);
       w.addEventListener('mouseenter',function(){mk(true);});w.addEventListener('mouseleave',function(){mk(false);});
+    }
+    var PK=null;
+    function rgbOf(s){var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(s||'');return (!m||m[4]==='0')?null:[+m[1],+m[2],+m[3]];}
+    function hexRgb(h){var m=/^#([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;var n=parseInt(m[1],16);return [n>>16,(n>>8)&255,n&255];}
+    /* the row for what is under the mouse: the rows whose part holds it, the smallest part first; parts shared by several rows
+       (words, small text and highlights in one card) go by the colour that is closest to what is under the mouse */
+    function pickFind(t){
+      var best=[], bd=-1, r=liveRoot();
+      if(!t||t.nodeType!==1||(t.closest&&t.closest('.mst-gear')))return null;
+      PK.pop.__parts.forEach(function(w){
+        if(w.style.display==='none')return;
+        var e=pickEl(w), dep=0, x=e;if(!e.contains(t))return;
+        while(x&&x!==r){dep++;x=x.parentNode;}
+        if(dep>bd){bd=dep;best=[w];}else if(dep===bd)best.push(w);
+      });
+      if(best.length<2)return best[0]||null;
+      var cs=getComputedStyle(t), txt=[].some.call(t.childNodes,function(n){return n.nodeType===3&&/\S/.test(n.nodeValue);});
+      var cols=[(txt&&!(t instanceof SVGElement))?cs.color:'',cs.backgroundColor,cs.fill,cs.stroke].map(rgbOf).filter(Boolean), pick=best[0], md=1e9;
+      best.forEach(function(w){
+        var c=hexRgb(w.__get&&w.__get());if(!c)return;
+        cols.forEach(function(k){var dd=Math.abs(c[0]-k[0])+Math.abs(c[1]-k[1])+Math.abs(c[2]-k[2]);if(dd<md){md=dd;pick=w;}});
+      });
+      return pick;
+    }
+    function pkMark(w){
+      if(PK.w===w)return;
+      if(PK.w){var o=PK.el;o.style.outline=o.__pko||'';o.style.outlineOffset=o.__pkoo||'';PK.w.classList.remove('hot');}
+      PK.w=w;PK.el=w?pickEl(w):null;
+      if(w){var n=PK.el;n.__pko=n.style.outline;n.__pkoo=n.style.outlineOffset;n.style.outline='2px dashed #E24B4A';n.style.outlineOffset='2px';w.classList.add('hot');}
+    }
+    function pkOver(e){if(PK)pkMark(pickFind(e.target));}
+    function pkLeave(){if(PK)pkMark(null);}
+    function pkStop(e){if(e.target.closest&&e.target.closest('.mst-gear'))return;e.stopPropagation();e.preventDefault();}
+    function pkClick(e){
+      if(!PK||(e.target.closest&&e.target.closest('.mst-gear')))return;
+      e.stopPropagation();e.preventDefault();
+      var w=pickFind(e.target);if(w&&w.__open){w.__open();try{w.scrollIntoView({block:'nearest'});}catch(x){}}
+    }
+    var PKEV=[['mouseover',pkOver,true],['mouseleave',pkLeave,false],['click',pkClick,true],['dblclick',pkStop,true],['mousedown',pkStop,true]];
+    function pickStart(pop){
+      if(ED||PK||!pop.__parts||!pop.__parts.length)return;
+      var r;try{r=liveRoot();}catch(x){return;}
+      if(!r||!r.addEventListener||inPreview()||inDesigner())return;
+      PK={pop:pop,root:r,w:null,el:null,cur:r.style.cursor};
+      r.style.cursor='crosshair';r.classList.add('mst-pick');
+      PKEV.forEach(function(v){r.addEventListener(v[0],v[1],v[2]);});
+    }
+    function pickStop(){
+      if(!PK)return;
+      pkMark(null);var r=PK.root;r.style.cursor=PK.cur;r.classList.remove('mst-pick');
+      PKEV.forEach(function(v){r.removeEventListener(v[0],v[1],v[2]);});
+      PK=null;
     }
     function note(pop,text){pop.appendChild(el('div','note',esc(text)));}
     /* Fixed | Flexible: Flexible remembers the size the item has now as its normal size */
@@ -165,7 +326,7 @@
       row.appendChild(w);return w;
     }
     var U={d:d,E:E,sync:sync,change:change,syncs:syncs,r1:r1,r2:r2,host:host,view:view,pub:pub,sep:sep,lab:lab,numBox:numBox,toggle:toggle,sel:sel,
-      menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg,pfQuick:pfQuick,markPart:markPart};
+      menu:menu,pf:pf,pfRange:pfRange,pfCheck:pfCheck,pfSeg:pfSeg,pfSelect:pfSelect,pfColor:pfColor,note:note,flexSeg:flexSeg,pfQuick:pfQuick,markPart:markPart,pfSets:pfSets};
 
     /* ---- row 1: the type's menus, then Undo, Show the gear on public links, what was saved, and close ----
        1.21.0: there is no Save menu. Every change is saved for everyone by itself (in the item's HTML Before), once the changes
@@ -293,7 +454,7 @@
     /* a click elsewhere or Escape closes an open menu: on the top page and on the map's own page (View Map shows the map in a frame) */
     var DOCS=(document===TOPDOC)?[TOPDOC]:[TOPDOC,document];
     host.__stop=function(){clearInterval(tick);DOCS.forEach(function(dc){dc.removeEventListener('mousedown',outside,true);dc.removeEventListener('keydown',keys,true);});};
-    function outside(e){if(openPop&&!(e.composedPath&&e.composedPath().indexOf(host)>=0))closePops();}
+    function outside(e){if(PK&&PK.root.contains(e.target))return;if(openPop&&!(e.composedPath&&e.composedPath().indexOf(host)>=0))closePops();}
     function keys(e){if(e.key==='Escape'&&openPop){closePops();e.stopPropagation();}}
     DOCS.forEach(function(dc){dc.addEventListener('mousedown',outside,true);dc.addEventListener('keydown',keys,true);});
     ['mousedown','click','dblclick','keydown','wheel'].forEach(function(ev){host.addEventListener(ev,function(e){e.stopPropagation();});});

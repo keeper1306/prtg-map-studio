@@ -15,9 +15,9 @@
         {name:'See-through dark',see:1,fg:'#F1F5F9',v:{bg:'none',text:'#F1F5F9',muted:'#CBD5E1'}}];
       U.pfQuick(pop,Q,function(s){var o=d.ov||{};return s.v?(o.bg==='none'&&o.text===s.v.text):!d.ov;},
         function(s){delete d.ov;if(s.v)d.ov=mix(s.v);});
-      pop.appendChild(el('div','ph','Fine-tune'));
+      pop.appendChild(el('div','ph','Parts: pick one here, or click it on the object'));
       var bgw=pfColor(pop,'Background',function(){return hx(K().see?'#FFFFFF':K().card);},function(v){ovSet('bg',v);},function(){ovDel('bg');});
-      var see=el('label','see','<input type="checkbox"> See-through'), sc=see.querySelector('input');bgw.insertBefore(see,bgw.querySelector('input'));
+      var see=el('label','see','<input type="checkbox"> See-through'), sc=see.querySelector('input');bgw.querySelector('.slot').appendChild(see);
       sc.addEventListener('change',function(){if(sc.checked)ovSet('bg','none');else ovDel('bg');U.change();U.sync();});
       U.syncs.push(function(){sc.checked=K().see;});
       U.markPart(bgw,'.msp-b');

@@ -260,7 +260,7 @@ async function waitForServer() {
       [].find.call(pop.querySelectorAll('.qs button'), (b) => /See-through dark/.test(b.textContent)).click();
       await new Promise((ok) => setTimeout(ok, 400));
       const cfg = DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html) || {};
-      const rows = [].filter.call(pop.querySelectorAll('.pr'), (r) => r.style.display !== 'none').map((r) => r.querySelector('span').textContent);
+      const rows = [].filter.call(pop.querySelectorAll('.co'), (r) => r.style.display !== 'none').map((r) => r.querySelector('.coh span').textContent);
       const on = (pop.querySelector('.qs button.on') || {}).textContent, see = pop.querySelector('.see input').checked;
       [].find.call(pop.querySelectorAll('.qs button'), (b) => /Look/.test(b.textContent)).click();
       await new Promise((ok) => setTimeout(ok, 400));
@@ -269,6 +269,34 @@ async function waitForServer() {
     });
     check('2.2.0: the Colours menu starts with quick colour sets; See-through dark saves a see-through background; Look’s own clears it; the parts are named by what they colour',
       u22.sets.length === 3 && u22.ov && u22.ov.cardBg === 'none' && /See-through dark$/.test(u22.on) && u22.see && !u22.backOv && u22.rows.indexOf('Background') === 0 && u22.rows.indexOf('Numbers and words') > 0, u22);
+    /* 2.9.0: the clearer Colours menu: colour sets drawn as small cards, a part opens 8 colour dots and More colours, the status
+       colours as rows of six dots in the owner's order, Back to the look's colours at the bottom */
+    const u29 = await page.evaluate(async () => {
+      const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      const pop = [].find.call(sr.querySelectorAll('.pop'), (x) => !x.hidden);
+      const cfg = () => DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html) || {};
+      const pics = pop.querySelectorAll('.qs button i.qp').length;
+      const row = [].find.call(pop.querySelectorAll('.co'), (r) => r.querySelector('.coh span').textContent === 'Numbers and words');
+      row.querySelector('.coh').click();
+      const open = row.classList.contains('open'), dots = row.querySelectorAll('.dt').length, more = !!row.querySelector('.more input[type=color]');
+      const v = row.querySelectorAll('.dt')[7].getAttribute('data-v');
+      row.querySelectorAll('.dt')[7].click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const ov = (cfg().ov || {}).text;
+      const sets = [].map.call(pop.querySelectorAll('.set'), (b) => b.querySelector('span').textContent + ':' + b.querySelectorAll('em i').length);
+      [].find.call(pop.querySelectorAll('.set'), (b) => /Soft/.test(b.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const set = cfg().set;
+      pop.querySelector('.b.back').click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      const after = cfg();
+      [].find.call(pop.querySelectorAll('.set'), (b) => /PRTG standard/.test(b.textContent)).click();
+      await new Promise((ok) => setTimeout(ok, 400));
+      return { pics, open, dots, more, v, ov, sets, set, backOv: after.ov || null, last: pop.lastChild.className };
+    });
+    check('2.9.0: Colours menu: sets drawn as cards, a part opens 8 dots and More colours, a dot sets the colour, status sets as rows of six dots, Back to the look’s colours clears the parts',
+      u29.pics === 3 && u29.open && u29.dots === 8 && u29.more && u29.ov === u29.v && u29.set === 'fresh' && !u29.backOv && /back/.test(u29.last) &&
+      u29.sets.join('|') === 'PRTG standard:6|Colour-blind safe:6|Soft:6|Vivid:6|Bright, for dark cards:6', u29);
     check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 15 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */

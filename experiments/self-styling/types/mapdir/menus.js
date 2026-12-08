@@ -16,11 +16,11 @@
       U.pfQuick(pop,[{name:'Look’s own'},{name:'See-through light',see:1,fg:'#1F2233',v:{bgOn:false,text:'#1F2233',muted:'#5E5D62'}},{name:'See-through dark',see:1,fg:'#F1F5F9',v:{bgOn:false,text:'#F1F5F9',muted:'#CBD5E1'}}],
         function(s){var e=E(), c=own();if(s.v)return e.bgOn===false&&e.text===s.v.text&&e.muted===s.v.muted;return e.bgOn!==false&&COLKEYS.every(function(k){return e[k]===c[k];});},
         function(s){var c=own();COLKEYS.forEach(function(k){d[k]=c[k];});delete d.bgOn;if(s.v)Object.keys(s.v).forEach(function(k){d[k]=s.v[k];});});
-      pop.appendChild(el('div','ph','Fine-tune'));
+      pop.appendChild(el('div','ph','Parts'));
       [['bg','Background'],['card','Link buttons'],['text','Words'],['muted','Group names'],['line','Lines'],['accent','The map it is on']].forEach(function(o){
         var w=pfColor(pop,o[1],function(){return E()[o[0]];},function(v){d[o[0]]=v;if(o[0]==='accent')d.onAcc=inkOn(v);},function(){delete d[o[0]];if(o[0]==='accent')delete d.onAcc;});
         if(o[0]==='bg'){
-          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.insertBefore(c,w.querySelector('input'));
+          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.querySelector('.slot').appendChild(c);
           ci.addEventListener('change',function(){if(ci.checked)d.bgOn=false;else delete d.bgOn;U.change();U.sync();});
           U.syncs.push(function(){ci.checked=E().bgOn===false;});
         }

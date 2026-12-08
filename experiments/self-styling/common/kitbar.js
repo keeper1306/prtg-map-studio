@@ -33,14 +33,6 @@
     ['titleBg','Title bar','title',function(e){return titleOn(e)&&e.ts==='bar';}],
     ['titleColor','Title bar text','title',function(e){return titleOn(e)&&e.ts==='bar';}],
     ['text','Numbers and words','body'],['muted','Small text and labels','body'],['accent','Highlights','body']];
-  /* the part a Colours row stands for, outlined on the object while the mouse is over the row */
-  function partMark(which,on){
-    try{
-      var r=liveRoot(), t=(which==='title'?r.querySelector('.gtitle'):r.querySelector('.gbox'))||r;
-      if(on){t.__msol=t.style.outline;t.__msoo=t.style.outlineOffset;t.style.outline='2px dashed #E24B4A';t.style.outlineOffset='2px';}
-      else{t.style.outline=t.__msol||'';t.style.outlineOffset=t.__msoo||'';}
-    }catch(e){}
-  }
   function barMenus(U){
     var d=U.d, E=U.E, sync=U.sync, change=U.change, syncs=U.syncs, r1=U.r1, host=U.host, menu=U.menu, pf=U.pf, pfRange=U.pfRange,
       pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note;
@@ -60,31 +52,25 @@
     },'wide');
     if(lb&&typeof lookShown==='function')syncs.push(function(){lb.parentNode.style.display=lookShown(E())?'':'none';});
     menu(r1,'Colors',function(pop){
-      /* 2.2.0: quick colour sets first, then each part by the name of what it colours (hover a row: the part is outlined on the
-         object), then the status colours */
-      pop.appendChild(el('div','ph','Quick colours'));
-      var q=el('div','qs');pop.appendChild(q);
-      QSETS.forEach(function(s){
-        var o=s[2]||{}, see=o.cardBg==='none', b=el('button','');b.type='button';b.setAttribute('data-v',s[0]);
-        b.innerHTML='<i class="'+(see?'chk':'')+'" style="'+(see?'':'background:'+(o.cardBg||'#FFFFFF')+';')+'color:'+(o.text||'#383B47')+'">Aa</i>'+esc(s[1]);
-        b.addEventListener('click',function(){if(s[2])d.ov=mix(s[2]);else delete d.ov;change();sync();});
-        q.appendChild(b);
-      });
-      syncs.push(function(){var cur=E().ov||{};[].forEach.call(q.children,function(b,i){b.classList.toggle('on',qsSame(cur,QSETS[i][2]||{}));});});
-      pop.appendChild(el('div','ph','Fine-tune'));
+      /* 2.2.0: colour sets first, then each part by the name of what it colours (hover a row: the part is outlined on the object;
+         2.9.0: a click on the object opens its part), then the status colours, then Back to the look's colours */
+      U.pfQuick(pop,QSETS.map(function(s){var o=s[2]||{};return {name:s[1],see:o.cardBg==='none',fg:o.text,mu:o.muted,ac:o.accent,tb:o.titleBg,ov:s[2]};}),
+        function(s){return qsSame(E().ov||{},s.ov||{});},function(s){if(s.ov)d.ov=mix(s.ov);else delete d.ov;});
+      pop.appendChild(el('div','ph','Parts: pick one here, or click it on the object'));
       KPARTS.forEach(function(p){
         var w=pfColor(pop,p[1],function(){var e=E(), L=lookBase(e.look), v=e.ov&&e.ov[p[0]];return (v&&v!=='none')?v:(/^#[0-9a-fA-F]{6}$/.test(L[p[0]]||'')?L[p[0]]:'#FFFFFF');},
           function(v){d.ov=mix(d.ov);d.ov[p[0]]=v;},function(){if(d.ov){d.ov=mix(d.ov);delete d.ov[p[0]];}});
         if(p[0]==='cardBg'){
-          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.insertBefore(c,w.querySelector('input'));
+          var c=el('label','see','<input type="checkbox"> See-through'), ci=c.querySelector('input');w.querySelector('.slot').appendChild(c);
           ci.addEventListener('change',function(){d.ov=mix(d.ov);if(ci.checked)d.ov.cardBg='none';else delete d.ov.cardBg;change();sync();});
           syncs.push(function(){ci.checked=!!(E().ov&&E().ov.cardBg==='none');});
         }
         if(p[3])showWhen(U,w,p[3]);
-        w.addEventListener('mouseenter',function(){partMark(p[2],true);});w.addEventListener('mouseleave',function(){partMark(p[2],false);});
+        U.markPart(w,p[2]==='title'?'.gtitle':'.gbox');
       });
       pop.appendChild(el('div','ph','Status colours'));
-      pfSelect(pop,'Up, warning, down and the other states',KSETS.map(function(s){return [s[0],s[1]];}),'set');
+      U.pfSets(pop,KSETS.map(function(s){return [s[0],s[1],['up','warning','down','unusual','paused','unknown'].map(function(k){return s[2][k];})];}),'set');
+      pop.__back=function(){delete d.ov;};
     },'wide');
     typeMenus(U);
     if(HASTITLE)menu(r1,'Title',function(pop){
@@ -96,6 +82,7 @@
       pfCheck(pop,'Title grows and shrinks with a Flexible object','tflex');
     });
   }
+  if(HASTITLE)titleTyping('.gtitle');
   function barQuick(U){
     var r2=U.r2, lab=U.lab, sel=U.sel, numBox=U.numBox, toggle=U.toggle, sep=U.sep;
     lab(r2,'Font',sel(FONTS.map(function(f){return [f[0],f[1]];}),'font','s'));
