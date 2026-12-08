@@ -128,9 +128,23 @@
     menu(r1,'Top list',function(pop){   /* 2.5.0 */
       note(pop,'On a flow sensor (NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer) the table shows one of PRTG’s top lists. On any other sensor, device or group it shows its usual list.');
       var w=pf(pop,'Shows'), g=el('div','seg');w.appendChild(g);
-      TOPS.forEach(function(o){var b=el('button','',esc(o[1]));b.type='button';b.setAttribute('data-v',o[0]);
-        b.addEventListener('click',function(){d.top=o[0];change();sync();});g.appendChild(b);});
-      syncs.push(function(){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===E().top);});});
+      function mark(){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===E().top);});}
+      /* 2.6.0: PRTG's three, the ones added on the sensor (by name), Off; a saved list no longer on the sensor says so */
+      function fill(list){
+        var have={}, cur=E(), opts=TOPS.slice(0,3);
+        opts.forEach(function(o){have[o[0]]=1;});
+        (list||[]).forEach(function(o){var k='t'+o[0];if(!have[k]){have[k]=1;opts.push([k,o[1],o[1]]);}});
+        if(/^t\d+$/.test(cur.top||'')&&!have[cur.top])opts.push([cur.top,(cur.topName||('Top list '+cur.top.slice(1)))+(list?' (not on this sensor)':''),cur.topName||'']);
+        opts.push(TOPS[3]);
+        g.textContent='';
+        opts.forEach(function(o){var b=el('button','',esc(o[1]));b.type='button';b.setAttribute('data-v',o[0]);
+          b.addEventListener('click',function(){d.top=o[0];if(o.length>2&&TOPS.every(function(t){return t[0]!==o[0];}))d.topName=o[2];else delete d.topName;change();sync();});
+          g.appendChild(b);});
+        mark();
+      }
+      syncs.push(mark);fill(null);
+      var info=el('div','note','Reading the sensor’s top lists…');pop.appendChild(info);
+      topLists(function(l){fill(l);info.textContent=!l?'The sensor’s own top lists could not be read here, so only PRTG’s three are shown.':(l.length?'':'This object has no top lists: the table shows its usual list.');});
       note(pop,'The number of rows is set in Sort and rows.');
     });
     menu(r1,'Title',function(pop){

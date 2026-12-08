@@ -49,6 +49,7 @@
    on any other target PRTG sends nothing for it. Off (mst-k-list) keeps the usual list */
 .msst .ms-top{display:none;}
 .msst .ms-top tbody tr.mst-other{display:none !important;}
+.msst .mst-topnone{padding:10px 12px;font-style:italic;}
 .msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-top{display:block;}
 .msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-ch,.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-sens{display:none;}
 .msst .ms-top td.col-position,.msst .ms-top th.col-position{width:1%;white-space:nowrap;color:var(--c-muted) !important;}

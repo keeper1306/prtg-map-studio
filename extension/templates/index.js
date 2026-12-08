@@ -3,7 +3,7 @@ window.MSTPL=[
   {"t":"fence","file":"map-studio-fence.htm","cat":"Industrial","name":"Map Studio Fence - drawn in the Map designer","title":"Fence","code":"obj/ms-fence-b068cb0639.js","kinds":["s"],"w":320,"h":240,"own":true},
   {"t":"mapdir","file":"map-studio-map-directory.htm","cat":"Map Studio","name":"Map Studio Map directory - links to every map","title":"Map directory","code":"obj/ms-mapdir-1337448a99.js","kinds":[],"w":0,"h":0,"own":true},
   {"t":"bg","file":"map-studio-object-bg.htm","cat":"Map Studio","name":"Map Studio Background - change the map's background with its gear","title":"Background","code":"obj/ms-bg-334f888d35.js","kinds":[],"w":48,"h":48},
-  {"t":"donut","file":"map-studio-object-donut.htm","cat":"Map Studio","name":"Map Studio Donut - style it with its gear","title":"Donut","code":"obj/ms-donut-09f1147496.js","kinds":["d","g","p","s"],"w":340,"h":220},
+  {"t":"donut","file":"map-studio-object-donut.htm","cat":"Map Studio","name":"Map Studio Donut - style it with its gear","title":"Donut","code":"obj/ms-donut-d8758e8a16.js","kinds":["d","g","p","s"],"w":340,"h":220},
   {"t":"gauge","file":"map-studio-object-gauge.htm","cat":"Map Studio","name":"Map Studio Gauge - style it with its gear","title":"Gauge","code":"obj/ms-gauge-ee6454b107.js","kinds":["s"],"w":0,"h":0},
   {"t":"geomap","file":"map-studio-object-geomap.htm","cat":"Map Studio","name":"Map Studio Geo map - style it with its gear","title":"Geo map","code":"obj/ms-geomap-20a8c26b75.js","kinds":["d","g","p"],"w":0,"h":0},
   {"t":"gif","file":"map-studio-object-gif.htm","cat":"Map Studio","name":"Map Studio Image/GIF - style it with its gear","title":"Image/GIF","code":"obj/ms-gif-6616a60ff7.js","kinds":[],"w":240,"h":180},
@@ -15,7 +15,7 @@ window.MSTPL=[
   {"t":"shape","file":"map-studio-object-shape.htm","cat":"Map Studio","name":"Map Studio Shape - style it with its gear","title":"Shape","code":"obj/ms-shape-c36ebcdc7a.js","kinds":[],"w":200,"h":110},
   {"t":"status","file":"map-studio-object-status.htm","cat":"Map Studio","name":"Map Studio Status counts - style it with its gear","title":"Status counts","code":"obj/ms-status-07c582bfdd.js","kinds":["d","g","p","s"],"w":420,"h":200},
   {"t":"sunburst","file":"map-studio-object-sunburst.htm","cat":"Map Studio","name":"Map Studio Sunburst - style it with its gear","title":"Sunburst","code":"obj/ms-sunburst-bb13d479e5.js","kinds":["g","p"],"w":420,"h":440},
-  {"t":"table","file":"map-studio-object-table.htm","cat":"Map Studio","name":"Map Studio Table - style it with its gear","title":"Table","code":"obj/ms-table-a7dd035ab1.js","kinds":["d","g","p","s"],"w":1100,"h":598},
+  {"t":"table","file":"map-studio-object-table.htm","cat":"Map Studio","name":"Map Studio Table - style it with its gear","title":"Table","code":"obj/ms-table-a79caddc73.js","kinds":["d","g","p","s"],"w":1100,"h":598},
   {"t":"text","file":"map-studio-object-text.htm","cat":"Map Studio","name":"Map Studio Text - style it with its gear","title":"Text","code":"obj/ms-text-ce5d36cb50.js","kinds":[],"w":320,"h":80},
   {"t":"tile","file":"map-studio-object-tile.htm","cat":"Map Studio","name":"Map Studio Tile - style it with its gear","title":"Tile","code":"obj/ms-tile-10b6fb8fe3.js","kinds":["s"],"w":260,"h":170}
 ];

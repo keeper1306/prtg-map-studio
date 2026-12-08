@@ -2978,6 +2978,7 @@ try{
           clearTimeout(TPLED.timer);TPLED.timer=setTimeout(function(){var y=byId(TPLED.id);if(y){refreshItem(y);buildList();}commit();},250);   /* the canvas follows a moment later (a slider sends many changes) */
         },
         close:function(){select(null);},
+        tops:function(){var x=byId(TPLED.id), tg=(x&&x.p.target)||{};return (window.PUSHAPI&&PUSHAPI.topLists)?PUSHAPI.topLists(tg.id):Promise.reject(new Error('not connected'));},   /* 2.6.0: the Top list menu */
         extra:function(U){gearExtra(U,T);}});
       if(!TPLED.api)host.appendChild(el_('span','fb-note','The options could not be shown.'));
       fbRePlace();

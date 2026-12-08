@@ -3033,8 +3033,8 @@ try{
   /* 2.5.0: a Table on the canvas showing a flow top list asks for the list again when its kind or row count changes (its frame cannot
      ask PRTG itself). Only PRTG's table control, only top data, only these settings; the answer is the HTML PRTG sends */
   window.addEventListener('message',function(e){
-    var d=e.data, p={}, k, src=e.source, ok={tableid:/^toptable$/,id:/^\d{1,9}$/,content:/^topdata$/,_subid:/^[123]$/,topnumber:/^live$/,columns:/^[a-z_,=]{1,60}$/i,
-      sortby:/^-?\w{1,20}$/,links:/^(true|false)$/,sortable:/^(true|false)$/,refreshable:/^(true|false)$/,tabletitle:/^[A-Za-z ]{1,30}$/,count:/^\d{1,3}$/};
+    var d=e.data, p={}, k, src=e.source, ok={tableid:/^toptable$/,id:/^\d{1,9}$/,content:/^topdata$/,_subid:/^\d{1,2}$/,topnumber:/^live$/,columns:/^[a-z_,=]{1,60}$/i,
+      sortby:/^-?\w{1,20}$/,links:/^(true|false)$/,sortable:/^(true|false)$/,refreshable:/^(true|false)$/,tabletitle:/^[^<>"\\\u0000-\u001F]{1,40}$/,count:/^\d{1,3}$/};   /* 2.6.0: any top list, its own name */
     if(!d||d.type!=='pm-table'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;
     for(k in d.params){if(!ok[k]||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
@@ -3043,6 +3043,29 @@ try{
       src.postMessage({type:'pm-table-r',id:d.id,ok:!!(!r.error&&r.status>=200&&r.status<300),html:r.body||''},'*');
     }).catch(function(){try{src.postMessage({type:'pm-table-r',id:d.id,ok:false},'*');}catch(x){}});
   });
+  /* 2.6.0: a Donut on the canvas showing a flow top list asks for it the same way: only PRTG's toplist.json, one object, one list */
+  window.addEventListener('message',function(e){
+    var d=e.data, src=e.source;
+    if(!d||d.type!=='pm-toplist'||!src||typeof d.id!=='string'||!/^\d{1,9}$/.test(String(d.obj))||!/^\d{1,2}$/.test(String(d.subid)))return;
+    if(!fromOwnPreview(src))return;
+    sampleGet({kind:'json',label:'top list',path:'/api/toplist.json',params:{id:String(d.obj),topnumber:'live',subid:String(d.subid)}}).then(function(r){
+      src.postMessage({type:'pm-toplist-r',id:d.id,ok:!!(!r.error&&r.status>=200&&r.status<300),text:r.body||''},'*');
+    }).catch(function(){try{src.postMessage({type:'pm-toplist-r',id:d.id,ok:false},'*');}catch(x){}});
+  });
+  /* 2.6.0: a flow sensor's top lists by name, for the Top list menu of a Table or Donut on the canvas (PRTG's sensor overview, read
+     when that menu opens): [[number,name],...] */
+  function topLists(id){
+    if(!/^\d{1,9}$/.test(String(id||''))||String(id)==='0')return Promise.resolve([]);
+    return sampleGet({kind:'html',label:'top lists',path:'/controls/sensoroverview.htm',params:{id:String(id)}}).then(function(r){
+      if(r.error||r.status<200||r.status>=300)throw new Error('PRTG answered '+(r.status||'nothing'));
+      var dd=new DOMParser().parseFromString(r.body||'','text/html'), out=[];
+      [].forEach.call(dd.querySelectorAll('.toplistsettings[data-subid]'),function(s){
+        var n=s.getAttribute('data-subid'), z=s.querySelector('.zoom'), nm=z&&z.getAttribute('title');
+        if(/^\d{1,2}$/.test(n)&&nm)out.push([parseInt(n,10),nm.replace(/[\u0000-\u001F<>\\"]/g,'').slice(0,40)]);
+      });
+      return out;
+    });
+  }
   /* what the panel says about the status a preview reported, and the class names it was looking through */
   DASHAPI.pvseen=DASHAPI.pvseen||{};
   DASHAPI.pvstatText=function(id){
@@ -4147,6 +4170,7 @@ try{
   }
   window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
+  PUSHAPI.topLists=topLists;   /* 2.6.0 */
   PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
   updateButtons();
   storageGet(function(items){

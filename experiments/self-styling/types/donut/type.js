@@ -10,7 +10,9 @@ module.exports={
     thick:['int',6,60],
     gap:['int',0,10],
     hideZero:['bool'],
-    showCounts:['bool']
+    showCounts:['bool'],
+    top:['int',0,99],   /* 2.6.0: a flow top list (PRTG's number of the list), 0 = the sensor states */
+    topName:['text',40]
   },
   extra:'extra.js'
 };

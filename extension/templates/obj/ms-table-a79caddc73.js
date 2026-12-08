@@ -55,7 +55,7 @@ window.__MSK["table"]=function(ITEMID,ED){
   var TOPS=[['t1','Top talkers','1'],['t2','Top connections','2'],['t3','Top protocols','3'],['off','Off: the channels','']];
   var FILE={top:'t1',cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',
     count:10,statuses:[],mapTags:true,reqTag:'',nameHas:'',onlyValue:false,onlyFav:false,links:true,sortable:true,infoheader:true};
-  var DATAKEYS=['top','cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
+  var DATAKEYS=['top','topName','cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
   var DETAILKEYS=['font','size','tsize','pad','cellx','radius','dot','shadow','border','ts','talign','hs','caps','head','status','tint','stripes','lines','hover','ov'];
 
   /* a saved setting is used only if it is one of the known values; anything else is ignored */
@@ -75,7 +75,8 @@ window.__MSK["table"]=function(ITEMID,ED){
     put('talign',(o.talign==='left'||o.talign==='center'||o.talign==='right')?o.talign:undefined);
     put('status',has(SHAPES,o.status)?o.status:undefined);
     put('sortBy',has(SORTS,o.sortBy)?o.sortBy:undefined);
-    put('top',has(TOPS,o.top)?o.top:undefined);
+    put('top',(has(TOPS,o.top)||/^t([4-9]|[1-9]\d)$/.test(o.top||''))?o.top:undefined);   /* 2.6.0: t4 and up: a top list added on the sensor */
+    put('topName',txt(o.topName,40));
     put('sortDir',(o.sortDir==='asc'||o.sortDir==='desc')?o.sortDir:undefined);
     ['border','showTitle','caps','head','tint','stripes','lines','hover','mapTags','onlyValue','onlyFav','links','sortable','infoheader','publicGear','flex'].forEach(function(b){put(b,bool(o[b]));});
     put('fw',int(o.fw,80,6000));put('fh',int(o.fh,50,6000));
@@ -181,7 +182,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     ['tableid','id'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});
     q.set('content',content);
     if(content==='topdata'){   /* 2.5.0: the flow top list: its kind, its title and the row count; its own columns and order */
-      var tp=TOPS.filter(function(t){return t[0]===c.top;})[0]||TOPS[0];
+      var tp=TOPS.filter(function(t){return t[0]===c.top;})[0]||(/^t\d+$/.test(c.top||'')?[c.top,c.topName||('Top list '+c.top.slice(1)),c.top.slice(1)]:TOPS[0]);
       ['columns','sortby'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});q.set('topnumber','live');   /* PRTG's preview says -1, and then ignores the kind */
       q.set('_subid',tp[2]||'1');q.set('links','false');q.set('sortable','false');q.set('refreshable','true');q.set('tabletitle',tp[2]?tp[1]:'Top talkers');
       if(c.count>0)q.set('count',String(c.count));
@@ -206,6 +207,30 @@ window.__MSK["table"]=function(ITEMID,ED){
     }
     if(c.count>0)q.set('count',String(c.count));
     return u.pathname+'?'+q.toString();
+  }
+  /* 2.6.0: a flow sensor's top lists by name (PRTG's own three and the ones added on the sensor), read from PRTG's sensor overview
+     (about 70 KB: only when the Top list menu opens, and not on a public link). In Map Studio's Map designer Map Studio reads them
+     (ED.tops). cb gets [[number,name],...], or null when they could not be read */
+  var TOPLS=null, TOPNONE='<div class="mst-topnone">No data in this top list yet.</div>';
+  function topLists(cb){
+    var p=null, id;
+    if(typeof ED==='object'&&ED)p=ED.tops?ED.tops():null;
+    else if(TOPLS){cb(TOPLS);return;}
+    else{
+      id=root.getAttribute('objectid');
+      if(/^\d+$/.test(id||'')&&!isPublic()&&window.fetch)p=fetch('/controls/sensoroverview.htm?id='+id,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){if(!r.ok)throw new Error('PRTG answered '+r.status);return r.text();}).then(topParse);
+    }
+    if(!p){cb(null);return;}
+    p.then(function(l){if(!(typeof ED==='object'&&ED))TOPLS=l||[];cb(l||[]);},function(){cb(null);});
+  }
+  function topParse(t){
+    var d=new DOMParser().parseFromString(t,'text/html'), out=[];
+    [].forEach.call(d.querySelectorAll('.toplistsettings[data-subid]'),function(s){
+      var n=s.getAttribute('data-subid'), z=s.querySelector('.zoom'), nm=z&&z.getAttribute('title');
+      if(/^\d{1,2}$/.test(n)&&nm)out.push([parseInt(n,10),nm.replace(/[\u0000-\u001F<>\\"]/g,'').slice(0,40)]);
+    });
+    return out;
   }
   function sameUrl(a,b){
     function norm(x){var u=new URL(x,document.baseURI||location.href), l=[];u.searchParams.forEach(function(v,k){l.push(k+'='+v);});return u.pathname+'?'+l.sort().join('&');}
@@ -243,6 +268,7 @@ window.__MSK["table"]=function(ITEMID,ED){
       }).then(function(t){
         if(tok!==dataTok)return;
         var d=new DOMParser().parseFromString(t,'text/html'), nw=d.querySelector('.table-wrapper');
+        if(!nw&&/[?&]content=topdata(&|$)/.test(url)){R.cache[url]=TOPNONE;w.innerHTML=TOPNONE;w.__mstShown=url;return;}   /* 2.6.0: an empty or deleted top list */
         if(!nw)throw new Error('no table in PRTG\u2019s answer');
         R.cache[url]=nw.innerHTML;w.innerHTML=nw.innerHTML;w.__mstShown=url;
       }));
@@ -265,7 +291,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     askTool(url).then(function(t){
       if(tok!==dataTok)return;
       var d=new DOMParser().parseFromString(t,'text/html'), nw=d.querySelector('.table-wrapper');
-      if(nw){w.innerHTML=nw.innerHTML;w.__mstShown=url;}
+      w.innerHTML=nw?nw.innerHTML:TOPNONE;w.__mstShown=url;
     },function(){});
   }
   /* where PRTG will not build the table again (a public link, no sign-in), hide what can be hidden on the rows already there */
@@ -994,9 +1020,23 @@ window.__MSK["table"]=function(ITEMID,ED){
     menu(r1,'Top list',function(pop){   /* 2.5.0 */
       note(pop,'On a flow sensor (NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer) the table shows one of PRTG\u2019s top lists. On any other sensor, device or group it shows its usual list.');
       var w=pf(pop,'Shows'), g=el('div','seg');w.appendChild(g);
-      TOPS.forEach(function(o){var b=el('button','',esc(o[1]));b.type='button';b.setAttribute('data-v',o[0]);
-        b.addEventListener('click',function(){d.top=o[0];change();sync();});g.appendChild(b);});
-      syncs.push(function(){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===E().top);});});
+      function mark(){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===E().top);});}
+      /* 2.6.0: PRTG's three, the ones added on the sensor (by name), Off; a saved list no longer on the sensor says so */
+      function fill(list){
+        var have={}, cur=E(), opts=TOPS.slice(0,3);
+        opts.forEach(function(o){have[o[0]]=1;});
+        (list||[]).forEach(function(o){var k='t'+o[0];if(!have[k]){have[k]=1;opts.push([k,o[1],o[1]]);}});
+        if(/^t\d+$/.test(cur.top||'')&&!have[cur.top])opts.push([cur.top,(cur.topName||('Top list '+cur.top.slice(1)))+(list?' (not on this sensor)':''),cur.topName||'']);
+        opts.push(TOPS[3]);
+        g.textContent='';
+        opts.forEach(function(o){var b=el('button','',esc(o[1]));b.type='button';b.setAttribute('data-v',o[0]);
+          b.addEventListener('click',function(){d.top=o[0];if(o.length>2&&TOPS.every(function(t){return t[0]!==o[0];}))d.topName=o[2];else delete d.topName;change();sync();});
+          g.appendChild(b);});
+        mark();
+      }
+      syncs.push(mark);fill(null);
+      var info=el('div','note','Reading the sensor\u2019s top lists\u2026');pop.appendChild(info);
+      topLists(function(l){fill(l);info.textContent=!l?'The sensor\u2019s own top lists could not be read here, so only PRTG\u2019s three are shown.':(l.length?'':'This object has no top lists: the table shows its usual list.');});
       note(pop,'The number of rows is set in Sort and rows.');
     });
     menu(r1,'Title',function(pop){

@@ -30,7 +30,7 @@
   var TOPS=[['t1','Top talkers','1'],['t2','Top connections','2'],['t3','Top protocols','3'],['off','Off: the channels','']];
   var FILE={top:'t1',cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',
     count:10,statuses:[],mapTags:true,reqTag:'',nameHas:'',onlyValue:false,onlyFav:false,links:true,sortable:true,infoheader:true};
-  var DATAKEYS=['top','cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
+  var DATAKEYS=['top','topName','cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
   var DETAILKEYS=['font','size','tsize','pad','cellx','radius','dot','shadow','border','ts','talign','hs','caps','head','status','tint','stripes','lines','hover','ov'];
 
   /* a saved setting is used only if it is one of the known values; anything else is ignored */
@@ -50,7 +50,8 @@
     put('talign',(o.talign==='left'||o.talign==='center'||o.talign==='right')?o.talign:undefined);
     put('status',has(SHAPES,o.status)?o.status:undefined);
     put('sortBy',has(SORTS,o.sortBy)?o.sortBy:undefined);
-    put('top',has(TOPS,o.top)?o.top:undefined);
+    put('top',(has(TOPS,o.top)||/^t([4-9]|[1-9]\d)$/.test(o.top||''))?o.top:undefined);   /* 2.6.0: t4 and up: a top list added on the sensor */
+    put('topName',txt(o.topName,40));
     put('sortDir',(o.sortDir==='asc'||o.sortDir==='desc')?o.sortDir:undefined);
     ['border','showTitle','caps','head','tint','stripes','lines','hover','mapTags','onlyValue','onlyFav','links','sortable','infoheader','publicGear','flex'].forEach(function(b){put(b,bool(o[b]));});
     put('fw',int(o.fw,80,6000));put('fh',int(o.fh,50,6000));
@@ -156,7 +157,7 @@
     ['tableid','id'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});
     q.set('content',content);
     if(content==='topdata'){   /* 2.5.0: the flow top list: its kind, its title and the row count; its own columns and order */
-      var tp=TOPS.filter(function(t){return t[0]===c.top;})[0]||TOPS[0];
+      var tp=TOPS.filter(function(t){return t[0]===c.top;})[0]||(/^t\d+$/.test(c.top||'')?[c.top,c.topName||('Top list '+c.top.slice(1)),c.top.slice(1)]:TOPS[0]);
       ['columns','sortby'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});q.set('topnumber','live');   /* PRTG's preview says -1, and then ignores the kind */
       q.set('_subid',tp[2]||'1');q.set('links','false');q.set('sortable','false');q.set('refreshable','true');q.set('tabletitle',tp[2]?tp[1]:'Top talkers');
       if(c.count>0)q.set('count',String(c.count));
@@ -181,6 +182,30 @@
     }
     if(c.count>0)q.set('count',String(c.count));
     return u.pathname+'?'+q.toString();
+  }
+  /* 2.6.0: a flow sensor's top lists by name (PRTG's own three and the ones added on the sensor), read from PRTG's sensor overview
+     (about 70 KB: only when the Top list menu opens, and not on a public link). In Map Studio's Map designer Map Studio reads them
+     (ED.tops). cb gets [[number,name],...], or null when they could not be read */
+  var TOPLS=null, TOPNONE='<div class="mst-topnone">No data in this top list yet.</div>';
+  function topLists(cb){
+    var p=null, id;
+    if(typeof ED==='object'&&ED)p=ED.tops?ED.tops():null;
+    else if(TOPLS){cb(TOPLS);return;}
+    else{
+      id=root.getAttribute('objectid');
+      if(/^\d+$/.test(id||'')&&!isPublic()&&window.fetch)p=fetch('/controls/sensoroverview.htm?id='+id,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){if(!r.ok)throw new Error('PRTG answered '+r.status);return r.text();}).then(topParse);
+    }
+    if(!p){cb(null);return;}
+    p.then(function(l){if(!(typeof ED==='object'&&ED))TOPLS=l||[];cb(l||[]);},function(){cb(null);});
+  }
+  function topParse(t){
+    var d=new DOMParser().parseFromString(t,'text/html'), out=[];
+    [].forEach.call(d.querySelectorAll('.toplistsettings[data-subid]'),function(s){
+      var n=s.getAttribute('data-subid'), z=s.querySelector('.zoom'), nm=z&&z.getAttribute('title');
+      if(/^\d{1,2}$/.test(n)&&nm)out.push([parseInt(n,10),nm.replace(/[\u0000-\u001F<>\\"]/g,'').slice(0,40)]);
+    });
+    return out;
   }
   function sameUrl(a,b){
     function norm(x){var u=new URL(x,document.baseURI||location.href), l=[];u.searchParams.forEach(function(v,k){l.push(k+'='+v);});return u.pathname+'?'+l.sort().join('&');}
@@ -218,6 +243,7 @@
       }).then(function(t){
         if(tok!==dataTok)return;
         var d=new DOMParser().parseFromString(t,'text/html'), nw=d.querySelector('.table-wrapper');
+        if(!nw&&/[?&]content=topdata(&|$)/.test(url)){R.cache[url]=TOPNONE;w.innerHTML=TOPNONE;w.__mstShown=url;return;}   /* 2.6.0: an empty or deleted top list */
         if(!nw)throw new Error('no table in PRTG\u2019s answer');
         R.cache[url]=nw.innerHTML;w.innerHTML=nw.innerHTML;w.__mstShown=url;
       }));
@@ -240,7 +266,7 @@
     askTool(url).then(function(t){
       if(tok!==dataTok)return;
       var d=new DOMParser().parseFromString(t,'text/html'), nw=d.querySelector('.table-wrapper');
-      if(nw){w.innerHTML=nw.innerHTML;w.__mstShown=url;}
+      w.innerHTML=nw?nw.innerHTML:TOPNONE;w.__mstShown=url;
     },function(){});
   }
   /* where PRTG will not build the table again (a public link, no sign-in), hide what can be hidden on the rows already there */

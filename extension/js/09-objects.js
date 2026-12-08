@@ -2713,6 +2713,10 @@ try{
     c.push(r+' .dli span{color:'+muted+';min-width:0;overflow:hidden;text-overflow:ellipsis;}');
     c.push(r+' .dli b{font-weight:600;color:'+L.text+';margin-left:auto;padding-left:10px;}');
     c.push(r+' .dnone{color:'+muted+';}');
+    if(dnTop(D)){   /* 2.6.0 */
+      dnTopColors(L,cardFill).forEach(function(col,i){var k=(i===10)?'tx':'t'+i;c.push(r+' .dsvg .c-'+k+'{fill:none;stroke:'+col+';}');c.push(r+' .dli .c-'+k+'{background:'+col+';}');});
+      c.push(r+' .dlegend{gap:2px;font-size:0.85em;}');c.push(r+' .dli{line-height:1.25;}');   /* eleven rows */
+    }
     return c;
   }
   function donutCssPrtg(D,cls,L){
@@ -2777,6 +2781,84 @@ try{
       return null;
     }
     function polar(a,r){var t=(a-90)*Math.PI/180;return [50+r*Math.cos(t),50+r*Math.sin(t)];}
+    /* 2.6.0: a flow sensor's top list (C.top: PRTG's number of the list, 1 to 3 its own, 4 and up the ones added on the sensor) as
+       slices: the first ten places, then the rest and PRTG's Other row as one Other slice. PRTG answers /api/toplist.json; on Map
+       Studio's canvas (a sealed frame) Map Studio asks for it. With no data on a device or group the donut shows the sensor states. */
+    if(!C.top)root.__dnTop=(root.__dnTop||0)+1;   /* a top list still on its way is not drawn over the states */
+    if(C.top&&!C.states){
+      var oid=String(root.getAttribute('objectid')||''), tok=(root.__dnTop=(root.__dnTop||0)+1);
+      var PROTO={'1':'ICMP','6':'TCP','17':'UDP','47':'GRE','50':'ESP','58':'ICMPv6','132':'SCTP'};
+      var states=function(){var c3={},q;for(q in C)c3[q]=C[q];c3.states=true;donutRuntime(root,c3);};
+      var bytes=function(n){var u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&4>i){n/=1024;i++;}return [String(i?(n>=100?Math.round(n):Math.round(n*10)/10):Math.round(n)),u[i]];};
+      var host=function(a,p){a=String(a==null?'':a);var m=/^(.*?)\s*\(([^()]*)\)\s*$/.exec(a);a=m?(m[1]||m[2]):a.replace(/^\[|\]$/g,'');return a+((p!=null&&p!=='')?':'+p:'');};
+      var nice=function(k,v){return (k==='Protocol'&&PROTO[String(v)])?PROTO[String(v)]:String(v);};
+      var label=function(r,vk){
+        var k,rest=[],s='',src=r.SourceIP,dst=r.DestinationIP;
+        if(src!=null&&dst!=null)s=host(src,r.SourcePort)+' → '+host(dst,r.DestinationPort);
+        else if(src!=null)s=host(src,r.SourcePort);else if(dst!=null)s=host(dst,r.DestinationPort);
+        for(k in r){
+          if(k==='position'||k===vk||k==='SourceIP'||k==='DestinationIP'||(src!=null&&k==='SourcePort')||(dst!=null&&k==='DestinationPort'))continue;
+          if(r[k]!=null&&r[k]!==''&&String(r[k])!=='0'&&!/Interface$/.test(k))rest.push(nice(k,r[k]));   /* 0: none (an AS number, a VLAN) */
+        }
+        return (s?[s]:[]).concat(rest).join(' · ')||'–';
+      };
+      var full=function(r,vk){var k,o=[];for(k in r){if(k!=='position'&&k!==vk&&r[k]!=null&&r[k]!=='')o.push(k.replace(/([a-z])([A-Z])/g,'$1 $2')+': '+nice(k,r[k]));}return o.join('\n');};
+      var single=function(){try{var j=JSON.parse(findJson()||'{}'),b=(j&&j.objects)?j.objects:j,l=b&&b.sensors;return !!l&&l.length===1&&String(l[0].objid)===oid;}catch(x){return false;}};
+      var draw=function(j){
+        if(tok!==root.__dnTop)return;
+        var rows=(j&&j.data&&j.data.topdata)||[], vk=null, i, k, total=0, other=0, shown=[];
+        if(rows.length&&rows[0].Size!==undefined)vk='Size';
+        for(i=0;rows.length>i&&!vk;i++)for(k in rows[i]){if(k!=='position'&&typeof rows[i][k]==='number'){vk=k;break;}}
+        if(!rows.length||!vk){if(single())say('No data in this top list yet');else states();return;}
+        rows.forEach(function(r){total+=Number(r[vk])||0;if(typeof r.position!=='number')other+=Number(r[vk])||0;});
+        rows.filter(function(r){return typeof r.position==='number';}).sort(function(a,b){return a.position-b.position;}).forEach(function(r,n){
+          var v=Number(r[vk])||0;if(10>n)shown.push(['t'+n,(n+1)+'. '+label(r,vk),v,full(r,vk)]);else other+=v;
+        });
+        if(other>0)shown.push(['tx','Other',other,'Everything else']);
+        var R=46, t=Math.max(8,Math.min(60,Number(C.thick)||28)), sw=R*t/100, rm=R-sw/2, ri=R-sw, gap=Math.max(0,Math.min(10,Number(C.gap)||0)), a=0;
+        var fmt=function(v){return vk==='Size'?bytes(v).join(' '):String(v);};
+        clear(svg);svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('role','img');
+        svg.appendChild(el('circle',{cx:50,cy:50,r:rm,'stroke-width':sw,'class':'dtrack'}));
+        if(total>0)shown.forEach(function(s){
+          var span=360*s[2]/total, pct=Math.round(1000*s[2]/total)/10, node;
+          if(s[2]>0){
+            if(shown.length===1){node=el('circle',{cx:50,cy:50,r:rm,'stroke-width':sw,'class':'c-'+s[0]});}
+            else{var g=Math.min(gap,span*0.6), a0=a+g/2, a1=a+span-g/2, p0=polar(a0,rm), p1=polar(a1,rm);
+              node=el('path',{d:'M'+p0[0].toFixed(3)+' '+p0[1].toFixed(3)+' A'+rm.toFixed(3)+' '+rm.toFixed(3)+' 0 '+((a1-a0)>180?1:0)+' 1 '+p1[0].toFixed(3)+' '+p1[1].toFixed(3),'stroke-width':sw,'class':'c-'+s[0]});}
+            node.appendChild(el('title',{},s[1]+': '+fmt(s[2])+' ('+pct+'%)'+(s[3]?'\n'+s[3]:'')));svg.appendChild(node);
+          }
+          s[4]=pct;a+=span;
+        });
+        if(C.center!=='none'){
+          var tv=vk==='Size'?bytes(total):[String(total),''], value=tv[0], caption=String(C.caption||'')||((tv[1]?tv[1]+' ':'')+'in total');
+          var fsv=Math.min(ri*0.62,ri*1.5/Math.max(2,value.length)), fsc=Math.max(3.2,ri*0.19), showCap=ri>13;
+          var blockH=fsv*0.72+(showCap?fsc*1.5:0), vy=50-blockH/2+fsv*0.72;
+          svg.appendChild(el('text',{x:50,y:vy.toFixed(2),'text-anchor':'middle','class':'dv','font-size':fsv.toFixed(2)},value));
+          if(showCap)svg.appendChild(el('text',{x:50,y:(vy+fsc*1.55).toFixed(2),'text-anchor':'middle','class':'dl','font-size':fsc.toFixed(2)},caption));
+        }
+        clear(legend);
+        shown.forEach(function(s){
+          var row=document.createElement('div');row.className='dli';
+          var dot=document.createElement('i');dot.className='c-'+s[0];row.appendChild(dot);
+          var nm=document.createElement('span');nm.textContent=s[1];nm.title=s[1]+(s[3]?'\n'+s[3]:'');row.appendChild(nm);
+          if(C.showCounts){var ct=document.createElement('b');ct.textContent=(s[4]||0)+'%';row.appendChild(ct);}
+          legend.appendChild(row);
+        });
+        root.setAttribute('data-donut','ok');root.setAttribute('data-total',String(total));
+      };
+      if(!/^\d+$/.test(oid)){states();return;}
+      if(location.protocol==='about:'){
+        var mid='dn'+Math.random().toString(36).slice(2);
+        var on=function(e){var d=e.data;if(!d||d.type!=='pm-toplist-r'||d.id!==mid)return;window.removeEventListener('message',on);
+          if(!d.ok){if(tok===root.__dnTop)states();return;}try{draw(JSON.parse(d.text||'{}'));}catch(x){if(tok===root.__dnTop)say('Could not read the top list');}};
+        window.addEventListener('message',on);
+        try{window.top.postMessage({type:'pm-toplist',id:mid,obj:oid,subid:String(C.top)},'*');}catch(x){states();}
+      }else if(window.fetch){
+        fetch('/api/toplist.json?id='+oid+'&topnumber=live&subid='+encodeURIComponent(C.top),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}})
+          .then(function(r){return r.json();}).then(draw,function(){if(tok===root.__dnTop)say('Could not read the top list');});
+      }
+      return;
+    }
     /* 1.9.2: PRTG's hover preview in the map designer asks for 5 rows only (count: 5 in _Prtg.Maps.js), so the counts there were of 5 sensors.
        Inside that box (.previewloading) the object asks PRTG once for all of them and draws again; maps and the canvas are unchanged. */
     if(!C.full&&root.closest&&root.closest('.previewloading')&&window.fetch){
@@ -2843,7 +2925,18 @@ try{
   function donutConfig(D){
     return {mode:D.mode==='alarms'?'alarms':'all',center:(D.center==='percentup'||D.center==='none')?D.center:'total',
       caption:String(D.caption||'').replace(/["<>\\]/g,'').slice(0,24),thick:Math.max(8,Math.min(60,Number(D.thick)||28)),gap:Math.max(0,Math.min(10,Number(D.gap)||0)),
-      showCounts:!!D.showCounts,hideZero:!!D.hideZero};
+      showCounts:!!D.showCounts,hideZero:!!D.hideZero,top:dnTop(D)||undefined};
+  }
+  /* 2.6.0: which flow top list the donut shows (PRTG's number of the list), or 0 for the sensor states */
+  function dnTop(D){var n=parseInt(D.top,10);return (n>0&&100>n)?n:0;}
+  /* 2.6.0: a top list's slices: five shades of the look's accent, five of a second colour (teal, else violet or pink) far from it, and Other in the track's grey */
+  function dnTopColors(L,cardFill){
+    function rgb(h){h=String(h).replace('#','');return [parseInt(h.substr(0,2),16)||0,parseInt(h.substr(2,2),16)||0,parseInt(h.substr(4,2),16)||0];}
+    function far(a,b){var x=rgb(a),y=rgb(b);return Math.abs(x[0]-y[0])+Math.abs(x[1]-y[1])+Math.abs(x[2]-y[2]);}
+    var a=/^#[0-9a-fA-F]{6}$/.test(L.accent||'')?L.accent:'#185FA5', b=['#0D9488','#7C3AED','#DB2777'].filter(function(p){return far(p,a)>=90;})[0]||'#DB2777', out=[];
+    [a,b].forEach(function(c){out.push(blend(c,'#000000',0.35),blend(c,'#000000',0.15),c,blend(c,'#FFFFFF',0.3),blend(c,'#FFFFFF',0.55));});
+    out.push(blend(cardFill.charAt(0)==='#'?cardFill:'#FFFFFF',L.text,0.25));
+    return out;
   }
   function donutScript(D){
     if(D.engine!=='ring')return '';
