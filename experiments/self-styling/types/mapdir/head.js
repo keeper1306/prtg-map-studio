@@ -7,7 +7,7 @@
      colours, not looks) */
   var LOOKS=__LOOKS__;
   var LOOKNAMES=__LOOKNAMES__;
-  function lookCols(L){return {bg:L.card?L.bg:'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
+  function lookCols(L){return {bg:L.bg||'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
   var NAVS=[['show','The map itself, full screen'],['map','The map’s page in PRTG (with its tabs)'],['new','The map in the new interface']];
   var COLKEYS=['bg','card','text','muted','line','accent','onAcc'];
   function clean(o){

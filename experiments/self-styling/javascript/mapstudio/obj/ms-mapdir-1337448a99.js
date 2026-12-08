@@ -122,7 +122,7 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     "Dashboard dark":{"font":"Roboto","size":13,"card":true,"bg":"#050F33","border":"#16264F","bw":1,"radius":8,"shadow":"none","ts":"heading","tbg":"#050F34","tfg":"#CAE2FA","tsize":15,"hs":"plain","hbg":"#F7F8FA","hfg":"#C6E0FB","caps":false,"text":"#FFFFFF","muted":"#C6DDF7","link":"#00ADEF","line":"#13224D","hover":"#0B1A45","zebra":"","pad":10,"cellx":12,"dot":12,"accent":"#00ADEF","status":"dot"}
   };
   var LOOKNAMES=["Corporate blue","PRTG new UI","Clean card","Light card","Minimal","Minimal dark","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Dark card","Wall display","Brand navy","Dashboard light","Dashboard dark"];
-  function lookCols(L){return {bg:L.card?L.bg:'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
+  function lookCols(L){return {bg:L.bg||'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
   var NAVS=[['show','The map itself, full screen'],['map','The map\u2019s page in PRTG (with its tabs)'],['new','The map in the new interface']];
   var COLKEYS=['bg','card','text','muted','line','accent','onAcc'];
   function clean(o){

@@ -59,8 +59,8 @@ window.__MSK["donut"]=function(ITEMID,ED){
       c:{up:'#2BF5E1',warning:'#FFD166',down:'#FF6B9D',unusual:'#FFD166',paused:'#8FA3B8',unknown:'#8FA3B8'}},
     'Light card':{stage:'#EDF0F4'},
     'Dark card':{muted:'#A9B7CA',cardBg:'#1E293B',border:'#334155',titleBg:'#0F172A',titleColor:'#F1F5F9',headBg:'#243047',headColor:'#94A3B8',text:'#E2E8F0',link:'#38BDF8',line:'#334155',hover:'#2A3A55',zebraBg:'#243047',stage:'#171926'},
-    'Minimal':{card:false,titleStyle:'heading',titleSize:14,headStyle:'plain',line:'#E5E7EB',hover:'#F8FAFC',pad:7,size:13},
-    'Minimal dark':{card:false,titleStyle:'heading',titleSize:14,headStyle:'plain',titleText:'#F1F5F9',titleColor:'#F1F5F9',headColor:'#CBD5E1',text:'#F1F5F9',muted:'#CBD5E1',link:'#38BDF8',line:'#475569',hover:'#1E293B',stage:'#171926',pad:7,size:13},   /* 2.1.0: see-through, light text for dark map backgrounds */
+    'Minimal':{card:false,cardPad:8,titleStyle:'heading',titleSize:14,headStyle:'plain',line:'#E5E7EB',hover:'#F8FAFC',pad:7,size:13},
+    'Minimal dark':{card:false,cardPad:8,titleStyle:'heading',titleSize:14,headStyle:'plain',titleText:'#F1F5F9',titleColor:'#F1F5F9',headColor:'#CBD5E1',text:'#F1F5F9',muted:'#CBD5E1',link:'#38BDF8',line:'#475569',hover:'#1E293B',stage:'#171926',pad:7,size:13},   /* 2.1.0: see-through, light text for dark map backgrounds */
     'Wall display':{muted:'#A9B7CA',size:18,pad:13,dot:16,cardBg:'#0F172A',border:'#1E293B',titleBg:'#007DB8',titleColor:'#FFFFFF',titleSize:18,headBg:'#1E293B',headColor:'#94A3B8',text:'#F1F5F9',link:'#38BDF8',line:'#243047',hover:'#1E293B',zebraBg:'#111C33',stage:'#0B1220'}
     ,'Brand navy':{cardBg:'#0A1742',border:'#1B2B63',bw:1,radius:10,shadow:'none',titleStyle:'heading',titleText:'#E6ECF8',titleSize:16,cardPad:14,
       headStyle:'plain',headColor:'#8C9AC2',headUpper:true,text:'#E6ECF8',link:'#00AEEF',line:'#1B2B63',hover:'#101F52',pad:10,cellX:10,
@@ -211,7 +211,7 @@ window.__MSK["donut"]=function(ITEMID,ED){
   function dnLook(name,c){var l=lookOf(name);l.c=Object.assign({},c||dnPrtgC());return l;}
   function dEffLook(D){
     var L=D.look;
-    if(L.mode==='prtg'&&D.engine==='ring'){var m=lookOf('Minimal');m.name='PRTG default';if(L.c)m.c=Object.assign({},L.c);return m;}
+    if(L.mode==='prtg'&&D.engine==='ring'){var m=lookOf('Minimal');m.name='PRTG default';m.cardPad=0;if(L.c)m.c=Object.assign({},L.c);return m;}
     return L;
   }
   function dClassOf(D){return 'pdn_'+slugOf(D.name);}

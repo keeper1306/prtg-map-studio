@@ -2145,7 +2145,7 @@ try{
       c=JSON.parse(JSON.stringify(gearCfg(it)||{}));
       (LOOKCLEAR[T.t]||LOOKCLEAR.kit).forEach(function(x){delete c[x];});
       c.look=n;
-      if(T.t==='mapdir'&&window.OBJAPI&&OBJAPI.lookOf){L=OBJAPI.lookOf(n);c.bg=L.card?L.cardBg:'#FFFFFF';c.card=L.hover||L.cardBg;c.text=L.text;c.muted=L.muted;c.line=L.line;c.accent=L.accent;c.onAcc=inkOn_(L.accent);}
+      if(T.t==='mapdir'&&window.OBJAPI&&OBJAPI.lookOf){L=OBJAPI.lookOf(n);c.bg=L.card?L.cardBg:(L.stage||L.cardBg||'#FFFFFF');c.card=L.hover||L.cardBg;c.text=L.text;c.muted=L.muted;c.line=L.line;c.accent=L.accent;c.onAcc=inkOn_(L.accent);}
       gearSet(it,c);
       if(TPLED.id===it.id)gearRefresh(it);
       k++;
