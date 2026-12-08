@@ -39,7 +39,7 @@ window.__MSK["panel"]=function(ITEMID,ED){
   var GRAPHS=[['g0','Live'],['g1','2 days'],['g2','30 days']];
   var SHADOWS=[['none','None'],['soft','Soft'],['strong','Strong'],['glow','Glow']];
   var OV=['bg','border','text','muted','acc','line','inset','tbg','tfg'];
-  var BASE={look:'Corporate blue',gsrc:'own',gch:'',g0:true,g1:true,g2:true,bot:'auto',rows:5,head:true,name:true,val:true,title:'',publicGear:false};
+  var BASE={look:'Corporate blue',gsrc:'own',gch:'',g0:true,g1:true,g2:true,bot:'auto',rows:5,head:true,name:true,val:true,title:'',publicGear:false,flex:false};
   /* what picking a look clears: what was chosen one by one about its colours and box */
   var DETAILKEYS=['font','size','radius','shadow','border','ov'];
   /* PRTG's own status colours, for the channels (a channel's status number in PRTG's answer) */
@@ -52,7 +52,8 @@ window.__MSK["panel"]=function(ITEMID,ED){
     put('font',has(FONTS,o.font)?o.font:undefined);
     put('size',int(o.size,10,24));put('radius',int(o.radius,0,40));put('rows',int(o.rows,1,10));
     put('shadow',has(SHADOWS,o.shadow)?o.shadow:undefined);put('bot',has(BOTS,o.bot)?o.bot:undefined);
-    ['g0','g1','g2','head','name','val','border','publicGear'].forEach(function(k){put(k,bool(o[k]));});
+    put('fw',int(o.fw,80,6000));put('fh',int(o.fh,50,6000));
+    ['g0','g1','g2','head','name','val','border','publicGear','flex'].forEach(function(k){put(k,bool(o[k]));});
     put('title',txt(o.title,80));put('gch',txt(o.gch,80));
     put('gsrc',(o.gsrc==='own'||o.gsrc==='prtg')?o.gsrc:undefined);
     if(o.ov&&typeof o.ov==='object'){v={};OV.forEach(function(k){var h=(k==='bg'&&o.ov.bg==='none')?'none':hex(o.ov[k]);if(h)v[k]=h;});if(Object.keys(v).length)c.ov=v;}
@@ -70,12 +71,20 @@ window.__MSK["panel"]=function(ITEMID,ED){
       tbg:ov.tbg||L.tbg,tfg:ov.tfg||L.tfg,ts:L.ts,base:base};
   }
   var LAST=null;
+  /* Fixed | Flexible (2.4.1), as the other objects: Flexible makes the words and spacing grow and shrink with the box, measured
+     against the size it had when Flexible was chosen; the text never goes under 9 px */
+  function flexScale(c){
+    if(!c.flex||!c.fw||!c.fh)return 1;
+    var w=root.clientWidth, h=root.clientHeight;
+    if(!w||!h)return 1;
+    return Math.max(9/c.size,Math.min(4,Math.min(w/c.fw,h/c.fh)));
+  }
   function apply(d){
     var c=eff(clean(d)), K=colsOf(c), st=root.style, cls=root.classList, nm=root.querySelector('.msp-nm');
     function v(n,x){st.setProperty(n,x);}
     LAST=d;
     loadFont(c.font);
-    v('--ms-font',fontStack(c.font));v('--ms-size',c.size+'px');v('--ms-rad',c.radius+'px');
+    v('--ms-font',fontStack(c.font));v('--ms-size',(Math.round(c.size*flexScale(c)*10)/10)+'px');v('--ms-rad',c.radius+'px');
     v('--ms-bw',K.box&&c.border?'1px':'0px');v('--ms-pad',K.box?'12px':'4px');
     v('--c-card',K.card);v('--c-border',K.border);v('--c-text',K.text);v('--c-muted',K.muted);v('--c-line',K.line);v('--c-acc',K.acc);
     v('--c-inset',K.inset);v('--c-tbg',K.tbg);v('--c-tfg',K.tfg);v('--ms-shadow',K.box?shadowCss(c.shadow,K.acc):'none');
@@ -105,12 +114,16 @@ window.__MSK["panel"]=function(ITEMID,ED){
   }
   function graphsNow(c,K){
     if(inPreview())return;
-    var pub=isPublic(), own=c.gsrc!=='prtg'&&!pub&&location.protocol!=='about:';
+    var cv=onCanvas(), pub=!cv&&isPublic(), own=c.gsrc!=='prtg'&&!pub;
     [].forEach.call(root.querySelectorAll('.msp-g'),function(g){
       if(g.style.display==='none')return;
       var gi=g.querySelector('.msp-gi');
-      if(own)drawOwn(g,gi,c,K).catch(function(){picture(gi,c,K,pub);});
-      else picture(gi,c,K,pub);
+      /* on Map Studio's canvas PRTG's picture cannot load (no sign-in there): it is hidden at once, and a graph that cannot be had
+         shows a sample line */
+      if(cv)gi.classList.add('msp-own');
+      function fall(){if(cv)paint(g,gi,c,K,sample(g.getAttribute('data-g')),'',false);else picture(gi,c,K,pub);}
+      if(own)drawOwn(g,gi,c,K).catch(fall);
+      else fall();
     });
   }
   function ownOff(gi){var s=gi.querySelector('svg.msp-sv');if(s)s.parentNode.removeChild(s);}
@@ -146,13 +159,31 @@ window.__MSK["panel"]=function(ITEMID,ED){
   var PER={'0':{rng:7200,avg:0,ttl:60,lab:'2 h'},'1':{rng:172800,avg:900,ttl:600,lab:'2 days'},'2':{rng:2592000,avg:14400,ttl:3600,lab:'30 days'}};
   function pad2(n){return (10>n?'0':'')+n;}
   function dstr(d){return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'-'+pad2(d.getHours())+'-'+pad2(d.getMinutes())+'-'+pad2(d.getSeconds());}
+  /* 2.4.1: Map Studio's canvas shows the panel in a sealed frame (about:srcdoc) that cannot ask PRTG itself: there Map Studio
+     asks for it (as for its Graph object, 'pm-hist'), and if that fails the graphs show sample lines, never PRTG's white pictures */
+  function onCanvas(){return location.protocol==='about:';}
+  function askTool(path,params){
+    return new Promise(function(res,rej){
+      var id='msp'+Math.random().toString(36).slice(2);
+      function on(e){var d=e.data;if(!d||d.type!=='pm-hist-r'||d.id!==id)return;window.removeEventListener('message',on);if(d.ok)res(d.json);else rej(new Error('no'));}
+      window.addEventListener('message',on);
+      try{window.top.postMessage({type:'pm-hist',id:id,path:path,params:params},'*');}catch(e){rej(e);return;}
+      setTimeout(function(){window.removeEventListener('message',on);rej(new Error('late'));},15000);
+    });
+  }
+  function sample(gid){
+    var n=60, out=[], i, s=+gid+1;
+    for(i=0;n>i;i++)out.push(40+18*Math.sin(i/(4+s))+10*Math.sin(i*s/2.3)+(i%(7+s)===0?22:0));
+    return out;
+  }
   function hist(gid){
     var P=PER[gid], id=root.getAttribute('objectid'), ck='h:'+id+':'+gid, now=Date.now(), hit=R.cache[ck], q;
     if(hit&&(now-hit.t)/1000< P.ttl)return Promise.resolve(hit.rows);
-    q='id='+encodeURIComponent(id)+'&avg='+P.avg+'&sdate='+dstr(new Date(now-P.rng*1000))+'&edate='+dstr(new Date(now))+'&usecaption=1';
-    return fetch('/api/historicdata.json?'+q,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){
+    var p={id:id,avg:String(P.avg),sdate:dstr(new Date(now-P.rng*1000)),edate:dstr(new Date(now)),usecaption:'1'};
+    q=Object.keys(p).map(function(k){return k+'='+encodeURIComponent(p[k]);}).join('&');
+    return (onCanvas()?askTool('/api/historicdata.json',p):fetch('/api/historicdata.json?'+q,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){
       if(!r.ok)throw new Error(r.status);return r.json();
-    }).then(function(j){var rows=(j&&j.histdata)||[];R.cache[ck]={t:now,rows:rows};return rows;});
+    })).then(function(j){var rows=(j&&j.histdata)||[];R.cache[ck]={t:now,rows:rows};return rows;});
   }
   /* which channel: the one chosen, else the sensor's own (the channel whose value is the one the panel shows), else the first */
   function chanKey(rows,c){
@@ -167,33 +198,37 @@ window.__MSK["panel"]=function(ITEMID,ED){
   function drawOwn(g,gi,c,K){
     var gid=g.getAttribute('data-g');
     return hist(gid).then(function(rows){
-      var key=chanKey(rows,c), w=Math.max(40,gi.clientWidth), h=Math.max(30,gi.clientHeight), v, lo=null, hi=null, n, path='', area='', seg=[], i, x, y, sv, top=6, bot=4;
+      var key=chanKey(rows,c);
       if(!key)throw new Error('no channel');
-      v=rows.map(function(r){var s=r[key];return (s===''||s==null||isNaN(+s))?null:+s;});
-      v.forEach(function(x){if(x===null)return;if(lo===null||lo>x)lo=x;if(hi===null||x>hi)hi=x;});
-      var none=lo===null;
-      if(none){lo=0;hi=1;}
-      if(lo>0)lo=0;if(hi===lo)hi=lo+1;
-      n=v.length;
-      function flush(){if(seg.length){path+='M'+seg.join('L');area+='M'+seg[0].split(',')[0]+','+(h-bot)+'L'+seg.join('L')+'L'+seg[seg.length-1].split(',')[0]+','+(h-bot)+'Z';}seg=[];}
-      for(i=0;n>i;i++){
-        if(v[i]===null){flush();continue;}
-        x=(n>1?i*(w-2)/(n-1):w/2)+1;y=top+(h-top-bot)*(1-(v[i]-lo)/(hi-lo));
-        seg.push(x.toFixed(1)+','+y.toFixed(1));
-      }
-      flush();
-      gi.__k='own';
-      [].forEach.call(gi.querySelectorAll('img.msp-im'),function(o){o.parentNode.removeChild(o);});
-      sv=gi.querySelector('svg.msp-sv');
-      if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','msp-sv');gi.appendChild(sv);}
-      sv.setAttribute('viewBox','0 0 '+w+' '+h);sv.setAttribute('preserveAspectRatio','none');
-      sv.innerHTML='<path d="M0,'+(h-bot)+'H'+w+'" stroke="'+K.line+'" stroke-width="1" fill="none"></path>'+
-        '<path d="'+area+'" fill="'+K.acc+'" fill-opacity=".16" stroke="none"></path>'+
-        '<path d="'+path+'" fill="none" stroke="'+K.acc+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>'+
-        (none?'<text x="'+(w/2)+'" y="'+(h/2+4)+'" text-anchor="middle" fill="'+K.muted+'" font-size="12" font-family="'+esc(c.font)+',Arial,sans-serif">No data yet</text>':'');
-      gi.classList.add('msp-own');
-      g.setAttribute('title',key.replace(/\s*\((speed|volume)\)$/i,'')+', last '+PER[gid].lab);
+      paint(g,gi,c,K,rows.map(function(r){var s=r[key];return (s===''||s==null||isNaN(+s))?null:+s;}),key,true);
     });
+  }
+  /* one graph: v the values (null: a gap), key the channel's name ('' for sample lines) */
+  function paint(g,gi,c,K,v,key,real){
+    var gid=g.getAttribute('data-g'), w=Math.max(40,gi.clientWidth), h=Math.max(30,gi.clientHeight), lo=null, hi=null, n, path='', area='', seg=[], i, x, y, sv, top=6, bot=4, none;
+    v.forEach(function(x){if(x===null)return;if(lo===null||lo>x)lo=x;if(hi===null||x>hi)hi=x;});
+    none=lo===null;
+    if(none){lo=0;hi=1;}
+    if(lo>0)lo=0;if(hi===lo)hi=lo+1;
+    n=v.length;
+    function flush(){if(seg.length){path+='M'+seg.join('L');area+='M'+seg[0].split(',')[0]+','+(h-bot)+'L'+seg.join('L')+'L'+seg[seg.length-1].split(',')[0]+','+(h-bot)+'Z';}seg=[];}
+    for(i=0;n>i;i++){
+      if(v[i]===null){flush();continue;}
+      x=(n>1?i*(w-2)/(n-1):w/2)+1;y=top+(h-top-bot)*(1-(v[i]-lo)/(hi-lo));
+      seg.push(x.toFixed(1)+','+y.toFixed(1));
+    }
+    flush();
+    gi.__k='own';
+    [].forEach.call(gi.querySelectorAll('img.msp-im'),function(o){o.parentNode.removeChild(o);});
+    sv=gi.querySelector('svg.msp-sv');
+    if(!sv){sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.setAttribute('class','msp-sv');gi.appendChild(sv);}
+    sv.setAttribute('viewBox','0 0 '+w+' '+h);sv.setAttribute('preserveAspectRatio','none');
+    sv.innerHTML='<path d="M0,'+(h-bot)+'H'+w+'" stroke="'+K.line+'" stroke-width="1" fill="none"></path>'+
+      '<path d="'+area+'" fill="'+K.acc+'" fill-opacity=".16" stroke="none"></path>'+
+      '<path d="'+path+'" fill="none" stroke="'+K.acc+'" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>'+
+      (none?'<text x="'+(w/2)+'" y="'+(h/2+4)+'" text-anchor="middle" fill="'+K.muted+'" font-size="12" font-family="'+esc(c.font)+',Arial,sans-serif">No data yet</text>':'');
+    gi.classList.add('msp-own');
+    g.setAttribute('title',real?key.replace(/\s*\((speed|volume)\)$/i,'')+', last '+PER[gid].lab:'Sample line: the map in PRTG shows the sensor\u2019s history');
   }
 
   /* ---------- the bottom: a top list or the channels, from the JSON PRTG writes into the object ---------- */
@@ -868,7 +903,7 @@ window.__MSK["panel"]=function(ITEMID,ED){
     });
     U.r2.appendChild(w);return w;
   }
-  /* ---------- the Sensor panel's bar, as every object's: Looks, Colors, Panel; below: font, text size, corners ---------- */
+  /* ---------- the Sensor panel's bar, as every object's: Looks, Colors, Panel; below: font, text size, corners, Fixed | Flexible ---------- */
   function barMenus(U){
     var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pf=U.pf, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note;
     function K(){return colsOf(E());}
@@ -923,13 +958,15 @@ window.__MSK["panel"]=function(ITEMID,ED){
     lab(r2,'Font',sel(FONTS.map(function(f){return [f[0],f[1]];}),'font','s'));
     numBox(r2,'Text','size',10,24);
     numBox(r2,'Corners','radius',0,40);
+    U.sep(r2);
+    U.flexSeg(r2,'The words keep their size','The words grow and shrink with the box');
   }
-  /* the graphs are asked again at the box's new size (signed in) once a resize has settled */
+  /* after a resize: Flexible sizes the words again, and the graphs are drawn (or asked, signed in) at the box's new size */
   if(window.ResizeObserver&&!(typeof ED==='object'&&ED)){
     var pW=0, pH=0;
     new ResizeObserver(function(){
       var w=root.clientWidth, h=root.clientHeight;if(!w||!h||(Math.abs(w-pW)< 10&&Math.abs(h-pH)< 10))return;pW=w;pH=h;
-      if(LAST!==null){var c=eff(clean(LAST));graphsLater(c,colsOf(c));}
+      if(LAST!==null)apply(LAST);
     }).observe(root);
   }
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */

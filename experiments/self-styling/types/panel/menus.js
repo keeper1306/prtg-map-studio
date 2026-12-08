@@ -1,4 +1,4 @@
-  /* ---------- the Sensor panel's bar, as every object's: Looks, Colors, Panel; below: font, text size, corners ---------- */
+  /* ---------- the Sensor panel's bar, as every object's: Looks, Colors, Panel; below: font, text size, corners, Fixed | Flexible ---------- */
   function barMenus(U){
     var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pf=U.pf, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note;
     function K(){return colsOf(E());}
@@ -53,4 +53,6 @@
     lab(r2,'Font',sel(FONTS.map(function(f){return [f[0],f[1]];}),'font','s'));
     numBox(r2,'Text','size',10,24);
     numBox(r2,'Corners','radius',0,40);
+    U.sep(r2);
+    U.flexSeg(r2,'The words keep their size','The words grow and shrink with the box');
   }
