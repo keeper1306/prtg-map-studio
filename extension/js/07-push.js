@@ -3921,9 +3921,8 @@ try{
   $('pushconnect').addEventListener('click',connect);
   $('pushreview').addEventListener('click',reviewGo);
   $('pushgo').addEventListener('click',push);
-  /* 2.4.3: the scaled copy waits behind its own button */
-  $('scopen').addEventListener('click',function(){var b=$('scbox'), open=b.hidden;b.hidden=!open;this.setAttribute('aria-expanded',String(open));
-    this.textContent=open?'Hide the copy for another screen size':'Copy this map for another screen size';if(open){try{scSync();}catch(e){}}});
+  /* 2.4.3: the scaled copy waits behind its own fold (2.4.4: a fold like More options) */
+  $('scfold').addEventListener('toggle',function(){if(this.open){try{scSync();}catch(e){}}});
   /* 1.39.2: the result of the last publish goes once it no longer says how things are: another map, another step, or (after a
      publish that worked) a change on the canvas */
   $('pushmap').addEventListener('change',resultClear);

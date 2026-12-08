@@ -2189,7 +2189,9 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 #pushresult{margin:0 0 8px;padding:10px 12px;border:1px solid var(--ms-border);border-radius:8px;background:var(--ms-btn);color:var(--ms-text);font-size:13px;line-height:1.45;max-height:40vh;overflow:auto}
 #pushresult[hidden]{display:none}
 #pushresult:has(+.row>#pushgo[hidden]){margin-bottom:0}
-#scbox[hidden]{display:none}
+/* 2.4.4: the scaled copy folds like More options; inside the fold its box draws no frame of its own */
+#scfold .scbox{margin-top:0;padding:0;border:0;background:none;box-shadow:none}
+#scfold .scbox .sch{display:none}
 #pushresult b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
 #pushresult span{display:block}
 #pushresult small{display:block;margin-top:6px;font-size:11px;color:var(--ms-muted)}
@@ -2533,8 +2535,9 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
     <p class="note pst" id="pushmsg"></p>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pushforget" type="button" hidden>Forget what was published</button></div>
     <p class="note" id="pushforgetnote" hidden>Use this if you deleted the pushed items in PRTG by hand. The next push then adds everything as new.</p>
-    <div class="row" style="margin-top:14px"><button class="btn ghost" id="scopen" type="button" aria-expanded="false">Copy this map for another screen size</button></div>
-    <div id="scbox" class="scbox" hidden>
+    <details class="subsec" id="scfold" style="margin-top:14px">
+    <summary>Copy to another screen size</summary>
+    <div id="scbox" class="scbox">
       <div class="sch">Scaled copy for another screen</div>
       <p class="note pst">Makes a new map in PRTG in another size and adds everything on this canvas to it, resized to fit: the spaces stretch to the new shape and each item keeps its own shape. The map above is not changed. <span id="scfrom"></span></p>
       <label for="scsize">Size</label><select id="scsize"></select>
@@ -2543,6 +2546,7 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="scgo" type="button" disabled>Make the scaled copy</button></div>
       <p class="note pst" id="scmsg"></p>
     </div>
+    </details>
   </fieldset>
     <div class="grp">Layout</div>
 
