@@ -13,7 +13,8 @@
       pfText(U,b,'Scale from','min','0',20);pfText(U,b,'to','max','automatic',20);
       pfText(U,b,'Warning from','warn','the channel’s limit',20);pfText(U,b,'Error from','error','the channel’s limit',20);
       var i=part(['interface']);
-      pfText(U,i,'Link speed in Mbit/s (blank = compare with the peak)','cap','',20);
+      pfText(U,i,'Link speed: in and out show their % of it (1 Gbit/s, or 100 for Mbit/s; blank = bars against the peak)','cap','1 Gbit/s',20);
+      U.note(i,'PRTG does not tell objects how fast an interface is, so type it here.');
       var s=part(['string']);
       pfText(U,s,'Remove this text first','strip','^Status:\\s*',80);
       pfText(U,s,'Green when the message contains','okW','OK, Running',80);

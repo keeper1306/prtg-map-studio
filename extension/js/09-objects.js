@@ -3989,7 +3989,9 @@ try{
         var mm=String(s||'').replace(/,/g,'').match(/([\d.]+)\s*([kMGT]?)bit\/s/i);
         return mm?+mm[1]*({'':1e-6,k:1e-3,m:1,g:1e3,t:1e6}[mm[2].toLowerCase()]):null;
       };
-      var cap=num(C.cap);
+      /* 2.11.0: the link speed may be typed as Mbit/s (1000) or with its unit (1 Gbit/s, 100M); each line then shows its share */
+      var cap=(function(v){var mm=String(v==null?'':v).replace(/,/g,'.').match(/^\s*([\d.]+)\s*([kMGT]?)/i);if(!mm||!(+mm[1]>0))return null;return +mm[1]*({'':1,k:1e-3,m:1,g:1e3,t:1e6}[mm[2].toLowerCase()]);})(C.cap);
+      var pct=function(c){var mb=cap&&c?toMbit(c.lastvalue):null;if(mb===null||mb===undefined)return '';var p=100*mb/cap;return ' <span class="tl-pct" style="opacity:.7;font-size:.75em;font-weight:500">'+(p< 10?fmt(Math.round(p*10)/10):Math.round(p))+' %</span>';};
       var util=function(c){
         if(!c)return 0;
         if(cap){var mb=toMbit(c.lastvalue);if(mb!==null)return Math.min(1,mb/cap);}
@@ -3998,9 +4000,9 @@ try{
       };
       var line=function(arrow,col,c){
         var vc=c&&chanState(c)!=='up'?C.c[chanState(c)]:C.text;
-        return '<span class="tl-arr" style="color:'+col+'">'+arrow+'</span><div class="tl-mini"><div style="width:'+Math.max(1,100*util(c)).toFixed(1)+'%;background:'+col+'"></div></div><span class="tl-num" style="color:'+vc+'">'+valHtml(split(c?c.lastvalue:''))+'</span>';
+        return '<span class="tl-arr" style="color:'+col+'">'+arrow+'</span><div class="tl-mini"><div style="width:'+Math.max(1,100*util(c)).toFixed(1)+'%;background:'+col+'"></div></div><span class="tl-num" style="color:'+vc+'">'+valHtml(split(c?c.lastvalue:''))+pct(c)+'</span>';
       };
-      var foot=cap?'Link '+(cap>=1000?fmt(cap/1000)+' Gbit/s':fmt(cap)+' Mbit/s'):'vs. peak';
+      var foot=cap?'% of link '+(cap>=1000?fmt(cap/1000)+' Gbit/s':fmt(cap)+' Mbit/s'):'vs. peak';
       body.innerHTML='<div class="tl-lines">'+line('\u2193',C.c.up,cin)+line('\u2191',C.accent,cout)+'</div><div class="tl-foot"><span>'+(ctot?'Total '+esc(ctot.lastvalue):'')+'</span><span>'+esc(foot)+'</span></div>';
     }
     /* ----- channel chips ----- */
@@ -8574,7 +8576,7 @@ try{
     tlb.appendChild(h('p','note','Leave a number blank to use the channel\u2019s own limits and range. Warning and error show as marks on the bar.'));
     showIf(tlb,function(){return tlKind('bar');});tl1.appendChild(tlb);
     var tli=h('div');
-    tli.appendChild(inText('Link speed in Mbit/s',function(){return TL.cap;},function(v){TL.cap=v;},'blank = compare with the peak'));
+    tli.appendChild(inText('Link speed (for example 1 Gbit/s or 100)',function(){return TL.cap;},function(v){TL.cap=v;},'blank = compare with the peak'));
     tli.appendChild(h('p','note','Reads the sensor\u2019s Traffic In, Traffic Out and Traffic Total channels. With a link speed, the bars show how full the link is.'));
     showIf(tli,function(){return tlKind('interface');});tl1.appendChild(tli);
     var tls=h('div');
