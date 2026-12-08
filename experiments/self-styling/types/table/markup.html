@@ -42,6 +42,23 @@ ${css}</style>
       >
     </div>
     </div>
+    <div class="ms-top">
+    <div class="prtg-plugin" data-plugin="prtg-table">
+      <#table tableid="toptable"
+      id="<@objectid>"
+      content="topdata"
+      _subid="1"
+      topnumber="live"
+      columns="position,value_"
+      sortby="-value_2V"
+      links="false"
+      sortable="false"
+      refreshable="true"
+      tabletitle="Top talkers"
+      count="10"
+      >
+    </div>
+    </div>
     </div>
   </div>
   <#mapobject type="htmlafter" subid="<@subid>">

@@ -26,9 +26,11 @@
   var SHADOWS=[['none','None'],['soft','Soft'],['strong','Strong'],['glow','Glow']];
   var OV=[['bg','Card'],['border','Border'],['text','Text'],['muted','Secondary text'],['link','Links'],['tbg','Title bar'],['tfg','Title text'],
     ['hfg','Header text'],['hbg','Header fill'],['accent','Accent'],['stripe','Stripe'],['line','Row lines'],['hover','Row hover']];
-  var FILE={cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',
+  /* 2.5.0: what a flow sensor shows: PRTG's top lists (its _subid), or Off for the usual channels */
+  var TOPS=[['t1','Top talkers','1'],['t2','Top connections','2'],['t3','Top protocols','3'],['off','Off: the channels','']];
+  var FILE={top:'t1',cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',
     count:10,statuses:[],mapTags:true,reqTag:'',nameHas:'',onlyValue:false,onlyFav:false,links:true,sortable:true,infoheader:true};
-  var DATAKEYS=['cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
+  var DATAKEYS=['top','cols','sortBy','sortDir','count','statuses','mapTags','reqTag','nameHas','onlyValue','onlyFav','links','sortable','infoheader'];
   var DETAILKEYS=['font','size','tsize','pad','cellx','radius','dot','shadow','border','ts','talign','hs','caps','head','status','tint','stripes','lines','hover','ov'];
 
   /* a saved setting is used only if it is one of the known values; anything else is ignored */
@@ -48,6 +50,7 @@
     put('talign',(o.talign==='left'||o.talign==='center'||o.talign==='right')?o.talign:undefined);
     put('status',has(SHAPES,o.status)?o.status:undefined);
     put('sortBy',has(SORTS,o.sortBy)?o.sortBy:undefined);
+    put('top',has(TOPS,o.top)?o.top:undefined);
     put('sortDir',(o.sortDir==='asc'||o.sortDir==='desc')?o.sortDir:undefined);
     ['border','showTitle','caps','head','tint','stripes','lines','hover','mapTags','onlyValue','onlyFav','links','sortable','infoheader','publicGear','flex'].forEach(function(b){put(b,bool(o[b]));});
     put('fw',int(o.fw,80,6000));put('fh',int(o.fh,50,6000));
@@ -87,7 +90,7 @@
       });
       TFX.ro.observe(root);
     }
-    var w=root.clientWidth, h=root.clientHeight, t=c.showTitle?root.querySelector('.ms-sens .tabletitle,.ms-ch .tabletitle'):null, th=(t&&t.offsetHeight)||0;
+    var w=root.clientWidth, h=root.clientHeight, t=c.showTitle?root.querySelector('.ms-sens .tabletitle,.ms-ch .tabletitle,.ms-top .tabletitle'):null, th=(t&&t.offsetHeight)||0;
     if(!w||!h)return 1;
     if(th>=c.fh-40)th=0;   /* a title that keeps its size is left out of the sum */
     var s=Math.min(w/c.fw,(h-th)/(c.fh-th));
@@ -121,6 +124,7 @@
     HSTYLES.forEach(function(t){cls.toggle('mst-h-'+t[0],c.hs===t[0]);});
     SHAPES.forEach(function(t){cls.toggle('mst-st-'+t[0],c.status===t[0]);});
     cls.toggle('mst-hcaps',!!c.caps);cls.toggle('mst-nohead',!c.head);cls.toggle('mst-tint',!!c.tint);cls.toggle('mst-nohover',!c.hover);
+    cls.toggle('mst-k-list',c.top==='off');
     cls.toggle('mst-notitle',!c.showTitle);cls.toggle('mst-tt',!!c.title);
     if(c.title)v('--ms-tt',cssStr(c.title));else st.removeProperty('--ms-tt');
     wrapStatus();
@@ -134,6 +138,10 @@
       while(td.firstChild)s.appendChild(td.firstChild);
       td.appendChild(s);
     });
+    /* 2.5.0: PRTG puts an "Other" row (everything else together) among a flow top list's places; as in the Sensor panel, it is left out */
+    [].forEach.call(root.querySelectorAll('.ms-top tbody td.col-position'),function(td){
+      td.parentNode.classList.toggle('mst-other',!/^\d/.test(td.textContent.trim()));
+    });
   }
 
   /* ---------- what the table shows: PRTG builds the rows again with the chosen columns, order, sort, filters and row count ---------- */
@@ -144,9 +152,16 @@
     return ['3','4','5','10','13','14','7','8','9','12','1','2','0'].filter(function(x){return set[x];});
   }
   function urlFor(orig,c){
-    var u=new URL(orig,location.href), q0=u.searchParams, q=new URLSearchParams(), content=q0.get('content')||'sensors', mt=mapTagOf(q0), dir=c.sortDir==='desc'?'-':'';
+    var u=new URL(orig,document.baseURI||location.href), q0=u.searchParams, q=new URLSearchParams(), content=q0.get('content')||'sensors', mt=mapTagOf(q0), dir=c.sortDir==='desc'?'-':'';
     ['tableid','id'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});
     q.set('content',content);
+    if(content==='topdata'){   /* 2.5.0: the flow top list: its kind, its title and the row count; its own columns and order */
+      var tp=TOPS.filter(function(t){return t[0]===c.top;})[0]||TOPS[0];
+      ['columns','sortby'].forEach(function(k){if(q0.get(k)!=null)q.set(k,q0.get(k));});q.set('topnumber','live');   /* PRTG's preview says -1, and then ignores the kind */
+      q.set('_subid',tp[2]||'1');q.set('links','false');q.set('sortable','false');q.set('refreshable','true');q.set('tabletitle',tp[2]?tp[1]:'Top talkers');
+      if(c.count>0)q.set('count',String(c.count));
+      return u.pathname+'?'+q.toString();
+    }
     if(content==='channels'){
       q.set('columns',q0.get('columns')||'name,lastvalue_');
       q.set('sortby',dir+(c.sortBy==='lastvalue'?'lastvalue':'name'));
@@ -168,18 +183,32 @@
     return u.pathname+'?'+q.toString();
   }
   function sameUrl(a,b){
-    function norm(x){var u=new URL(x,location.href), l=[];u.searchParams.forEach(function(v,k){l.push(k+'='+v);});return u.pathname+'?'+l.sort().join('&');}
+    function norm(x){var u=new URL(x,document.baseURI||location.href), l=[];u.searchParams.forEach(function(v,k){l.push(k+'='+v);});return u.pathname+'?'+l.sort().join('&');}
     try{return norm(a)===norm(b);}catch(e){return a===b;}
   }
   var dataT=null, dataTok=0, dataOk=null;
   function dataLater(c){clearTimeout(dataT);dataT=setTimeout(function(){applyData(c);},250);}
+  /* 2.5.0: on Map Studio's canvas (a sealed frame) the flow top list is asked for through Map Studio */
+  function onCanvas(){return location.protocol==='about:';}
+  function askTool(url){
+    return new Promise(function(res,rej){
+      var u=new URL(url,'http://x'), params={}, id='mst'+Math.random().toString(36).slice(2);
+      u.searchParams.forEach(function(v,k){if(k!=='_')params[k]=v;});
+      function on(e){var d=e.data;if(!d||d.type!=='pm-table-r'||d.id!==id)return;window.removeEventListener('message',on);if(d.ok)res(d.html);else rej(new Error('no'));}
+      window.addEventListener('message',on);
+      try{window.top.postMessage({type:'pm-table',id:id,params:params},'*');}catch(e){rej(e);return;}
+      setTimeout(function(){window.removeEventListener('message',on);rej(new Error('late'));},15000);
+    });
+  }
   function applyData(c){
+    if(onCanvas()){canvasTop(c);return;}   /* first: on the canvas the table also sits in PRTG’s preview wrapper */
     if(inPreview())return;
     if(isPublic()){dataOk=false;fallbackCss(sameData(c)?null:c);return;}   /* PRTG does not build tables again for a public link */
     var tok=++dataTok, jobs=[];
     [].forEach.call(root.querySelectorAll('.table-wrapper[refreshurl]'),function(w){
       if(!w.hasAttribute('data-mst-orig'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));
       var orig=w.getAttribute('data-mst-orig'), url=sameData(c)?orig:urlFor(orig,c);
+      if(c.top==='off'&&/[?&]content=topdata(&|$)/.test(orig))return;   /* not shown: not asked for */
       if(sameUrl(url,orig))url=orig;
       if(w.getAttribute('refreshurl')===url&&(w.__mstShown===url||url===orig))return;
       w.setAttribute('refreshurl',url);
@@ -198,6 +227,21 @@
     root.classList.add('mst-busy');
     Promise.all(jobs).then(function(){if(tok!==dataTok)return;dataOk=true;root.classList.remove('mst-busy');wrapStatus();},
       function(){if(tok!==dataTok)return;dataOk=false;root.classList.remove('mst-busy');fallbackCss(c);});
+  }
+  function canvasTop(c){
+    /* PRTG's own table script may not run on the canvas, so the table may have no refreshurl: the address is then made from the file's own */
+    var w=root.querySelector('.ms-top .table-wrapper[refreshurl]')||root.querySelector('.ms-top .table-wrapper')||root.querySelector('.ms-top .prtg-plugin'), tok=++dataTok, id=root.getAttribute('objectid');
+    fallbackCss(sameData(c)?null:c);
+    if(!w||c.top==='off'||!/^\d+$/.test(id||''))return;
+    if(!w.hasAttribute('data-mst-orig'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl')||('/controls/table.htm?tableid=toptable&id='+id+
+      '&content=topdata&_subid=1&topnumber=live&columns=position,value_&sortby=-value_2V&links=false&sortable=false&refreshable=true&tabletitle=Top%20talkers&count=10'));
+    var orig=w.getAttribute('data-mst-orig'), url=sameData(c)?orig:urlFor(orig,c);
+    if(w.__mstShown===url||(url===orig&&!w.__mstShown))return;
+    askTool(url).then(function(t){
+      if(tok!==dataTok)return;
+      var d=new DOMParser().parseFromString(t,'text/html'), nw=d.querySelector('.table-wrapper');
+      if(nw){w.innerHTML=nw.innerHTML;w.__mstShown=url;}
+    },function(){});
   }
   /* where PRTG will not build the table again (a public link, no sign-in), hide what can be hidden on the rows already there */
   function fallbackCss(c){

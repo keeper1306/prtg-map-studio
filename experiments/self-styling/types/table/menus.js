@@ -125,6 +125,14 @@
       pfCheck(pop,'Only sensors with a value','onlyValue');
       pfCheck(pop,'Only favourites','onlyFav');
     });
+    menu(r1,'Top list',function(pop){   /* 2.5.0 */
+      note(pop,'On a flow sensor (NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer) the table shows one of PRTG’s top lists. On any other sensor, device or group it shows its usual list.');
+      var w=pf(pop,'Shows'), g=el('div','seg');w.appendChild(g);
+      TOPS.forEach(function(o){var b=el('button','',esc(o[1]));b.type='button';b.setAttribute('data-v',o[0]);
+        b.addEventListener('click',function(){d.top=o[0];change();sync();});g.appendChild(b);});
+      syncs.push(function(){[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===E().top);});});
+      note(pop,'The number of rows is set in Sort and rows.');
+    });
     menu(r1,'Title',function(pop){
       var w=pf(pop,'Text'), i=el('input','ps');i.type='text';i.maxLength=80;i.placeholder='PRTG’s own title';w.appendChild(i);
       i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(TOPDOC.activeElement!==host)i.value=E().title||'';});

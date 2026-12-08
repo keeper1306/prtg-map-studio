@@ -3030,6 +3030,19 @@ try{
       if(n&&n.getAttribute('data-id')===String(d.id))n.textContent=DASHAPI.pvstatText(d.id);
     }
   });
+  /* 2.5.0: a Table on the canvas showing a flow top list asks for the list again when its kind or row count changes (its frame cannot
+     ask PRTG itself). Only PRTG's table control, only top data, only these settings; the answer is the HTML PRTG sends */
+  window.addEventListener('message',function(e){
+    var d=e.data, p={}, k, src=e.source, ok={tableid:/^toptable$/,id:/^\d{1,9}$/,content:/^topdata$/,_subid:/^[123]$/,topnumber:/^live$/,columns:/^[a-z_,=]{1,60}$/i,
+      sortby:/^-?\w{1,20}$/,links:/^(true|false)$/,sortable:/^(true|false)$/,refreshable:/^(true|false)$/,tabletitle:/^[A-Za-z ]{1,30}$/,count:/^\d{1,3}$/};
+    if(!d||d.type!=='pm-table'||!src||typeof d.id!=='string'||!d.params)return;
+    if(!fromOwnPreview(src))return;
+    for(k in d.params){if(!ok[k]||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
+    if(p.content!=='topdata'||!p.id)return;
+    sampleGet({kind:'table',label:'top list',path:'/controls/table.htm',params:p}).then(function(r){
+      src.postMessage({type:'pm-table-r',id:d.id,ok:!!(!r.error&&r.status>=200&&r.status<300),html:r.body||''},'*');
+    }).catch(function(){try{src.postMessage({type:'pm-table-r',id:d.id,ok:false},'*');}catch(x){}});
+  });
   /* what the panel says about the status a preview reported, and the class names it was looking through */
   DASHAPI.pvseen=DASHAPI.pvseen||{};
   DASHAPI.pvstatText=function(id){
@@ -3806,7 +3819,7 @@ try{
     var lay=DASHAPI.objectLayout().filter(function(o){return o.id===itemId;})[0], ent=lay?catEntry(lay.file):null, warn='', m=$('tgtmsg'), k;
     DASHAPI.setTarget(itemId,{id:r.id,name:r.name});
     if(ent&&r.type){k=kindOf(ent);
-      if(k!=='s'&&r.type==='sensor')warn=' Heads up: '+ent.name+' takes a '+(KINDNAME[k]||'group or device')+', so a sensor may show nothing.';
+      if(r.type==='sensor'&&kindsOf(ent).indexOf('s')<0)warn=' Heads up: '+ent.name+' takes a '+(KINDNAME[k]||'group or device')+', so a sensor may show nothing.';
       else if(k==='s'&&r.type!=='sensor')warn=' Heads up: '+ent.name+' takes a sensor, so this may show nothing.';
     }
     m.className='note pst '+(warn?'warn':'ok');m.textContent='Target of '+(lay?String(lay.name).replace(/\s+-\s+style it with its gear$/i,''):'the object')+' set to '+r.name+'.'+warn;

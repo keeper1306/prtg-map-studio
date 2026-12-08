@@ -171,7 +171,7 @@ try{
   /* 1.41.0: a search box over the Design tiles: typing keeps the tiles whose name or usual words match; with none, it offers PRTG's own objects */
   (function(){
     var grid=document.querySelector('#dashpanel .addgrid');if(!grid)return;
-    var KW={'tpl:table':'list sensors rows','tpl:graph':'chart history trend line bars limit','tpl:gauge':'dial meter speedometer needle','tpl:donut':'pie ring chart',
+    var KW={'tpl:table':'list sensors rows channels netflow flow ipfix sflow jflow sniffer top list toplist top talkers connections protocols','tpl:graph':'chart history trend line bars limit','tpl:gauge':'dial meter speedometer needle','tpl:donut':'pie ring chart',
       'tpl:sunburst':'rings tree hierarchy','tpl:status':'counts summary up down tiles','tpl:tile':'stat value kpi number camera chips interface traffic string bar',
       'tpl:icon':'status dot symbol light','tpl:ind':'ot industrial plc pump motor valve fan conveyor tank silo lamp lamps ups breaker drive process value countdown',
       'tpl:geomap':'map location world country','tpl:panel':'netflow flow ipfix sflow jflow sniffer top talkers connections protocols channels sensor overview card snmp trap syslog','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',

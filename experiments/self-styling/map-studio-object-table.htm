@@ -1,6 +1,6 @@
 <!--Map Studio: Map Studio Table - style it with its gear-->
 
-<div data-mst="table" data-mst-src="/javascript/mapstudio/obj/ms-table-244b408b52.js" class="map_object map_table msst mst-t-bar mst-h-line mst-hcaps mst-st-dot mst-tint" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="1100" initialheight="598" style="overflow:auto;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="table" data-mst-src="/javascript/mapstudio/obj/ms-table-a7dd035ab1.js" class="map_object map_table msst mst-t-bar mst-h-line mst-hcaps mst-st-dot mst-tint" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="1100" initialheight="598" style="overflow:auto;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
   <#mapobject type="objectgrip" mode="<@editmode>">
   <#mapobject type="htmlbefore" subid="<@subid>">
   <#checkobjecttype objecttype="probenode,group,device,sensor" nicemessage="true" id="<@objectid>">
@@ -53,6 +53,16 @@
 .msst .ms-ch{display:none;}
 .msst:has(.ms-ch tbody tr.odd) .ms-ch{display:block;}
 .msst:has(.ms-ch tbody tr.odd) .ms-sens{display:none;}
+/* 2.5.0: on a flow sensor (NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer) PRTG fills the top list, which then takes the channels' place;
+   on any other target PRTG sends nothing for it. Off (mst-k-list) keeps the usual list */
+.msst .ms-top{display:none;}
+.msst .ms-top tbody tr.mst-other{display:none !important;}
+.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-top{display:block;}
+.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-ch,.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-sens{display:none;}
+.msst .ms-top td.col-position,.msst .ms-top th.col-position{width:1%;white-space:nowrap;color:var(--c-muted) !important;}
+.msst .ms-top tbody td:last-child,.msst .ms-top thead th:last-child{text-align:right !important;white-space:nowrap !important;}
+.msst .ms-top tbody td:last-child span{display:inline !important;margin-left:3px;font-weight:400;color:var(--c-muted) !important;font-size:.85em;}
+.msst .ms-top tbody td:last-child{font-weight:600;font-variant-numeric:tabular-nums;}
 .msst td.col-device img{vertical-align:middle;margin-right:7px;opacity:.6;}
 .msst tbody tr[class^="sg"],.msst tbody tr[class*=" sg"]{--st:var(--s-up);--stfg:#1d2433;}
 .msst tbody tr[class^="sy"],.msst tbody tr[class*=" sy"]{--st:var(--s-warn);--stfg:#1d2433;}
@@ -116,10 +126,27 @@
       >
     </div>
     </div>
+    <div class="ms-top">
+    <div class="prtg-plugin" data-plugin="prtg-table">
+      <#table tableid="toptable"
+      id="<@objectid>"
+      content="topdata"
+      _subid="1"
+      topnumber="live"
+      columns="position,value_"
+      sortby="-value_2V"
+      links="false"
+      sortable="false"
+      refreshable="true"
+      tabletitle="Top talkers"
+      count="10"
+      >
+    </div>
+    </div>
     </div>
   </div>
   <#mapobject type="htmlafter" subid="<@subid>">
-<script src="/javascript/mapstudio/obj/ms-table-244b408b52.js"></script>
+<script src="/javascript/mapstudio/obj/ms-table-a7dd035ab1.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["table"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>

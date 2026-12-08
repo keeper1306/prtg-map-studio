@@ -45,6 +45,16 @@
 .msst .ms-ch{display:none;}
 .msst:has(.ms-ch tbody tr.odd) .ms-ch{display:block;}
 .msst:has(.ms-ch tbody tr.odd) .ms-sens{display:none;}
+/* 2.5.0: on a flow sensor (NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer) PRTG fills the top list, which then takes the channels' place;
+   on any other target PRTG sends nothing for it. Off (mst-k-list) keeps the usual list */
+.msst .ms-top{display:none;}
+.msst .ms-top tbody tr.mst-other{display:none !important;}
+.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-top{display:block;}
+.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-ch,.msst:not(.mst-k-list):has(.ms-top tbody tr.odd) .ms-sens{display:none;}
+.msst .ms-top td.col-position,.msst .ms-top th.col-position{width:1%;white-space:nowrap;color:var(--c-muted) !important;}
+.msst .ms-top tbody td:last-child,.msst .ms-top thead th:last-child{text-align:right !important;white-space:nowrap !important;}
+.msst .ms-top tbody td:last-child span{display:inline !important;margin-left:3px;font-weight:400;color:var(--c-muted) !important;font-size:.85em;}
+.msst .ms-top tbody td:last-child{font-weight:600;font-variant-numeric:tabular-nums;}
 .msst td.col-device img{vertical-align:middle;margin-right:7px;opacity:.6;}
 .msst tbody tr[class^="sg"],.msst tbody tr[class*=" sg"]{--st:var(--s-up);--stfg:#1d2433;}
 .msst tbody tr[class^="sy"],.msst tbody tr[class*=" sy"]{--st:var(--s-warn);--stfg:#1d2433;}
