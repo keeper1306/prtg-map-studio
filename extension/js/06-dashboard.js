@@ -1994,7 +1994,59 @@ try{
       {t:'tile',cell:[0,6,8,3],label:'Produced this shift (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Produced this shift'}},
       {t:'tile',cell:[8,6,8,3],label:'Target so far (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Target so far'}},
       {t:'tile',cell:[16,6,8,3],label:'Scrap (a sensor)',cfg:{kind:'stat',tgt:'2.5',tgtGood:'low',tgtNear:'0.5',showTitle:true,title:'Scrap'}},
-      {t:'table',cell:[0,9,24,5],label:'Active stops (the hall\u2019s group)',cfg:extend_({title:'Active stops'},TALARMS)}]}
+      {t:'table',cell:[0,9,24,5],label:'Active stops (the hall\u2019s group)',cfg:extend_({title:'Active stops'},TALARMS)}]},
+    /* 2.8.0: the second round (plan for 3.0.0, step 2) */
+    {name:'Traffic analysis',about:'Who uses the network right now',look:'Dashboard dark',slots:[
+      TT('Traffic analysis','Top talkers, connections and protocols of a flow sensor'),
+      {t:'donut',cell:[0,1,8,7],label:'Top talkers of a flow sensor: NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer (a sensor)',cfg:{top:1,showTitle:true,title:'Top talkers'}},
+      {t:'table',cell:[8,1,10,7],label:'Top connections of the same flow sensor (a sensor)',cfg:{top:'t2',showTitle:true,title:'Top connections'}},
+      {t:'panel',cell:[18,1,6,13],label:'The flow sensor at a glance (a sensor)',cfg:{bot:'t3'}},
+      {t:'donut',cell:[0,8,8,6],label:'Top protocols of the same flow sensor (a sensor)',cfg:{top:3,showTitle:true,title:'Top protocols'}},
+      {t:'graph',cell:[8,8,10,6],label:'Uplink traffic (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Uplink traffic, live'}}]},
+    {name:'MSP customer overview',about:'Every customer at a glance',look:'Dashboard light',slots:[
+      TT('Customer overview','Every customer at a glance'),
+      {t:'status',cell:[0,1,24,3],label:'Sensor states of all customers (a probe or group; Root counts everything)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:false}},
+      {t:'status',cell:[0,4,16,10],label:'Customers (the group whose groups are the customers)',cfg:{show:'groups',order:'worst',showTitle:true,title:'Customers'}},
+      {t:'table',cell:[16,4,8,6],label:'Open alarms (a probe or group)',cfg:extend_({title:'Open alarms',cols:['status','device','message']},TALARMS)},
+      {t:'donut',cell:[16,10,8,4],label:'Alarms by state (a probe or group)',cfg:{mode:'alarms',showTitle:true,title:'Alarms by state'}}]},
+    {name:'WAN site map',about:'Every site on a map, worst first',look:'Dashboard light',slots:[
+      TT('WAN sites','Every site on the map'),
+      {t:'geomap',cell:[0,1,16,13],label:'Sites on the map (the group whose devices have a location)',cfg:{}},
+      {t:'status',cell:[16,1,8,6],label:'Sites (the group whose groups are the sites)',cfg:{show:'groups',order:'worst',showTitle:true,title:'Sites'}},
+      {t:'graph',cell:[16,7,8,7],label:'Slowest links by ping (a probe or group)',cfg:tBars('Slowest links (ping)','Ping')}]},
+    {name:'Executive SLA scorecard',about:'Service levels for the management',look:'Executive dark',slots:[
+      TT('Service levels','This month at a glance'),
+      {t:'status',cell:[0,1,6,4],label:'Availability (a probe or group)',cfg:{tiles:['pctup'],showTitle:true,title:'Availability'}},
+      {t:'tile',cell:[6,1,6,4],label:'Response time of the main service (a sensor)',cfg:{kind:'stat',tgt:'200',tgtGood:'low',tgtNear:'50',showTitle:true,title:'Response time'}},
+      {t:'tile',cell:[12,1,6,4],label:'Uptime of the main service (a sensor)',cfg:{kind:'stat',tgt:'99.9',tgtGood:'high',tgtNear:'0.1',showTitle:true,title:'Uptime'}},
+      {t:'status',cell:[18,1,6,4],label:'Services down (a probe or group)',cfg:{tiles:['down'],cap:'of',showTitle:true,title:'Services down'}},
+      {t:'status',cell:[0,5,24,4],label:'Services (the group whose groups or devices are the services)',cfg:{show:'groups',order:'worst',showTitle:true,title:'Services'}},
+      {t:'graph',cell:[0,9,16,5],label:'Response time over 30 days (a sensor)',cfg:{kind:'sensor',period:2,showTitle:true,title:'Response time, last 30 days'}},
+      {t:'donut',cell:[16,9,8,5],label:'Sensor states (a probe or group)',cfg:{mode:'all',showTitle:true,title:'Sensor states'}}]},
+    {name:'Energy and building',about:'Power, climate and air in a building',look:'Dashboard light',slots:[
+      TT('Energy and building','Power, climate and air quality'),
+      {t:'tile',cell:[0,1,6,3],label:'Power now (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Power now'}},
+      {t:'tile',cell:[6,1,6,3],label:'Energy today (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Energy today'}},
+      {t:'tile',cell:[12,1,6,3],label:'Indoor temperature (a sensor)',cfg:{kind:'stat',tgt:'24',tgtGood:'low',tgtNear:'2',showTitle:true,title:'Indoor temperature'}},
+      {t:'tile',cell:[18,1,6,3],label:'CO\u2082 (a sensor)',cfg:{kind:'stat',tgt:'1000',tgtGood:'low',tgtNear:'200',showTitle:true,title:'CO\u2082'}},
+      {t:'graph',cell:[0,4,14,6],label:'Power over 2 days (a sensor)',cfg:{kind:'sensor',period:1,showTitle:true,title:'Power, last 2 days'}},
+      {t:'graph',cell:[14,4,10,6],label:'Power by floor (a group with the power meters)',cfg:tBars('Power by floor','Power',{bmax:8})},
+      {t:'status',cell:[0,10,14,4],label:'Floors and rooms (the group of the building)',cfg:{show:'devices',order:'name',showTitle:true,title:'Floors and rooms'}},
+      {t:'gauge',cell:[14,10,5,4],label:'Chiller load (a sensor)',cfg:{showTitle:true,title:'Chiller load'}},
+      {t:'ind',cell:[19,10,5,4],label:'Ventilation (a sensor)',cfg:{kind:'equip',eq:'fan',showTitle:true,title:'Ventilation'}}]},
+    {name:'Condition monitoring (OT)',about:'Vibration and temperature of the machines',look:'Dashboard light',slots:[
+      TT('Condition monitoring','Vibration, temperature and run state of the machines')]
+      .concat([['Motor M-1','motor'],['Pump P-1','pump'],['Fan F-1','fan'],['Conveyor C-1','conveyor']].map(function(e,i){return {t:'ind',cell:[i*6,1,6,4],label:e[0]+' (a sensor)',cfg:{kind:'equip',eq:e[1],showTitle:true,title:e[0]}};}))
+      .concat([{t:'graph',cell:[0,5,12,5],label:'Vibration over 2 days (a sensor)',cfg:{kind:'sensor',period:1,showTitle:true,title:'Vibration, last 2 days'}},
+        {t:'graph',cell:[12,5,12,5],label:'Bearing temperatures (a group with the temperature sensors)',cfg:{kind:'multi',mch:'Temperature',sname:'Temperature',period:1,showTitle:true,title:'Bearing temperatures, 2 days'}},
+        {t:'tile',cell:[0,10,6,4],label:'Vibration now, mm/s (a sensor)',cfg:{kind:'stat',tgt:'7.1',tgtGood:'low',tgtNear:'2.8',showTitle:true,title:'Vibration (mm/s)'}},
+        {t:'tile',cell:[6,10,6,4],label:'Bearing temperature now (a sensor)',cfg:{kind:'stat',tgt:'80',tgtGood:'low',tgtNear:'10',showTitle:true,title:'Bearing temperature'}},
+        {t:'table',cell:[12,10,12,4],label:'Active alarms (the plant\u2019s group)',cfg:extend_({title:'Active alarms',cols:['status','device','sensor','message']},TALARMS)}])},
+    {name:'Purdue levels (OT)',about:'The plant network, level by level',look:'Dashboard dark',slots:[
+      {t:'text',cell:[0,0,24,2],cfg:{kind:'plain',txt:'Purdue levels',sub:'The plant network from the enterprise down to the process',size:26}}]
+      .concat([['Level 4/5','Enterprise'],['Level 3.5','Industrial DMZ'],['Level 3','Site operations'],['Level 2','Supervisory: SCADA, HMI'],['Level 1','Control: PLCs, RTUs'],['Level 0','Process: sensors, drives']].map(function(l,i){return [
+        {t:'shape',cell:[0,2+i*2,5,2],cfg:{kind:'round',txt:l[0]+'\n'+l[1]},keep:{fill:'#24324A',tcolor:'#F1F5F9'}},
+        {t:'status',cell:[5,2+i*2,19,2],label:l[0]+' devices (the group of '+l[1].split(':')[0].toLowerCase()+')',cfg:{show:'devices',order:'worst',showTitle:false}}];}).reduce(function(a,b){return a.concat(b);},[]))}
   ];
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}

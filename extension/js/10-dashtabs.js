@@ -219,11 +219,11 @@ try{
     function bars(t,n){return {kind:'bars',bsrc:'sensors',sname:n,blab:'sensor',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:t};}
     /* need: s = a sensor (find: which sensor under a picked device), g = what is under a device, group or probe, any = the pick itself */
     var W=[
-      {k:'switch',n:'Switch or router',tmpl:'NOC wallboard',ic:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01"/>',s:[
+      {k:'switch',n:'Switch or router',tmpl:'WAN site map',ic:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01"/>',s:[
         {t:'icon',d:'Status of the device, with its name',need:'any',w:240,h:56,cfg:{text:'both'}},
         {t:'graph',d:'Busiest ports (bars, by traffic)',need:'g',w:480,h:280,cfg:bars('Busiest ports','Traffic')},
         {t:'table',d:'Its sensors, worst first',need:'g',w:620,h:340,cfg:{showTitle:true,title:'Sensors'}}]},
-      {k:'traffic',n:'Network traffic',tmpl:'NOC wallboard',ic:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',s:[
+      {k:'traffic',n:'Network traffic',tmpl:'Traffic analysis',ic:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',s:[
         {t:'donut',d:'Top talkers of a flow sensor (top 10 and Other)',need:'s',find:FLOW,w:380,h:260,cfg:{top:1,showTitle:true,title:'Top talkers'}},
         {t:'table',d:'Top connections of a flow sensor',need:'s',find:FLOW,w:620,h:340,cfg:{top:'t2',showTitle:true,title:'Top connections'}},
         {t:'graph',d:'Traffic of a link, live',need:'s',find:[/traffic|bandwidth/i,FLOW],w:520,h:280,cfg:{kind:'sensor',period:0,showTitle:true,title:'Traffic'}}]},
@@ -231,7 +231,7 @@ try{
         {t:'gauge',d:'CPU load (gauge)',need:'s',find:[/cpu (load|usage)/i,/\bcpu\b|processor/i],w:260,h:230,cfg:{showTitle:true,title:'CPU load'}},
         {t:'gauge',d:'Memory (gauge)',need:'s',find:[/physical memory/i,/memory|\bram\b/i],w:260,h:230,cfg:{showTitle:true,title:'Memory'}},
         {t:'tile',d:'Free disk space, red under 10 %',need:'s',find:[/disk free|free disk/i,/\bdisk\b|free space|volume/i],w:260,h:170,cfg:{kind:'stat',tgt:'10',tgtGood:'high',tgtNear:'5',showTitle:true,title:'Free disk space'}}]},
-      {k:'web',n:'Website or service',tmpl:'Network sunburst',ic:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',s:[
+      {k:'web',n:'Website or service',tmpl:'Executive SLA scorecard',ic:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',s:[
         {t:'tile',d:'Response time, yellow near 500 ms, red over it',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:260,h:170,cfg:{kind:'stat',tgt:'500',tgtGood:'low',tgtNear:'200',showTitle:true,title:'Response time'}},
         {t:'graph',d:'Response time, last 2 days',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:520,h:280,cfg:{kind:'sensor',period:1,showTitle:true,title:'Response time, 2 days'}},
         {t:'icon',d:'Up or down, with its name',need:'any',w:240,h:56,cfg:{text:'both'}}]},
@@ -243,7 +243,7 @@ try{
         {t:'ind',d:'A machine symbol (pump) in its state',need:'s',find:/./,w:280,h:230,cfg:{kind:'equip',eq:'pump',showTitle:true,title:'Pump'}},
         {t:'ind',d:'A process value (level, flow, pressure)',need:'s',find:/level|flow|pressure|modbus|opc|mqtt|value|temp/i,w:280,h:200,cfg:{kind:'pv',showTitle:true,title:'Process value'}},
         {t:'table',d:'Active alarms',need:'g',w:620,h:320,cfg:al('Active alarms')}]},
-      {k:'site',n:'A whole site or group',tmpl:'Network sunburst',ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
+      {k:'site',n:'A whole site or group',tmpl:'MSP customer overview',ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
         {t:'status',d:'Sensors by status (counts)',need:'g',w:480,h:180,cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:true,title:'Sensors by status'}},
         {t:'sunburst',d:'Every group and device in one picture',need:'g',w:420,h:440,cfg:{showTitle:true,title:'Status of all groups and devices'}},
         {t:'donut',d:'Sensor states (donut)',need:'g',w:380,h:240,cfg:{mode:'all',showTitle:true,title:'Sensor states'}}]},
