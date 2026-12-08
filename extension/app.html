@@ -2189,6 +2189,7 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 #pushresult{margin:0 0 8px;padding:10px 12px;border:1px solid var(--ms-border);border-radius:8px;background:var(--ms-btn);color:var(--ms-text);font-size:13px;line-height:1.45;max-height:40vh;overflow:auto}
 #pushresult[hidden]{display:none}
 #pushresult:has(+.row>#pushgo[hidden]){margin-bottom:0}
+#scbox[hidden]{display:none}
 #pushresult b{display:block;font-size:15px;font-weight:700;margin-bottom:2px}
 #pushresult span{display:block}
 #pushresult small{display:block;margin-top:6px;font-size:11px;color:var(--ms-muted)}
@@ -2526,13 +2527,14 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
     <div id="pushlist" hidden></div>
     <div id="pushfoot" class="stickyfoot">
       <div id="pushresult" role="status" hidden><b></b><span></span><small></small></div>
-      <div class="row"><button class="btn" id="pushgo" type="button" hidden>Publish</button></div>
+      <div class="row" id="pushgorow" title="Press Review first"><button class="btn" id="pushgo" type="button" disabled title="Press Review first">Publish to PRTG</button></div>
     </div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pushundo" type="button" disabled>Undo last publish</button></div>
     <p class="note pst" id="pushmsg"></p>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="pushforget" type="button" hidden>Forget what was published</button></div>
     <p class="note" id="pushforgetnote" hidden>Use this if you deleted the pushed items in PRTG by hand. The next push then adds everything as new.</p>
-    <div id="scbox" class="scbox">
+    <div class="row" style="margin-top:14px"><button class="btn ghost" id="scopen" type="button" aria-expanded="false">Copy this map for another screen size</button></div>
+    <div id="scbox" class="scbox" hidden>
       <div class="sch">Scaled copy for another screen</div>
       <p class="note pst">Makes a new map in PRTG in another size and adds everything on this canvas to it, resized to fit: the spaces stretch to the new shape and each item keeps its own shape. The map above is not changed. <span id="scfrom"></span></p>
       <label for="scsize">Size</label><select id="scsize"></select>

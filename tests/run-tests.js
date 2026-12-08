@@ -391,7 +391,7 @@ async function waitForServer() {
     const tplWarn = await page.evaluate(() => { const n = document.getElementById('pushtplwarn'); return n ? { hidden: n.hidden, text: n.textContent } : null; });
     await page.evaluate(() => { const b = document.querySelector('#pushtplwarn button'); if (b) b.click(); });
     await page.waitForTimeout(300);
-    const tplAfter = await page.evaluate(() => ({ cfg: DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html), go: document.getElementById('pushgo').hidden, msg: document.getElementById('pushstatus').textContent }));
+    const tplAfter = await page.evaluate(() => ({ cfg: DASHAPI.tplCfgOf(DASHAPI.pushItems()[0].html), go: document.getElementById('pushgo').disabled, msg: document.getElementById('pushstatus').textContent }));
     check('object with its own bar: Review warns about a look saved on the map and takes it over', tplWarn && !tplWarn.hidden && /restyled on the map/.test(tplWarn.text) &&
       JSON.stringify(tplAfter.cfg) === JSON.stringify(mapCfg) && tplAfter.go, { tplWarn, tplAfter });
     const tplCopy = await page.evaluate(() => {
@@ -702,7 +702,7 @@ async function waitForServer() {
       const $ = (id) => document.getElementById(id), box = $('pushresult'), pt = $('pushto'), r = box.getBoundingClientRect(), p = $('panel').getBoundingClientRect();
       return { card: pt.querySelector('.pt-l').textContent, cardCls: pt.className, shown: !box.hidden && r.height > 0, inView: r.top >= p.top && r.bottom <= p.bottom + 1,
         cls: box.className, title: box.querySelector('b').textContent, text: box.querySelector('span').textContent,
-        band: $('prtgmsg').hidden, under: $('pushmsg').textContent, list: $('pushlist').hidden, go: $('pushgo').hidden, draft: $('ddraft').textContent };
+        band: $('prtgmsg').hidden, under: $('pushmsg').textContent, list: $('pushlist').hidden, go: $('pushgo').disabled, draft: $('ddraft').textContent };
     });
     const toStep = (k) => page.evaluate(async (k) => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: k })); await new Promise((ok) => setTimeout(ok, 200)); }, k);
     await start(); await addGauge('a.htm'); await toStep('pub');

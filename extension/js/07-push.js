@@ -298,8 +298,12 @@ try{
     $('pushforget').hidden=!rec;$('pushforgetnote').hidden=!rec;$('pushforget').disabled=S.busy;
     if(!S.forgetArm)$('pushforget').textContent='Forget what was published';
     $('pushgo').disabled=S.busy||!S.reviewed;
+    /* 2.4.3: Publish is always in view; until Review has been pressed (or when there is nothing to publish) it is greyed out and says why under the mouse */
+    var why=S.busy?'':(!S.reviewed?(S.cls?'Nothing to publish: the map already matches':'Press Review first'):'');
+    $('pushgo').title=why;$('pushgorow').title=why;
     if(typeof tsSync==='function')tsSync();
   }
+  function goOff(){var g=$('pushgo');g.hidden=false;g.disabled=true;g.textContent='Publish to PRTG';}
   function norm(html){var d=document.createElement('div');d.innerHTML=html;return d.innerHTML;}   /* the designer normalises HTML Before through an element before it saves it */
   function plan(){
     var items=DASHAPI.pushItems(), ox=parseInt($('pushoffx').value,10)||0, oy=parseInt($('pushoffy').value,10)||0, z0=parseInt($('pushz').value,10)||0;
@@ -352,7 +356,7 @@ try{
     var c=S.cls;if(!c)return;
     var rm=removeTicked()&&c.removed.length, n=c.nNew+c.nChanged+(rm?c.removed.length:0), skip=c.nMissing?(' '+c.nMissing+(c.nMissing===1?' object is':' objects are')+' not in PRTG\u2019s list yet and will be skipped.'):'';
     if(!n){
-      $('pushgo').hidden=true;S.reviewed=null;
+      goOff();S.reviewed=null;
       if(c.nMissing&&!c.removed.length&&!c.nSame)say('Nothing can be pushed yet.'+skip+' Copy the file into PRTG\u2019s mapobjects folder, then switch PRTG off and on again.','err');
       else{
         var none=c.removed.length?('The map matches the Map designer apart from the removed '+(c.removed.length===1?'item. It is':'items. They are')+' still on the map: tick the box above to delete '+(c.removed.length===1?'it':'them')+'.'):(c.nSame?'The map already matches the canvas.':'Nothing to publish.');
@@ -374,7 +378,7 @@ try{
     function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
     if(!p.length&&!c.removed.length){
       box.appendChild(el('p','psum','Nothing to publish. Add items on the canvas first.'));
-      S.reviewed=null;$('pushgo').hidden=true;updateButtons();return;
+      S.reviewed=null;goOff();updateButtons();return;
     }
     var sum=el('p','psum');
     var hasObj=p.some(function(i){return i.kind==='object';});
@@ -544,7 +548,7 @@ try{
     gloadShow($('prtgpop').querySelector('.lgcard'),'conn','Connecting to PRTG\u2026');
     var gen=++CONN.gen, gn=GLOAD['conn'];CONN.acs=[];
     if(gn&&!gn.querySelector('.gl-x')){var cb=document.createElement('button');cb.type='button';cb.className='gl-x';cb.textContent='Cancel';cb.addEventListener('click',connCancel);gn.appendChild(cb);}
-    $('pushconnect').disabled=true;S.maps=null;S.objFile=null;S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;S.lastErr=null;S.reauth=!$('prtgpop').hidden;S.authAsked=false;swSync();
+    $('pushconnect').disabled=true;S.maps=null;S.objFile=null;S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;S.lastErr=null;S.reauth=!$('prtgpop').hidden;S.authAsked=false;swSync();
     ensureHostPermission(rawBase()).then(function(ok){
       if(gen!==CONN.gen)return;
       if(!ok){gloadHide('conn');$('pushconnect').disabled=false;say('This page needs permission to talk to that server. Press Connect again and allow it when Chrome asks.','err');S.lastErr='permission not granted';swSync();return;}
@@ -619,7 +623,7 @@ try{
         '<label class="pt-o" id="ptopen"><input type="radio" name="ptwhere" value="open"> <span></span></label><small class="pt-n"></small>';
       TNBOX.addEventListener('change',function(e){
         var v=e.target&&e.target.name==='ptwhere'?e.target.value:null;
-        if(v&&TNEW){TNEW.on=(v==='new');S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;updateTarget();updateButtons();}
+        if(v&&TNEW){TNEW.on=(v==='new');S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;updateTarget();updateButtons();}
       });
       TNBOX.addEventListener('input',function(e){if(e.target&&e.target.id==='ptname'&&TNEW)TNEW.name=e.target.value;});
     }
@@ -635,7 +639,7 @@ try{
   }
   document.addEventListener('mstemplate',function(e){
     TNEW={on:true,name:tnewName(e.detail&&e.detail.name)};
-    S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
+    S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
     updateTarget();updateButtons();
   });
   function tnewOff(){if(!TNEW)return;TNEW.on=false;updateTarget();}   /* the choice stays, set to the open map */
@@ -726,7 +730,7 @@ try{
       S.maps=maps;
       if(!match){throw postErr||new Error('PRTG did not report an error, but the new map could not be found afterward.');}
       sel.value=String(match.objid);
-      S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
+      S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
       if(typeof exClear==='function')exClear();
       updateTarget();updateButtons();
       $('newmapname').value='';
@@ -805,7 +809,7 @@ try{
       if(maps.some(function(m){return String(m.objid)===id;})){
         deleteMapMsg('PRTG did not report an error, but “'+name+'” is still in the map list.','err');
       }else{
-        S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
+        S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
         if(typeof exClear==='function')exClear();
         deleteMapMsg('Deleted “'+name+'”.','ok');
       }
@@ -897,13 +901,13 @@ try{
     c.items.forEach(function(it){if(it.status==='new')work.push({kind:'add',it:it});else if(it.status==='changed')work.push({kind:it.replace?'replace':'edit',it:it});});
     if(rm)c.removed.forEach(function(r){work.push({kind:'del',r:r});});
     var allAdds=work.every(function(w){return w.kind==='add';});
-    S.busy=true;S.storeFail=false;$('pushgo').hidden=true;result('push','busy','Starting\u2026');updateButtons();resultShow();
+    S.busy=true;S.storeFail=false;goOff();result('push','busy','Starting\u2026');updateButtons();resultShow();
     function finish(msg,kind,tip){
       var worked=kind==='ok';
       if(entryCount(entry)){var h=loadHist();h.push(entry);saveHist(h);}
       offerLayout(worked);
       if(S.storeFail){msg+=storeWarn();kind='err';}
-      S.busy=false;S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;   /* the list says what will happen: it is done now */
+      S.busy=false;S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;   /* the list says what will happen: it is done now */
       say(msg+(tip?' '+tip:''),kind);result('push',worked?(kind==='ok'?'ok':'warn'):'err',msg,tip);updateButtons();resultShow();
       if(kind==='ok'){try{$('scbox').classList.add('ask');scSync();scSay('Want this map for another screen size too? Pick the size and press Make the scaled copy.','');}catch(e){}}   /* 1.5.92 */
     }
@@ -1001,7 +1005,7 @@ try{
     var lp=lastPush();if(!lp)return;
     var id=mapId(), rec=getRec(), ups=(lp.updated||[]).filter(function(u){return u.before;}).slice().reverse(), adds=entryAdded(lp).slice().reverse();
     var reverted=0, removed=0, failedUps=[], failedAdds=[], broke=false;
-    S.busy=true;S.storeFail=false;$('pushgo').hidden=true;$('pushlist').hidden=true;S.reviewed=null;S.cls=null;result('undo','busy','Putting the map back\u2026');updateButtons();resultShow();
+    S.busy=true;S.storeFail=false;goOff();$('pushlist').hidden=true;S.reviewed=null;S.cls=null;result('undo','busy','Putting the map back\u2026');updateButtons();resultShow();
     function finish(){
       var h=loadHist(), k=-1, i;
       for(i=0;i<h.length;i++){if(h[i].at===lp.at&&h[i].srv===lp.srv&&String(h[i].map)===String(lp.map)){k=i;break;}}
@@ -1048,7 +1052,7 @@ try{
       S.forgetArm=setTimeout(function(){S.forgetArm=null;updateButtons();},4000);return;
     }
     clearTimeout(S.forgetArm);S.forgetArm=null;
-    dropRec();S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;
+    dropRec();S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
     resultClear();
     say('Forgot what was published to \u201C'+mapName()+'\u201D for this layout. The next publish adds everything as new.','ok');updateButtons();
   }
@@ -2753,7 +2757,7 @@ try{
   }
   function disconnect(){
     S.maps=null;S.objFile=null;S.catalog=null;S.reviewed=null;S.cls=null;S.lastErr=null;S.needLogin=false;S.tgt={};
-    $('pushmap').innerHTML='';$('pushgo').hidden=true;$('pushlist').hidden=true;
+    $('pushmap').innerHTML='';goOff();$('pushlist').hidden=true;
     mapMode('open');$('newmapname').value='';$('newmapmsg').textContent='';
     $('exfs').hidden=true;
     if(S.deleteArm){clearTimeout(S.deleteArm);S.deleteArm=null;}
@@ -3917,6 +3921,9 @@ try{
   $('pushconnect').addEventListener('click',connect);
   $('pushreview').addEventListener('click',reviewGo);
   $('pushgo').addEventListener('click',push);
+  /* 2.4.3: the scaled copy waits behind its own button */
+  $('scopen').addEventListener('click',function(){var b=$('scbox'), open=b.hidden;b.hidden=!open;this.setAttribute('aria-expanded',String(open));
+    this.textContent=open?'Hide the copy for another screen size':'Copy this map for another screen size';if(open){try{scSync();}catch(e){}}});
   /* 1.39.2: the result of the last publish goes once it no longer says how things are: another map, another step, or (after a
      publish that worked) a change on the canvas */
   $('pushmap').addEventListener('change',resultClear);
@@ -3925,8 +3932,8 @@ try{
   try{var dd=$('ddraft');if(dd)new MutationObserver(function(){if(PRES&&PRES.state!=='err'&&PRES.what==='push'&&!dd.hidden&&!dd.classList.contains('ok'))resultClear();}).observe(dd,{attributes:true,childList:true});}catch(e){}
   $('pushundo').addEventListener('click',undo);
   $('pushforget').addEventListener('click',forget);
-  $('pushmap').addEventListener('change',function(){S.reviewed=null;S.cls=null;$('pushgo').hidden=true;$('pushlist').hidden=true;updateButtons();});
-  ['pushoffx','pushoffy','pushz','pushserver'].forEach(function(x){$(x).addEventListener('input',function(){S.reviewed=null;$('pushgo').hidden=true;if(x==='pushserver')tokenPromise=null;describeWhere();updateButtons();});});
+  $('pushmap').addEventListener('change',function(){S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;updateButtons();});
+  ['pushoffx','pushoffy','pushz','pushserver'].forEach(function(x){$(x).addEventListener('input',function(){S.reviewed=null;goOff();if(x==='pushserver')tokenPromise=null;describeWhere();updateButtons();});});
   describeWhere();
   /* PRTG's own drawing of one object file into a frame, for the Object builder (PRTG stock icons): the request the map designer makes,
      on the map chosen under Existing PRTG maps (else the first map) and the default target. why:'off' when not connected. */
