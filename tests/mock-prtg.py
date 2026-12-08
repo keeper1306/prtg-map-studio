@@ -148,6 +148,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == '/api/table.json' and q.get('content') in ('devices', 'groups', 'probenodes'):
                 c = q.get('content')
                 return self.send(200, json.dumps({c: [r for r in COUNTS if r['kind'] == c]}), 'application/json')
+            # 2.9.1: System Health on the Local Probe and on a remote probe (the Graph and the Gauge start on the remote one)
+            if path == '/api/table.json' and q.get('content') == 'sensors' and not q.get('id') and 'System Health' in q.get('filter_name', ''):
+                return self.send(200, json.dumps({'sensors': HEALTH}), 'application/json')
+            if path == '/api/table.json' and q.get('content') == 'sensors' and q.get('id') == '1':
+                return self.send(200, json.dumps({'sensors': HEALTH[:1]}), 'application/json')
             if path == '/api/table.json' and q.get('content') == 'sensors' and q.get('id'):
                 return self.send(200, json.dumps({'sensors': SENSORS.get(q.get('id'), [])}), 'application/json')
             if path.startswith('/javascript/mapstudio/obj/'):   # PRTG serves these to anyone; here from the extension's own copy
@@ -224,6 +229,8 @@ def _c(kind, objid, st, up=0, down=0, warn=0, paused=0):
             'warnsens': warn, 'unusualsens': 0, 'pausedsens': paused, 'undefinedsens': 0}
 COUNTS = [_c('groups', 0, 5, 57, 12, 3, 2), _c('probenodes', 1, 5, 54, 12, 3, 2), _c('devices', 40, 5, 4, 1),
           _c('groups', 2041, 5, 50, 11, 3, 2), _c('devices', 2050, 5, 4, 1, 1), _c('devices', 1028, 3, 3)]
+HEALTH = [{'objid': 1001, 'probe': 'Local Probe', 'device': 'Probe Device', 'sensor': 'System Health', 'lastvalue': '35 %'},
+          {'objid': 2309, 'probe': 'Remote Probe', 'device': 'Probe Device', 'sensor': 'System Health', 'lastvalue': '100 %'}]
 SENSORS = {'1028': [{'objid': 1025, 'sensor': 'Core Health (Autonomous)', 'status_raw': 3, 'device': 'PRTG Core Server', 'lastvalue': '100 %', 'lastvalue_raw': 100},
                     {'objid': 1026, 'sensor': 'Application Server', 'status_raw': 4, 'device': 'App host', 'lastvalue': '83 %', 'lastvalue_raw': 83}]}   # 1.27.1: values and devices, for a Graph's bars
 

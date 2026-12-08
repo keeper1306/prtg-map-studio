@@ -915,6 +915,14 @@ async function waitForServer() {
       Object.values(u28).every((x) => x.ok && x.n === x.want && x.looks && x.looks.indexOf(',') < 0 && x.root) && u28['Executive SLA scorecard'].looks === 'Executive dark' &&
       u28['Purdue levels (OT)'].keep === Array(6).fill('#24324A').join(), u28);
 
+    /* 2.9.1: a new Graph and a new Gauge start on a remote probe's System Health; a Tile keeps the first sensor found */
+    const u291 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), out = {};
+      for (const k of ['graph', 'gauge', 'tile']) { DASHAPI.add('tpl:' + k); await wait(150); const s = DASHAPI.selected(); out[k] = String((s.p.target || {}).id) + (s.p.targetDefault ? ' default' : ''); }
+      return out;
+    });
+    check('2.9.1: a new Graph and Gauge start on the remote probe’s System Health, a Tile on the first sensor found',
+      u291.graph === '2309 default' && u291.gauge === '2309 default' && u291.tile === '1001 default', u291);
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

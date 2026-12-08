@@ -3158,7 +3158,7 @@ try{
   /* ---- the object list: grouped by category, with PRTG's drawing of the highlighted entry, and drag and drop ---- */
   var objShown=[], tgtShown=[], OBJSEL='', OBJG={cat:'',ms:false}, PICK={mode:'item',sel:null}, PP={tok:0,timer:null};
   var TILE={el:{},of:{},cats:{},src:null};   /* the list rows: the node and entry for each file, kept so a redraw reuses them */
-  var DEF={gUser:null,sUser:null,sAuto:null,dAuto:null,gAuto:null,looking:false}, BUILTIN_G={id:1,name:'Local Probe'};   /* PRTG's Local Probe is always object 1 */
+  var DEF={gUser:null,sUser:null,sAuto:null,sRemote:null,dAuto:null,gAuto:null,looking:false}, BUILTIN_G={id:1,name:'Local Probe'};   /* PRTG's Local Probe is always object 1 */
   var SENSOR_FILES=["An Icon A9.htm", "An Icon B1.htm", "An Icon B1_xl.htm", "An Icon C1.htm", "An icon AA.htm", "Gauges Sensor Primary small.htm", "Gauges Sensor Primary.htm", "Gauges Sensor small.htm", "Gauges Sensor.htm", "customStatusDot-SensorLED.htm", "graph large 0.htm", "graph small 0.htm", "graph tiny 0.htm", "graph toplist.htm", "graph without text 0.htm", "messageonly_on_transparent.htm", "messageonly_on_white.htm", "messageonly_related_background.htm", "tablechannels.htm", "tabletoplist.htm", "trafficlight.htm"];   /* the stock object files that only take a sensor, read from PRTG's own mapobjects folder */
   try{var og_=JSON.parse(localStorage.getItem(CFG.keys.objGroups)||'{}')||{};OBJG.cat=typeof og_.cat==='string'?og_.cat:'';OBJG.ms=!!og_.ms;}catch(e){OBJG.cat='';OBJG.ms=false;}
   function objGroupsSave(){try{localStorage.setItem(CFG.keys.objGroups,JSON.stringify({cat:OBJG.cat,ms:OBJG.ms}));}catch(e){}}
@@ -3227,8 +3227,12 @@ try{
   var KTYPE={probe:'p',group:'g',device:'d',sensor:'s'};
   function defFits(u,k){if(!u)return false;if(k==='s')return true;return !u.type||KTYPE[u.type]===k;}
   function autoFor(k){return k==='s'?DEF.sAuto:(k==='d'?DEF.dAuto:(k==='g'?DEF.gAuto:BUILTIN_G));}
-  function bindFor(ks){
+  /* 2.9.1: the Graph and the Gauge start on a sensor (the owner's choice: a remote probe's System Health, where a demo server's data is),
+     never on the group-or-device default: on a device PRTG only says it has no live graph */
+  var SENSORFIRST=/^map-studio-object-(graph|gauge)\.htm$/i;
+  function bindFor(ks,file){
     var i, k, u;
+    if(file&&SENSORFIRST.test(file)&&(u=DEF.sUser||DEF.sRemote||DEF.sAuto))return u;
     ks=(ks&&ks.length)?ks:['d','g','p'];
     for(i=0;i<ks.length;i++){k=ks[i];u=(k==='s')?DEF.sUser:DEF.gUser;if(defFits(u,k))return u;}
     for(i=0;i<ks.length;i++){u=autoFor(ks[i]);if(u)return u;}
@@ -3248,7 +3252,7 @@ try{
     DASHAPI.objectLayout().forEach(function(o){
       var e, tg;
       if(o.target||o.tname||o.dflt)return;
-      e=catEntry(o.file)||{value:o.file,cat:o.cat,name:o.name};tg=bindFor(kindsOf(e));
+      e=catEntry(o.file)||{value:o.file,cat:o.cat,name:o.name};tg=bindFor(kindsOf(e),o.file);
       if(tg){DASHAPI.setTargetDefault(o.id,tg);n++;}
     });
     if(n)try{DASHAPI.toast(n+(n===1?' object without a target now shows its default':' objects without a target now show their defaults')+'. Choose the real one under Objects already in PRTG.');}catch(e){}
@@ -3269,7 +3273,7 @@ try{
     var sv={}, tries=['System Health','Probe Health','Core Health',''], i=0, pending=0;
     function hasReading(x){var v=String(x&&x.lastvalue==null?'':x.lastvalue);return /[0-9]/.test(v)&&!/disabled|no data/i.test(v);}
     try{sv=JSON.parse(localStorage.getItem(defKey())||'{}')||{};}catch(e){}
-    DEF.gUser=sv.g||null;DEF.sUser=sv.s||null;DEF.sAuto=null;DEF.dAuto=null;DEF.gAuto=null;
+    DEF.gUser=sv.g||null;DEF.sUser=sv.s||null;DEF.sAuto=null;DEF.sRemote=null;DEF.dAuto=null;DEF.gAuto=null;
     if(!S.catalog){DEF.looking=false;defShow();pvPaneShow();return;}
     DEF.looking=true;defShow();
     function done(){if(--pending<=0){DEF.looking=false;defShow();pvPaneShow();bindUnbound();}}
@@ -3282,6 +3286,19 @@ try{
         if(a.length)set({id:a[0].objid,name:tgtLabel(type,a[0])});
         done();
       },function(){done();});
+    }
+    /* 2.9.1: for the Graph and the Gauge, a System Health sensor with a reading on a probe other than the Local Probe (object 1, whose
+       name is read from one of its sensors), the probe's own one first; none: they take the sensor above */
+    function remoteSensor(){
+      http('GET','/api/table.json',{content:'sensors',id:1,columns:'objid,probe',count:1}).then(function(t){
+        var j=parseJson(t,'The Local Probe'), a=(j&&j.sensors)||[], local=a.length?String(a[0].probe):'Local Probe';
+        return http('GET','/api/table.json',{content:'sensors',columns:'objid,probe,device,sensor,lastvalue',count:100,filter_name:'@sub(System Health)'}).then(function(t2){
+          var k=parseJson(t2,'The sensor list'), b=((k&&k.sensors)||[]).filter(function(x){return hasReading(x)&&x.probe&&String(x.probe)!==local;});
+          var c=b.filter(function(x){return /^probe device$/i.test(String(x.device));})[0]||b[0];
+          if(c)DEF.sRemote={id:c.objid,name:tgtLabel('sensors',c)};
+          done();
+        });
+      }).then(null,function(){done();});
     }
     function nextSensor(){
       var nm, p;
@@ -3296,7 +3313,7 @@ try{
       },function(){nextSensor();});
     }
     if(!DEF.gUser){firstOf('devices',function(v){DEF.dAuto=v;});firstOf('groups',function(v){DEF.gAuto=v;});}
-    if(!DEF.sUser){pending++;nextSensor();}
+    if(!DEF.sUser){pending++;nextSensor();pending++;remoteSensor();}
     if(!pending){DEF.looking=false;defShow();pvPaneShow();bindUnbound();}
   }
   function objVisible(){return objShown.filter(function(x){return !x.el.hidden;});}

@@ -3484,7 +3484,7 @@ try{
           var T=tplOf(type.slice(4)), tg;if(!T){D.nextId--;return;}
           it.type='prtgobj';it.w=Math.min(T.w||320,D.w);it.h=Math.min(T.h||220,D.h);
           it.p={cat:T.cat,name:T.name,value:T.file,target:{id:0,name:''},tpl:T.t,cfg:(T.t==='shape')?{kind:'b_arrow',dir:'left'}:{},before:''};   /* 1.33.0: a new Shape starts as the left arrow (the owner's choice); shapes already made keep theirs */
-          tg=(T.kinds.length&&window.PUSHAPI&&PUSHAPI.bindFor)?PUSHAPI.bindFor(T.kinds):null;
+          tg=(T.kinds.length&&window.PUSHAPI&&PUSHAPI.bindFor)?PUSHAPI.bindFor(T.kinds,T.file):null;
           if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=true;}
         }
         else if(type==='prtgobj'){it.w=(extra&&extra.w)||320;it.h=(extra&&extra.h)||200;it.p={cat:extra.cat,name:extra.name,value:extra.value,target:extra.target?{id:parseInt(extra.target.id,10)||0,name:extra.target.name||''}:{id:0,name:''}};if(extra.target)it.p.targetDefault=true;}   /* a default target, until you choose the real one */
