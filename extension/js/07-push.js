@@ -3693,7 +3693,7 @@ try{
     var sel=DASHAPI.selected(), good=!!TR.sel&&trValid(TR.sel)&&(PICK.mode!=='item'||!!(sel&&sel.type==='prtgobj'));
     if(TGT.view==='tree')$('tgtuse').disabled=!good;
   }
-  function trSelect(n){TR.sel=n;trRender();}
+  function trSelect(n){TR.sel=n;trRender();try{document.dispatchEvent(new CustomEvent('treepick'));}catch(e){}}   /* 2.7.0: the What to show panel says where its objects go */
   /* 1.22.0: with an object selected on the canvas, one click on an entry makes it what that object shows */
   function trClickUse(n){
     var sel;
@@ -4171,6 +4171,22 @@ try{
   window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
   PUSHAPI.topLists=topLists;   /* 2.6.0 */
+  /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an
+     entry (for an object that needs a sensor of a device): for the "What do you want to show?" panel */
+  PUSHAPI.treePicked=function(){
+    var n=(TGT.view==='tree')?TR.sel:null, up=[], p;
+    if(!n)return null;
+    p=(n.parent!=null)?TR.nodes[n.parent]:null;
+    while(p){up.push({id:p.id,name:p.id===0?'Root':trLabel(p),type:p.type});p=(p.parent!=null)?TR.nodes[p.parent]:null;}
+    return {id:n.id,name:n.id===0?'Root':trLabel(n),type:n.type,up:up};
+  };
+  PUSHAPI.sensorsUnder=function(id){
+    if(!/^\d{1,9}$/.test(String(id)))return Promise.resolve([]);
+    return http('GET','/api/table.json',{content:'sensors',id:String(id),columns:'objid,device,sensor,type',count:2000}).then(function(t){
+      var j=parseJson(t,'The list of sensors');
+      return ((j&&j.sensors)||[]).map(function(r){return {id:r.objid,name:String(r.sensor||'')+(r.device?' on '+r.device:''),sname:String(r.sensor||''),type:String(r.type||'')};});
+    });
+  };
   PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
   updateButtons();
   storageGet(function(items){

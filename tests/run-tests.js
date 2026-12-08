@@ -561,8 +561,8 @@ async function waitForServer() {
       const step = document.body.getAttribute('data-dstep');
       return { st, full, empty, btns, step };
     });
-    check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers three ways to start',
-      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,tmpl,obj,map' && u32.step === 'add', u32);
+    check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers four ways to start',
+      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,tmpl,want,obj,map' && u32.step === 'add', u32);
 
     /* 1.32.1: the canvas asks PRTG for every channel of a gauge (PRTG's 5 rows can leave out the sensor's main channel) */
     await page.evaluate(async () => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:gauge'); await new Promise((ok) => setTimeout(ok, 2500)); });
@@ -836,6 +836,36 @@ async function waitForServer() {
     });
     check('1.41.0: a Tile with "Show when PRTG last checked it" says "Updated 17 s ago" (the date under the mouse); without it, nothing',
       u41b.text === 'Updated 17 s ago' && u41b.title === '12/3/2026 5:00:00 PM' && !u41b.off && u41b.lc, u41b);
+
+    /* 2.7.0: "What do you want to show?": a choice suggests objects already set up; Add all puts them on free spots on the canvas, on a
+       sensor found under the device picked in the tree (stand-in when none matches), then the panel folds; the start card opens it */
+    await start();
+    const u27 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
+      DASHAPI.clear && DASHAPI.clear();
+      const box = document.getElementById('wantbox'), open0 = !box.classList.contains('folded'), n0 = DASHAPI.objectLayout().length;
+      const choices = [].map.call(box.querySelectorAll('.wb-c'), (b) => b.textContent).join('|');
+      PUSHAPI.treePicked = () => ({ id: 2100, name: 'web01', type: 'device', up: [{ id: 50, name: 'Servers', type: 'group' }, { id: 0, name: 'Root', type: 'group' }] });
+      PUSHAPI.sensorsUnder = (id) => Promise.resolve(id === 2100 ? [{ id: 9001, name: 'CPU Load on web01', sname: 'CPU Load', type: 'WMI CPU Load' }, { id: 9002, name: 'Memory on web01', sname: 'Memory', type: 'WMI Memory' }] : []);
+      box.querySelector('.wb-c[data-want="server"]').click();
+      const where = box.querySelector('.wb-where').textContent, rows = box.querySelectorAll('.wb-s').length;
+      box.querySelector('.wb-foot .btn').click();
+      await wait(300);
+      const L = DASHAPI.objectLayout().slice(n0), sel = DASHAPI.selected();
+      const its = L.map((o) => { DASHAPI.select(o.id); const s = DASHAPI.selected(); return { t: s.p.tpl, tg: o.target, dflt: o.dflt, title: (s.p.cfg || {}).title, slot: s.p.slot }; });
+      DASHAPI.deselect();
+      const r = L.map((o) => document.querySelector('#dcanvas [data-id="' + o.id + '"]')).filter(Boolean).map((n) => n.getBoundingClientRect());
+      const overlap = r.some((a, i) => r.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom));
+      const folded = box.classList.contains('folded');
+      document.getElementById('dempty').hidden = false;
+      document.querySelector('#dempty [data-go="want"]').click();
+      return { open0, choices, where, rows, its, sel: !!sel, overlap, nodes: r.length, folded, reopened: !box.classList.contains('folded') };
+    });
+    check('2.7.0: What do you want to show? sets up the suggested objects on the picked device’s sensors (stand-in when none matches), on free spots, folds after Add, and the start card opens it again',
+      u27.open0 && u27.choices.split('|').length === 8 && /web01/.test(u27.where) && u27.rows === 3 && u27.its.length === 3 &&
+      u27.its[0].t === 'gauge' && String(u27.its[0].tg) === '9001' && u27.its[1].t === 'gauge' && String(u27.its[1].tg) === '9002' && u27.its[2].t === 'tile' && (u27.its[2].dflt || String(u27.its[2].tg) === '0') && u27.its[0].slot === 'CPU load (a sensor)' &&
+      u27.its[0].title === 'CPU load' && /a sensor/.test(u27.its[2].slot) && !u27.sel && u27.nodes === 3 && !u27.overlap && u27.folded && u27.reopened, u27);
 
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {

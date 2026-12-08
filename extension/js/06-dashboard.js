@@ -3549,6 +3549,7 @@ try{
       if(!k)return;
       if(k==='close'){emptyClosed=true;e.hidden=true;return;}
       if(k==='tmpl'){railOpen('layouts');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
+      else if(k==='want'){try{document.dispatchEvent(new CustomEvent('openwant'));}catch(x){}}   /* 2.7.0 */
       else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
       else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}
     });
@@ -4102,6 +4103,29 @@ try{
       }
       addItem(type);
     };
+    /* 2.7.0: one object of the "What do you want to show?" panel, set up (s.cfg), on its target (tg, or the stand-in a new object
+       gets), with its label for the list of what each object should show, in the map's look, in a free cell or a free spot */
+    DASHAPI.addSuggest=function(s,tg){
+      var before=D.nextId, it, c, ML, cells, used={}, k, sp;
+      DASHAPI.add('tpl:'+s.t);
+      it=byId(D.sel);if(!it||it.id!==before)return null;
+      c=JSON.parse(JSON.stringify(s.cfg||{}));
+      ML=D.layLook?mapLookOf(D.layLook):null;if(ML&&!NOLOOK[s.t])c.look=ML.label||ML.name;
+      gearSet(it,c);
+      if(s.label)it.p.slot=s.label;
+      if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=!!tg.dflt;}
+      if(s.w&&s.h&&!(D.layout&&!FREE)){it.w=Math.min(s.w,D.w);it.h=Math.min(s.h,D.h);sp=freeSpot(it);if(sp){it.x=sp.x;it.y=sp.y;}}
+      D.sel=null;renderAll();buildForm();commit();
+      return it.id;
+    };
+    function freeSpot(it){   /* the first place, row by row, where the new item overlaps nothing else on the canvas */
+      var o=D.items.filter(function(x){return x!==it&&x.parent==null&&!(x.w>=D.w-1&&x.h>=D.h-1);}), x, y, st=16;
+      for(y=24;y+it.h<=D.h;y+=st)for(x=24;x+it.w<=D.w;x+=st){
+        if(!o.some(function(b){return x<b.x+b.w+12&&b.x<x+it.w+12&&y<b.y+b.h+12&&b.y<y+it.h+12;}))return {x:x,y:y};
+      }
+      return null;
+    }
+    DASHAPI.applyTemplate=function(name){var T=TEMPLATES.filter(function(x){return x.name===name;})[0];if(T){tmplApply(T);return true;}return false;};
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
     DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):'',rows:(isTpl(it)&&it.p.tpl==='table'&&it.p.cfg&&(it.p.cfg.statuses||[]).length)?500:0});});return out;};
     /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */

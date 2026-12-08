@@ -1035,9 +1035,9 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 .pcap{font:11px/1.2 "Segoe UI",Arial,sans-serif;color:var(--fg-8b90a0);max-width:150px;text-align:center}
 .icstock{margin:14px;padding:16px 18px;border:1px dashed var(--bd-b8bccb);border-radius:6px;background:var(--bg-ffffff-70);color:var(--fg-575b6b);font:13px/1.5 "Segoe UI",Arial,sans-serif;max-width:560px}
 #dscroll{overflow:auto;max-width:100%}
-#dempty{position:absolute;left:50%;top:48px;transform:translateX(-50%);z-index:30;width:min(560px,calc(100% - 32px));box-sizing:border-box;padding:16px 18px;background:var(--bg-ffffff);border:1px solid var(--bd-g20);border-radius:12px;box-shadow:0 8px 28px var(--sh-050f34-12);text-align:center}   /* 1.32.0: an empty canvas offers three ways to start */
+#dempty{position:absolute;left:50%;top:48px;transform:translateX(-50%);z-index:30;width:min(680px,calc(100% - 32px));box-sizing:border-box;padding:16px 18px;background:var(--bg-ffffff);border:1px solid var(--bd-g20);border-radius:12px;box-shadow:0 8px 28px var(--sh-050f34-12);text-align:center}   /* 1.32.0: an empty canvas offers three ways to start */
 #dempty[hidden]{display:none}#dempty button.de-x{position:absolute;top:6px;right:8px;display:block;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;font-size:20px;line-height:26px;color:inherit;opacity:1}#dempty .de-h{font-weight:600;font-size:15px;margin:0 0 12px;color:var(--fg-1d2433)}
-#dempty .de-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#dempty .de-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 #dempty button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1px solid var(--bd-g20);border-radius:10px;background:var(--bg-fbfcfe);cursor:pointer;font:inherit;color:var(--fg-1d2433)}
 #dempty button:hover,#dempty button:focus-visible{border-color:var(--bd-cyan);background:var(--bg-eef8fd)}
 #dempty svg{width:32px;height:32px;margin-bottom:4px;fill:none;stroke:var(--fg-cyan);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
@@ -1261,7 +1261,7 @@ p.note:not(.pst){display:none!important}
 #dcanvas .cpt.on{width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:var(--bg-2f80ed)}
 /* the Build tiles stay put at the top of the Design tab while the settings below them scroll */
 /* the tools stay put under the tabs, the connection row and the steps (#modebar, also sticky); only the settings below them scroll. --mbh is the header's height, kept up to date from app.js */
-#dpane-add > .secfs:first-child{position:sticky;top:var(--mbh,0px);z-index:19;background:var(--bg-ffffff);box-shadow:0 1px 0 var(--sh-g20)}
+#dpane-add > .secfs:first-child,#dpane-add > #wantbox + .secfs{position:sticky;top:var(--mbh,0px);z-index:19;background:var(--bg-ffffff);box-shadow:0 1px 0 var(--sh-g20)}
 #pushto{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid var(--bd-bfe3f4);border-radius:10px;background:var(--bg-eaf7fd);color:var(--fg-0b4f6c);font-size:13px}
 #pushto .pt-l{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--fg-4b7a91)}
 #pushto strong{font-weight:600;font-size:14px;color:var(--fg-08354a);word-break:break-word}
@@ -1793,7 +1793,7 @@ fieldset{border-bottom-color:var(--bd-line)}
 #dashpanel .addgrid .btn svg.ci{width:24px;height:24px;fill:none;stroke:none;opacity:1}
 #dashpanel .addgrid .btn,#dashpanel .addgrid .btn.ghost{padding:7px 2px 5px;gap:3px}
 /* the tiles stay put while the settings under them scroll, but on a short window they would cover those settings: there they scroll too */
-@media (max-height:960px){#dpane-add > .secfs:first-child{position:static}}
+@media (max-height:960px){#dpane-add > .secfs:first-child,#dpane-add > #wantbox + .secfs{position:static}}
 /* the canvas keeps the font it had before 1.36.0 (Roboto, light): objects on it look as they do in PRTG */
 #dcanvas{font-family:'Roboto',Arial,Helvetica,sans-serif;font-weight:300}
 /* 1.16.0: the objects with their own bar: a heading over their tiles, and their bar docked in the item's settings */
@@ -2251,6 +2251,30 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 .addsearch input:focus{outline:none;border-color:var(--ms-accent)}
 .addnone{grid-column:1/-1;font-size:12px;color:var(--ms-muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 6px}
 .addnone[hidden],.addgrid>.btn[hidden],.addgrid>.addgh[hidden]{display:none!important}
+
+/* 2.7.0: "What do you want to show?" at the top of the Design step */
+#wantbox{margin:10px 0 8px;border:1px solid var(--ms-border);border-radius:10px;background:var(--ms-soft);overflow:hidden}
+#wantbox .wb-h{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 12px;border:0;background:transparent;color:var(--ms-text);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+#wantbox .wb-h:hover{color:var(--ms-accent)}
+#wantbox .wb-h svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+#wantbox.folded .wb-h svg{transform:rotate(-90deg)}
+#wantbox .wb-body{padding:0 10px 10px}#wantbox .wb-body[hidden]{display:none}
+#wantbox .wb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#wantbox .wb-c{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 8px;border:1px solid var(--ms-border);border-radius:8px;background:var(--ms-btn);color:var(--ms-text);font:inherit;font-size:12px;text-align:left;cursor:pointer;line-height:1.2}
+#wantbox .wb-c svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:var(--ms-accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#wantbox .wb-c:hover{border-color:var(--ms-accent);background:var(--ms-btnhover)}
+#wantbox .wb-c.on{border-color:var(--ms-accent);background:var(--ms-cyantint);color:var(--ms-text)}
+#wantbox .wb-sug{margin-top:10px;display:flex;flex-direction:column;gap:6px}#wantbox .wb-sug[hidden]{display:none}
+#wantbox .wb-where{font-size:11.5px;color:var(--ms-text2);line-height:1.35}
+#wantbox .wb-s{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--ms-border2);border-radius:8px;background:var(--ms-btn)}
+#wantbox .wb-i{width:26px;height:26px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+#wantbox .wb-i svg{width:24px;height:24px}
+#wantbox .wb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+#wantbox .wb-t b{font-size:12px;font-weight:600;color:var(--ms-text)}#wantbox .wb-t small{font-size:11px;color:var(--ms-text2);line-height:1.25}
+#wantbox .wb-s .btn{flex-shrink:0;white-space:nowrap}
+#wantbox .wb-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:2px}
+#wantbox .wb-tmpl{border:0;background:transparent;padding:4px 0;color:var(--ms-accent);font:inherit;font-size:12px;cursor:pointer;text-align:left}
+#wantbox .wb-tmpl:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -2847,7 +2871,7 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
       <button type="button" data-al="dv" data-dist="1" title="Space out vertically (3 or more)" aria-label="Distribute vertically"><svg viewBox="0 0 24 24"><path d="M4 3h16M4 21h16"/><rect x="7" y="9" width="10" height="6"/></svg></button>
       <button type="button" id="dalignclear" title="Clear the selection" aria-label="Clear selection">Clear</button>
     </div>
-    <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><button type="button" class="de-x" data-go="close" title="Close" aria-label="Close">×</button><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="obj"><svg class="de-cube" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="decT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f472b6"/></linearGradient><linearGradient id="decL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#34d399"/></linearGradient><linearGradient id="decR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><path d="M12 2.5l8.5 4.8L12 12.1 3.5 7.3z" fill="url(#decT)" stroke="none"/><path d="M3.5 7.3L12 12.1v9.4l-8.5-4.8z" fill="url(#decL)" stroke="none"/><path d="M20.5 7.3L12 12.1v9.4l8.5-4.8z" fill="url(#decR)" stroke="none"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
+    <div id="dscroll"><div id="dempty" hidden role="group" aria-label="Start your map"><button type="button" class="de-x" data-go="close" title="Close" aria-label="Close">×</button><div class="de-h">Start your map</div><div class="de-row"><button type="button" data-go="tmpl"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg><b>A template</b><span>A ready-made map for a scenario</span></button><button type="button" data-go="want"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><b>What to show</b><span>Pick a topic: objects set up for it</span></button><button type="button" data-go="obj"><svg class="de-cube" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="decT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f472b6"/></linearGradient><linearGradient id="decL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#34d399"/></linearGradient><linearGradient id="decR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><path d="M12 2.5l8.5 4.8L12 12.1 3.5 7.3z" fill="url(#decT)" stroke="none"/><path d="M3.5 7.3L12 12.1v9.4l-8.5-4.8z" fill="url(#decL)" stroke="none"/><path d="M20.5 7.3L12 12.1v9.4l8.5-4.8z" fill="url(#decR)" stroke="none"/></svg><b>An object</b><span>Double-click a tile on the left, or drag it here</span></button><button type="button" data-go="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z"/><path d="M9 3.5v14M15 6.5v14"/></svg><b>An existing map</b><span>Choose it in step 1 and press Load</span></button></div></div><div id="dwrap"><div id="dcanvas"><div id="dselbox"><div id="dhandle"></div></div></div></div></div>
     <div id="dzoombar"><button type="button" class="dzb" id="dzminus" data-tip="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><input type="range" id="dzslider" min="0" max="1000" step="any" value="624" aria-label="Zoom"><button type="button" class="dzb" id="dzplus" data-tip="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button><span class="dzsep"></span><label id="dzval" title="Type a zoom from 10 to 400 and press Enter; double-click for 100 %"><input id="dzin" type="text" inputmode="numeric" value="100" maxlength="4" aria-label="Zoom in per cent"><span>%</span></label></div>
     <p class="note"><strong>Guides:</strong> while you drag or resize, an item snaps to the edges and centres of the others, and a dashed line shows what it lines up with. Hold Alt to move freely. Shift+click adds items to a selection: they move together, and the bar above the canvas aligns or spaces them out.</p>
     <p class="note"><strong>Keys:</strong> arrow keys nudge the selected item (Shift = 10 px), Delete removes it, Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D duplicates, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste. Double-click a label or button to type its text; its style is open under it. Moving a frame moves what is inside it.</p>

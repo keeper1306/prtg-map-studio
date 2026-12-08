@@ -206,6 +206,151 @@ try{
     });
     window.ADDSEARCH={run:run};
   })();
+  /* 2.7.0: "What do you want to show?" at the top of the Design step: eight things people show, each suggesting 2 or 3 objects
+     already set up and one template. Objects go to what is picked in the device tree (a sensor of the right kind is looked for under
+     a picked device), otherwise to the stand-in a new object gets. After an Add the panel folds to one line (kept in this browser);
+     the Start your map card opens it again. */
+  (function(){
+    var pane=document.getElementById('dpane-add'), build=pane&&pane.querySelector(':scope > .secfs');
+    if(!pane||!build||!window.DASHAPI||!DASHAPI.addSuggest)return;
+    var FKEY='prtgMapTool.wantFolded';
+    var FLOW=/netflow|ipfix|sflow|jflow|sniffer|flow/i, ALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
+    function al(t){var o={},k;for(k in ALARMS)o[k]=Array.isArray(ALARMS[k])?ALARMS[k].slice():ALARMS[k];o.title=t;return o;}
+    function bars(t,n){return {kind:'bars',bsrc:'sensors',sname:n,blab:'sensor',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:t};}
+    /* need: s = a sensor (find: which sensor under a picked device), g = what is under a device, group or probe, any = the pick itself */
+    var W=[
+      {k:'switch',n:'Switch or router',tmpl:'NOC wallboard',ic:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01"/>',s:[
+        {t:'icon',d:'Status of the device, with its name',need:'any',w:240,h:56,cfg:{text:'both'}},
+        {t:'graph',d:'Busiest ports (bars, by traffic)',need:'g',w:480,h:280,cfg:bars('Busiest ports','Traffic')},
+        {t:'table',d:'Its sensors, worst first',need:'g',w:620,h:340,cfg:{showTitle:true,title:'Sensors'}}]},
+      {k:'traffic',n:'Network traffic',tmpl:'NOC wallboard',ic:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',s:[
+        {t:'donut',d:'Top talkers of a flow sensor (top 10 and Other)',need:'s',find:FLOW,w:380,h:260,cfg:{top:1,showTitle:true,title:'Top talkers'}},
+        {t:'table',d:'Top connections of a flow sensor',need:'s',find:FLOW,w:620,h:340,cfg:{top:'t2',showTitle:true,title:'Top connections'}},
+        {t:'graph',d:'Traffic of a link, live',need:'s',find:[/traffic|bandwidth/i,FLOW],w:520,h:280,cfg:{kind:'sensor',period:0,showTitle:true,title:'Traffic'}}]},
+      {k:'server',n:'Server or VM',tmpl:'Server and virtualization',ic:'<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',s:[
+        {t:'gauge',d:'CPU load (gauge)',need:'s',find:[/cpu (load|usage)/i,/\bcpu\b|processor/i],w:260,h:230,cfg:{showTitle:true,title:'CPU load'}},
+        {t:'gauge',d:'Memory (gauge)',need:'s',find:[/physical memory/i,/memory|\bram\b/i],w:260,h:230,cfg:{showTitle:true,title:'Memory'}},
+        {t:'tile',d:'Free disk space, red under 10 %',need:'s',find:[/disk free|free disk/i,/\bdisk\b|free space|volume/i],w:260,h:170,cfg:{kind:'stat',tgt:'10',tgtGood:'high',tgtNear:'5',showTitle:true,title:'Free disk space'}}]},
+      {k:'web',n:'Website or service',tmpl:'Network sunburst',ic:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',s:[
+        {t:'tile',d:'Response time, yellow near 500 ms, red over it',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:260,h:170,cfg:{kind:'stat',tgt:'500',tgtGood:'low',tgtNear:'200',showTitle:true,title:'Response time'}},
+        {t:'graph',d:'Response time, last 2 days',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:520,h:280,cfg:{kind:'sensor',period:1,showTitle:true,title:'Response time, 2 days'}},
+        {t:'icon',d:'Up or down, with its name',need:'any',w:240,h:56,cfg:{text:'both'}}]},
+      {k:'room',n:'Room or rack',tmpl:'Data center environment',ic:'<path d="M12 4v10.5"/><circle cx="12" cy="17" r="3"/><path d="M9.5 4h5"/>',s:[
+        {t:'tile',d:'Temperature, red over 27 °C',need:'s',find:/temp/i,w:260,h:170,cfg:{kind:'stat',tgt:'27',tgtGood:'low',tgtNear:'2',showTitle:true,title:'Temperature'}},
+        {t:'tile',d:'Humidity, red over 60 %',need:'s',find:/humid/i,w:260,h:170,cfg:{kind:'stat',tgt:'60',tgtGood:'low',tgtNear:'5',showTitle:true,title:'Humidity'}},
+        {t:'status',d:'Every device as a tile, in its state',need:'g',w:480,h:240,cfg:{show:'devices',order:'name',showTitle:true,title:'Racks'}}]},
+      {k:'ot',n:'Machine or plant (OT)',tmpl:'Process overview (OT)',ic:'<path d="M3 20V10l5 3v-3l5 3v-3l5 3V5h3v15z"/>',s:[
+        {t:'ind',d:'A machine symbol (pump) in its state',need:'s',find:/./,w:280,h:230,cfg:{kind:'equip',eq:'pump',showTitle:true,title:'Pump'}},
+        {t:'ind',d:'A process value (level, flow, pressure)',need:'s',find:/level|flow|pressure|modbus|opc|mqtt|value|temp/i,w:280,h:200,cfg:{kind:'pv',showTitle:true,title:'Process value'}},
+        {t:'table',d:'Active alarms',need:'g',w:620,h:320,cfg:al('Active alarms')}]},
+      {k:'site',n:'A whole site or group',tmpl:'Network sunburst',ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
+        {t:'status',d:'Sensors by status (counts)',need:'g',w:480,h:180,cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:true,title:'Sensors by status'}},
+        {t:'sunburst',d:'Every group and device in one picture',need:'g',w:420,h:440,cfg:{showTitle:true,title:'Status of all groups and devices'}},
+        {t:'donut',d:'Sensor states (donut)',need:'g',w:380,h:240,cfg:{mode:'all',showTitle:true,title:'Sensor states'}}]},
+      {k:'alarms',n:'Only alarms',tmpl:'NOC wallboard',ic:'<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/>',s:[
+        {t:'table',d:'Unacknowledged alarms, oldest first',need:'g',w:680,h:360,cfg:al('Unacknowledged alarms, oldest first')},
+        {t:'status',d:'Down, warning and unusual (counts)',need:'g',w:420,h:160,cfg:{tiles:['down','warning','unusual'],cap:'of',showTitle:true,title:'Alarms'}},
+        {t:'donut',d:'Alarms by state (donut)',need:'g',w:380,h:240,cfg:{mode:'alarms',showTitle:true,title:'Alarms by state'}}]}
+    ];
+    function tplT(t){return (window.MSTPL||[]).filter(function(T){return T.t===t;})[0]||null;}
+    var KIND={sensor:'s',device:'d',group:'g',probe:'p'};
+    function sv(p){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+p+'</svg>';}
+    var box=document.createElement('section');box.id='wantbox';box.setAttribute('aria-label','What do you want to show?');
+    box.innerHTML='<button type="button" class="wb-h" aria-expanded="true"><span>What do you want to show?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>'+
+      '<div class="wb-body"><div class="wb-grid" role="list"></div><div class="wb-sug" hidden></div></div>';
+    pane.insertBefore(box,build);
+    var head=box.querySelector('.wb-h'), body=box.querySelector('.wb-body'), grid=box.querySelector('.wb-grid'), sug=box.querySelector('.wb-sug'), cur=null, busy=false;
+    function fold(on,save){box.classList.toggle('folded',on);head.setAttribute('aria-expanded',on?'false':'true');body.hidden=on;if(save)try{localStorage.setItem(FKEY,on?'1':'0');}catch(e){}}
+    var f0=false;try{f0=localStorage.getItem(FKEY)==='1';}catch(e){}
+    fold(f0,false);
+    head.addEventListener('click',function(){fold(!box.classList.contains('folded'),true);});
+    /* a tile below is used: the panel makes room (the tiles stay pinned under the header, and what a tile opens is under them) */
+    var ag=build.querySelector('.addgrid');
+    if(ag)ag.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.btn')&&!box.classList.contains('folded'))fold(true,false);},true);
+    W.forEach(function(w){
+      var b=document.createElement('button');b.type='button';b.className='wb-c';b.setAttribute('role','listitem');b.setAttribute('data-want',w.k);
+      b.innerHTML=sv(w.ic)+'<span></span>';b.querySelector('span').textContent=w.n;
+      b.addEventListener('click',function(){
+        cur=(cur===w)?null:w;
+        if(cur)try{DASHAPI.deselect();}catch(e){}   /* so a click in the device tree picks where they go, and changes no object on the canvas */
+        draw();
+      });
+      grid.appendChild(b);
+    });
+    function picked(){try{return window.PUSHAPI&&PUSHAPI.treePicked?PUSHAPI.treePicked():null;}catch(e){return null;}}
+    function whereText(){
+      var p=picked();
+      return p?('Goes to: '+p.name+' (picked in the device tree)'):'No device picked in the device tree: counts and lists show all of PRTG, the others start on a stand-in until you choose. Pick a device first to set them up on it.';
+    }
+    function draw(){
+      [].forEach.call(grid.children,function(b){b.classList.toggle('on',!!cur&&b.getAttribute('data-want')===cur.k);b.setAttribute('aria-pressed',cur&&b.getAttribute('data-want')===cur.k?'true':'false');});
+      sug.hidden=!cur;sug.innerHTML='';
+      if(!cur)return;
+      var h=document.createElement('div');h.className='wb-where';h.textContent=whereText();sug.appendChild(h);
+      cur.s.forEach(function(s){
+        var T=tplT(s.t), r=document.createElement('div'), ad=document.createElement('button');
+        if(!T)return;
+        r.className='wb-s';
+        r.innerHTML='<span class="wb-i"></span><span class="wb-t"><b></b><small></small></span>';
+        var tile=document.querySelector('#dashpanel .addgrid [data-add="tpl:'+s.t+'"] svg');
+        if(tile)r.querySelector('.wb-i').appendChild(tile.cloneNode(true));
+        r.querySelector('b').textContent=T.title;r.querySelector('small').textContent=s.d;
+        ad.type='button';ad.className='btn ghost sm';ad.textContent='Add to the map';
+        ad.addEventListener('click',function(){addSome([s]);});
+        r.appendChild(ad);sug.appendChild(r);
+      });
+      var row=document.createElement('div');row.className='wb-foot';
+      var all=document.createElement('button');all.type='button';all.className='btn sm';all.textContent='Add all '+cur.s.length;
+      all.addEventListener('click',function(){addSome(cur.s);});
+      var tl=document.createElement('button');tl.type='button';tl.className='wb-tmpl';tl.textContent='Or start from the template “'+cur.tmpl+'” →';
+      tl.addEventListener('click',function(){if(DASHAPI.applyTemplate&&DASHAPI.applyTemplate(cur.tmpl))fold(true,true);});
+      row.appendChild(all);row.appendChild(tl);sug.appendChild(row);
+    }
+    document.addEventListener('treepick',function(){var h=sug.querySelector('.wb-where');if(h&&cur)h.textContent=whereText();});
+    /* where one suggestion goes: the pick itself, the first entry above it of a kind the object takes, or a sensor found under it */
+    function targetFor(s,p,cache){
+      var T=tplT(s.t), ks=(T&&T.kinds)||[], chain, i, k;
+      if(!p)return Promise.resolve(null);
+      if(s.need==='s'){
+        if(p.type==='sensor')return Promise.resolve({id:p.id,name:p.name});
+        if(!window.PUSHAPI||!PUSHAPI.sensorsUnder)return Promise.resolve(null);
+        if(!cache[p.id])cache[p.id]=PUSHAPI.sensorsUnder(p.id).catch(function(){return [];});
+        return cache[p.id].then(function(L){
+          var used=cache.used, F=[].concat(s.find), hit=[], j;   /* the first rule that matches wins: Physical memory before any memory */
+          for(j=0;j<F.length&&!hit.length;j++)hit=L.filter(function(x){return F[j].test(x.sname+' '+x.type);});
+          var m=hit.filter(function(x){return !used[x.id];})[0]||hit[0];   /* two gauges on one server: CPU and memory are different sensors anyway */
+          if(m)used[m.id]=1;
+          return m?{id:m.id,name:m.name}:null;
+        });
+      }
+      chain=[p].concat(p.up||[]);
+      for(i=0;i<chain.length;i++){k=chain[i].id===0?'g':KIND[chain[i].type];if(ks.indexOf(k)>=0&&(s.need!=='g'||chain[i].type!=='sensor'))return Promise.resolve({id:chain[i].id,name:chain[i].name});}
+      return Promise.resolve(null);
+    }
+    function addSome(list){
+      if(busy)return;busy=true;
+      var p=picked(), cache={used:{}}, done=0, std=[];
+      Promise.all(list.map(function(s){return targetFor(s,p,cache);})).then(function(tgs){
+        list.forEach(function(s,i){
+          var T=tplT(s.t), tg=tgs[i], lab=s.d.replace(/\s*\([^)]*\)$/,'')+(s.need==='s'?' (a sensor)':' (a probe, group or device)');
+          if(!tg&&s.need!=='s'&&!p)tg={id:0,name:'Root',dflt:true};   /* counts and lists show all of PRTG until you choose, as in the templates */
+          if(DASHAPI.addSuggest({t:s.t,cfg:s.cfg,w:s.w,h:s.h,label:lab},tg)!=null){done++;if(!tg)std.push(T?T.title:s.t);}
+        });
+        busy=false;
+        if(done)fold(true,true);
+        try{document.dispatchEvent(new CustomEvent('builditemadded'));}catch(e){}
+        var msg=done+(done===1?' object':' objects')+' added'+(p?' for '+p.name:'')+'. ';
+        msg+=std.length?('Choose what '+(std.length===1?'it':'they')+' should show ('+std.join(', ')+'): click it on the canvas, then a device or sensor in the device tree.'):'Click one on the canvas to change it with its bar.';
+        try{if(DASHAPI.toast)DASHAPI.toast(msg);}catch(e){}
+      }).catch(function(){busy=false;});
+    }
+    /* the Start your map card's button opens it */
+    document.addEventListener('openwant',function(){
+      try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(e){}
+      fold(false,true);try{var pn=box.closest('#panel')||document.getElementById('panel');if(pn)pn.scrollTop=0;else box.scrollIntoView({block:'nearest'});}catch(e){}   /* the top of the panel: scrolling the box to the top put it under the sticky header */
+      box.classList.remove('deflash');void box.offsetWidth;box.classList.add('deflash');setTimeout(function(){box.classList.remove('deflash');},1800);
+    });
+  })();
   /* the Native PRTG Objects section (PRTG's own object files) is shown by its tile */
   (function(){
     var fs=document.getElementById('objfs'), btn=document.getElementById('showexisting');
