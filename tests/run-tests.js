@@ -923,6 +923,29 @@ async function waitForServer() {
     });
     check('2.9.1: a new Graph and Gauge start on the remote probe’s System Health, a Tile on the first sensor found',
       u291.graph === '2309 default' && u291.gauge === '2309 default' && u291.tile === '1001 default', u291);
+    /* 2.10.0: the hint above the device tree (its x hides it for good), the stand-in label on an object, and the canvas preview
+       answering which colour part is where (for picking a part on Map Studio's canvas) */
+    const u210 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
+      const hint = document.getElementById('dthint'), shown = !!hint && !hint.hidden && /Drag a device or sensor onto an object/.test(hint.textContent);
+      DASHAPI.add('tpl:gauge'); await wait(300);
+      const s = DASHAPI.selected(), n = document.querySelector('#dcanvas .ditem[data-id="' + s.id + '"]'), chip = n && n.querySelector('.dstand');
+      let hit = null;
+      for (let i = 0; i < 80 && !hit; i++) {
+        if (PUSHAPI.pvFrame(s.id)) for (const [x, y] of [[60, 50], [100, 60], [150, 100], [200, 150]]) {
+          const a = await PUSHAPI.pvPick(s.id, x, y, [{ sel: '.gtitle', col: '#1F3864', on: true }, { sel: '.gbox', col: '#FFFFFF', on: true }, { sel: '', col: '#000000', on: true }]);
+          if (a && a.i >= 0) { hit = a; break; }
+        }
+        if (!hit) await wait(100);
+      }
+      document.getElementById('dthintx').click();
+      const off = hint.hidden && localStorage.getItem('prtgMapTool.treeHintOff') === '1';
+      localStorage.removeItem('prtgMapTool.treeHintOff');
+      return { shown, chip: chip && chip.textContent, hit, off };
+    });
+    check('2.10.0: hint above the device tree (x hides it), stand-in label on a new gauge, the canvas preview says which colour part is where',
+      u210.shown && u210.chip === 'Stand-in: drag a sensor here' && !!u210.hit && Array.isArray(u210.hit.rect) && u210.off, u210);
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

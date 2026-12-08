@@ -916,7 +916,17 @@ try{
     if(it.type==='prtgobj'&&((DASHAPI.pv||{})[it.id]||{}).state==='ok')d.className+=' pvok';
     if(isLine(it)||(it.type==='frame'&&it.p.mapBg)||isFence(it))d.style.pointerEvents='none';   /* the map background lets clicks through to the canvas */   /* only the line itself can be clicked, not the empty corners of its box */
     d.innerHTML=itemInner(it);
+    standChip(it,d);
     return d;
+  }
+  /* 2.10.0: an object still on its stand-in (not Root, which counts all of PRTG on purpose) says how to give it its own data */
+  function standChip(it,d){
+    var tg=it.p&&it.p.target, T, c;
+    if(it.type!=='prtgobj'||!it.p.targetDefault||!tg||String(tg.id)==='0'||!DASHAPI.takesData||!DASHAPI.takesData(it.id))return;
+    T=gearT(it);c=el_('span','dstand');
+    c.textContent='Stand-in: drag a '+((T&&T.kinds[0]==='s')?'sensor':'device')+' here';
+    c.title='Drag an entry from the device tree onto this object, or select it and click the entry';
+    d.appendChild(c);
   }
   function nodeOf(id){return canvas.querySelector('.ditem[data-id="'+id+'"]');}
   function measure(){
@@ -3031,11 +3041,59 @@ try{
         },
         close:function(){select(null);},
         tops:function(){var x=byId(TPLED.id), tg=(x&&x.p.target)||{};return (window.PUSHAPI&&PUSHAPI.topLists)?PUSHAPI.topLists(tg.id):Promise.reject(new Error('not connected'));},   /* 2.6.0: the Top list menu */
+        pick:tplPick,
         extra:function(U){gearExtra(U,T);}});
       if(!TPLED.api)host.appendChild(el_('span','fb-note','The options could not be shown.'));
       fbRePlace();
     },function(err){if(TPLED.host===host){host.textContent='';host.appendChild(el_('span','fb-note','The options could not be loaded: '+err.message+'.'));}});
   }
+  /* 2.10.0: while an object's Colours menu is open, the mouse over that object on the canvas outlines a colour part and a click
+     opens its row (as on the PRTG map). The drawing is in a sealed frame, so the frame is asked what is where (PUSHAPI.pvPick). */
+  var tplPick=(function(){
+    var st=null;
+    function nodeHit(e){var n=nodeOf(TPLED.id), r;if(!n)return null;r=n.getBoundingClientRect();return (e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)?n:null;}
+    function line(b){
+      if(!st)return;
+      if(!b){if(st.ol)st.ol.style.display='none';return;}
+      if(!st.ol){st.ol=el_('div');st.ol.style.cssText='position:fixed;z-index:400;pointer-events:none;border:2px dashed #E24B4A;border-radius:3px;box-sizing:border-box';document.body.appendChild(st.ol);}
+      st.ol.style.display='block';st.ol.style.left=(b[0]-3)+'px';st.ol.style.top=(b[1]-3)+'px';st.ol.style.width=(b[2]+6)+'px';st.ol.style.height=(b[3]+6)+'px';
+    }
+    function ask(e,kind){
+      var f=window.PUSHAPI&&PUSHAPI.pvFrame&&PUSHAPI.pvFrame(TPLED.id), fr, k, s=st;
+      if(!f||!s)return;
+      fr=f.getBoundingClientRect();k=fr.width/(f.offsetWidth||fr.width||1);
+      if(kind==='hot'){if(s.busy){s.next=e;return;}s.busy=true;}
+      PUSHAPI.pvPick(TPLED.id,(e.clientX-fr.left)/k,(e.clientY-fr.top)/k,s.parts()).then(function(a){
+        if(kind==='hot')s.busy=false;
+        if(st!==s)return;
+        var i=(a&&a.i>=0)?a.i:-1;
+        line(i>=0?[fr.left+a.rect[0]*k,fr.top+a.rect[1]*k,a.rect[2]*k,a.rect[3]*k]:null);
+        s.cb(kind,i);
+        if(kind==='hot'&&s.next){var n=s.next;s.next=null;ask(n,'hot');}
+      });
+    }
+    function move(e){if(!st)return;if(nodeHit(e)){st.inside=true;ask(e,'hot');}else if(st.inside){st.inside=false;st.next=null;line(null);st.cb('hot',-1);}}
+    function stop(e){if(st&&nodeHit(e)){e.stopPropagation();e.preventDefault();}}
+    function click(e){if(st&&nodeHit(e)){e.stopPropagation();e.preventDefault();ask(e,'pick');}}
+    var EV=[['mousemove',move],['mousedown',stop],['mouseup',stop],['dblclick',stop],['click',click]];
+    function end(){
+      if(!st)return;
+      EV.forEach(function(v){window.removeEventListener(v[0],v[1],true);});
+      if(st.ol&&st.ol.parentNode)st.ol.parentNode.removeChild(st.ol);
+      if(st.node)st.node.style.cursor='';
+      st=null;
+    }
+    return {
+      start:function(parts,cb){
+        end();if(!window.PUSHAPI||!PUSHAPI.pvPick)return false;
+        st={parts:parts,cb:cb,busy:false,next:null,ol:null,inside:false,node:nodeOf(TPLED.id)};
+        if(st.node)st.node.style.cursor='crosshair';
+        EV.forEach(function(v){window.addEventListener(v[0],v[1],true);});
+        return true;
+      },
+      stop:end
+    };
+  })();
   /* Undo, or a look taken over from PRTG: the bar shows the item's settings again */
   function gearRefresh(it){
     if(!TPLED.api||TPLED.id!==it.id)return;

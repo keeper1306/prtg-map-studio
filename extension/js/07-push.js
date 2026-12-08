@@ -2990,7 +2990,35 @@ try{
       +'return o;}'
       +'function tell(){try{window.top.postMessage({type:"pm-status",id:'+JSON.stringify(String(id))+',status:look(),seen:seen()},"*");}catch(e){}}'
       +'tell();setTimeout(tell,600);setTimeout(tell,2000);'
-      +'})();<\/script>';
+      +'})();('+pvPickInner.toString()+')('+JSON.stringify(String(id))+');<\/script>';
+  }
+  /* 2.10.0: inside a preview frame: which of the Colours menu's parts is at a point (the bar's own rule: the smallest part that holds
+     what is there, parts sharing one element told apart by the colour closest to it), and where that part is */
+  function pvPickInner(id){
+    function rgb(s){var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(s||'');return (!m||m[4]==='0')?null:[+m[1],+m[2],+m[3]];}
+    function hex(h){var m=/^#([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;var n=parseInt(m[1],16);return [n>>16,(n>>8)&255,n&255];}
+    window.addEventListener('message',function(e){
+      var d=e.data, h, r, t, best=[], bd=-1, out, pick, md=1e9;
+      if(e.source!==window.top||!d||d.type!=='pm-pick'||!Array.isArray(d.parts))return;
+      out={type:'pm-pick-r',id:id,seq:d.seq,i:-1};
+      h=document.getElementById('pvhost');r=h&&(h.querySelector('.map_object')||h.firstElementChild);t=document.elementFromPoint(d.x,d.y);
+      function elOf(p){return (p.sel&&r.querySelector(p.sel))||r;}
+      if(r&&t&&r.contains(t)){
+        d.parts.forEach(function(p,i){
+          if(!p||!p.on)return;var el=elOf(p), dep=0, x=el;if(!el.contains(t))return;
+          while(x&&x!==r){dep++;x=x.parentNode;}
+          if(dep>bd){bd=dep;best=[i];}else if(dep===bd)best.push(i);
+        });
+        pick=best[0];
+        if(best.length>1){
+          var cs=getComputedStyle(t), txt=[].some.call(t.childNodes,function(n){return n.nodeType===3&&/\S/.test(n.nodeValue);});
+          var cols=[(txt&&!(t instanceof SVGElement))?cs.color:'',cs.backgroundColor,cs.fill,cs.stroke].map(rgb).filter(Boolean);
+          best.forEach(function(i){var c=hex(d.parts[i].col);if(!c)return;cols.forEach(function(k){var dd=Math.abs(c[0]-k[0])+Math.abs(c[1]-k[1])+Math.abs(c[2]-k[2]);if(dd<md){md=dd;pick=i;}});});
+        }
+        if(pick!=null){var b=elOf(d.parts[pick]).getBoundingClientRect();out.i=pick;out.rect=[b.left,b.top,b.width,b.height];}
+      }
+      try{window.top.postMessage(out,'*');}catch(x){}
+    });
   }
   /* the state letter each previewed object reports back from inside its own frame (see preview-sandbox.html),
      keyed by canvas item id; a Connector in status mode paints its ends from these */
@@ -3016,11 +3044,33 @@ try{
     var e=(S.catalog||[]).filter(function(x){return x.value===file;})[0], text=(e?e.cat+' '+e.name:'')+' '+String(file||'');
     return (new RegExp(CFG.preview.countPattern,'i').test(text))?CFG.preview.countFull:5;
   }
+  /* 2.10.0: asking a canvas item's preview which colour part is at a point (x, y inside its frame); the answer: {i, rect} or i -1 */
+  var PVWIN={}, PKSEQ=0, PKWAIT={};
+  function pvFrame(id){
+    var w=PVWIN[String(id)], fs=document.querySelectorAll('iframe'), i;
+    try{for(i=0;i<fs.length;i++){if(w&&fs[i].contentWindow&&w.parent===fs[i].contentWindow)return fs[i];}}catch(e){}
+    return null;
+  }
+  function pvPick(id,x,y,parts){
+    var w=PVWIN[String(id)], seq=++PKSEQ;
+    if(!w)return Promise.resolve(null);
+    return new Promise(function(ok){
+      PKWAIT[seq]=ok;setTimeout(function(){if(PKWAIT[seq]){delete PKWAIT[seq];ok(null);}},800);
+      try{w.postMessage({type:'pm-pick',seq:seq,x:x,y:y,parts:parts},'*');}catch(e){delete PKWAIT[seq];ok(null);}
+    });
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data, ok;
+    if(!d||d.type!=='pm-pick-r'||!e.source||PVWIN[String(d.id)]!==e.source)return;
+    ok=PKWAIT[d.seq];if(!ok)return;delete PKWAIT[d.seq];
+    ok((typeof d.i==='number'&&d.i>=0&&Array.isArray(d.rect))?{i:d.i,rect:d.rect.map(Number)}:{i:-1});
+  });
   /* a preview telling the app what state the object it is showing is in, for the Connectors glued to it */
   window.addEventListener('message',function(e){
     var d=e.data;
     if(!d||d.type!=='pm-status'||!e.source)return;
     if(!fromOwnPreview(e.source))return;                     /* only this page's own preview frames may say */
+    if(/^\d{1,9}$/.test(String(d.id)))PVWIN[String(d.id)]=e.source;   /* 2.10.0: to ask it which colour part is where */
     if(!/^(g|r|y|o|b|bl|gr)?$/.test(String(d.status==null?'':d.status)))return;
     if(!/^\d{1,9}$/.test(String(d.id)))return;
     pvStatus(d.id,String(d.status==null?'':d.status));
@@ -3766,6 +3816,7 @@ try{
   }
   function trDragStart(ev,n,el){
     var d={id:n.id,type:n.type,name:trLabel(n)}, g=document.createElement('div');
+    TGTDRAG=d.name;
     ev.dataTransfer.setData('application/x-prtg-target',JSON.stringify(d));ev.dataTransfer.setData('text/plain',d.name);ev.dataTransfer.effectAllowed='copy';
     TR.sel=n;[].forEach.call($('tgttree').querySelectorAll('.trn'),function(r){r.classList.toggle('on',r===el);});trUseState();   /* no redraw here: that would end the drag */
     g.textContent=d.name;g.style.cssText='position:absolute;top:-1000px;left:0;padding:6px 10px;background:#2f855a;color:#fff;font:12px sans-serif;border-radius:4px';document.body.appendChild(g);
@@ -3880,7 +3931,8 @@ try{
     try{$('tgtbox').scrollIntoView({block:'start'});}catch(e){}
   }
   function isTgtDrag(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'application/x-prtg-target')>=0;}
-  function dtClear(){[].forEach.call(document.querySelectorAll('.dtarget'),function(x){x.classList.remove('dtarget');});}
+  var TGTDRAG='';   /* 2.10.0: the name of the tree entry being dragged (a drag's data can only be read on the drop) */
+  function dtClear(){[].forEach.call(document.querySelectorAll('.dtarget'),function(x){x.classList.remove('dtarget');x.removeAttribute('data-drop');});}
   function itemAtPoint(x,y){
     var el=document.elementFromPoint(x,y), n=(el&&el.closest)?el.closest('#dcanvas .ditem'):null, id, lay;
     if(!n)return null;
@@ -3935,6 +3987,9 @@ try{
   $('tgttreesearch').addEventListener('input',trSearch);
   $('tgtcancel').addEventListener('click',function(){var was=PICK.mode;PICK.mode='item';if(was==='s')$('tgttype').value='devices';pickerSync();});
   $('tgttree').addEventListener('keydown',trKeys);
+  /* 2.10.0: the hint above the device tree, hidden for good in this browser with its x */
+  try{if(localStorage.getItem('prtgMapTool.treeHintOff'))$('dthint').hidden=true;}catch(e){}
+  $('dthintx').addEventListener('click',function(){$('dthint').hidden=true;try{localStorage.setItem('prtgMapTool.treeHintOff','1');}catch(e){}});
   $('tgtshowlist').addEventListener('click',function(){TGT.view='list';try{localStorage.setItem(CFG.keys.pickerView,'list');}catch(e){}tgtRefresh();});
   $('tgtshowtree').addEventListener('click',function(){TGT.view='tree';TR.failed=false;try{localStorage.setItem(CFG.keys.pickerView,'tree');}catch(e){}$('tgtfailnote').hidden=true;tgtRefresh();});
   /* dragging a target onto an object on the canvas, or onto a Preview with line */
@@ -3943,7 +3998,7 @@ try{
     var hit;
     if(!isTgtDrag(e))return;
     hit=itemAtPoint(e.clientX,e.clientY);dtClear();
-    if(hit){e.preventDefault();try{e.dataTransfer.dropEffect='copy';}catch(x){}hit.node.classList.add('dtarget');}
+    if(hit){e.preventDefault();try{e.dataTransfer.dropEffect='copy';}catch(x){}hit.node.classList.add('dtarget');if(TGTDRAG)hit.node.setAttribute('data-drop','Drop to show '+TGTDRAG);}
   });
   wrapEl.addEventListener('dragleave',function(e){if(isTgtDrag(e)&&(!e.relatedTarget||!wrapEl.contains(e.relatedTarget)))dtClear();});
   wrapEl.addEventListener('drop',function(e){
@@ -4185,7 +4240,7 @@ try{
       }).catch(function(err){if(err&&err.status===401)authNeeded();$('tsmsg').textContent='Could not read PRTG\u2019s object list: '+((err&&err.message)||'no answer')+'.';});
     });
   }
-  window.PUSHAPI={state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
+  window.PUSHAPI={pvFrame:pvFrame,pvPick:pvPick,state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
   PUSHAPI.topLists=topLists;   /* 2.6.0 */
   /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an

@@ -1329,6 +1329,14 @@ body.dash #panel{grid-column:1}body.dash #stage{grid-column:2}body.dash #drail{g
 #dtree{display:none}
 body.dash[data-dstep=add] #dtree:not(.folded){grid-column:3;display:flex;flex-direction:column;width:300px;height:100%;box-sizing:border-box;padding:12px 12px 10px;border-left:1px solid var(--bd-g20);background:var(--bg-ffffff);overflow:hidden}
 #dtree .dthead{font-weight:600;font-size:13px;margin:0 0 8px}
+/* 2.10.0: how to give an object its data, above the device tree (hidden for good with its x) */
+#dthint{display:flex;gap:8px;align-items:flex-start;margin:0 0 8px;padding:8px 8px 8px 10px;border:1px solid var(--bd-cyan);border-radius:8px;background:var(--bg-e6f3fa);color:var(--ms-text);font-size:12px;line-height:1.45}
+#dthint svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--fg-cyan);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#dthint span{flex:1}#dthint button{flex:none;border:0;background:transparent;color:var(--ms-muted);cursor:pointer;font-size:16px;line-height:1;padding:0 2px}
+#dthint button:hover{color:var(--ms-text)}#dthint[hidden]{display:none}
+/* 2.10.0: an object still on its stand-in says so on the canvas (never published); a tree entry dragged over an object says what it will show */
+.ditem .dstand{position:absolute;left:8px;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 16px);box-sizing:border-box;padding:3px 8px;border:1px dashed currentColor;border-radius:6px;background:var(--bg-fef3c7);color:var(--fg-92400e);font:400 11px/1.3 Roboto,Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.ditem.dtarget[data-drop]::after{content:attr(data-drop);position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;text-align:center;background:var(--bg-e6f4fb);color:var(--fg-0b5c85);font:400 13px/1.3 Roboto,Arial,sans-serif;pointer-events:none}
 #dtreeoff{display:none;margin:0}#dtree #tgtbox[hidden] ~ #dtreeoff{display:block}
 #dtree #tgtbox{display:flex;flex-direction:column;flex:1;min-height:0}
 #dtree #tgttreebox{display:flex;flex-direction:column;flex:1;min-height:0}
@@ -2472,6 +2480,7 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="objadd" type="button" disabled>Add to canvas</button></div>
     <p class="note">Or drag an entry onto the canvas, where you drop it. Double-click and Enter add it too.</p>
     <div id="tgtbox" hidden>
+      <div id="dthint" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12 M11 11.5v-2a1.5 1.5 0 0 1 3 0V12 M14 10.5a1.5 1.5 0 0 1 3 0V12 M17 11.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2a6 6 0 0 1-5-2.7L4.3 15.6a1.5 1.5 0 0 1 2.5-1.7L8 15.5"/></svg><span>Drag a device or sensor onto an object, or select an object and click an entry here.</span><button type="button" id="dthintx" aria-label="Hide this hint" title="Hide this hint">&times;</button></div>
       <p class="note" id="tgthead"><strong>Targets.</strong> Drag a device, group or sensor onto an object on the canvas to make it that object&rsquo;s target.</p>
       <div id="tgttreebox">
         <input type="text" id="tgttreesearch" placeholder="Search the device tree" spellcheck="false">

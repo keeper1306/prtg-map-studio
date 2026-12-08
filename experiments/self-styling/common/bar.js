@@ -295,7 +295,22 @@
     }
     var PKEV=[['mouseover',pkOver,true],['mouseleave',pkLeave,false],['click',pkClick,true],['dblclick',pkStop,true],['mousedown',pkStop,true]];
     function pickStart(pop){
-      if(ED||PK||!pop.__parts||!pop.__parts.length)return;
+      if(PK||!pop.__parts||!pop.__parts.length)return;
+      /* 2.10.0: in Map Studio the object is drawn in a sealed frame: Map Studio asks the frame what is where (ED.pick) */
+      if(ED){
+        if(!ED.pick)return;
+        PK={pop:pop,ed:true,w:null};
+        var on=ED.pick.start(function(){return pop.__parts.map(function(w){return {sel:w.__sel,col:String((w.__get&&w.__get())||''),on:w.style.display!=='none'};});},
+          function(kind,i){
+            if(!PK||PK.pop!==pop)return;
+            var w=i>=0?pop.__parts[i]:null;
+            if(PK.w&&PK.w!==w)PK.w.classList.remove('hot');
+            PK.w=w;if(w)w.classList.add('hot');
+            if(kind==='pick'&&w){w.__open();try{w.scrollIntoView({block:'nearest'});}catch(x){}}
+          });
+        if(!on)PK=null;
+        return;
+      }
       var r;try{r=liveRoot();}catch(x){return;}
       if(!r||!r.addEventListener||inPreview()||inDesigner())return;
       PK={pop:pop,root:r,w:null,el:null,cur:r.style.cursor};
@@ -304,6 +319,7 @@
     }
     function pickStop(){
       if(!PK)return;
+      if(PK.ed){if(PK.w)PK.w.classList.remove('hot');PK=null;if(ED.pick)ED.pick.stop();return;}
       pkMark(null);var r=PK.root;r.style.cursor=PK.cur;r.classList.remove('mst-pick');
       PKEV.forEach(function(v){r.removeEventListener(v[0],v[1],v[2]);});
       PK=null;
