@@ -85,18 +85,18 @@ try{
   (function(){
     var grid=document.querySelector('#dashpanel .addgrid');
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
-    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','icon','ind','geomap','links','text','shape','gif'];
+    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','panel','icon','ind','geomap','links','text','shape','gif'];
     var h=document.createElement('div');h.className='addsub';h.textContent='Double-click one to add it, or drag it onto the canvas. Click it on the canvas to change it with its bar.';grid.insertBefore(h,grid.firstChild);
     MSTPL.filter(function(T){return !T.own&&T.t!=='bg';}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
-      b.setAttribute('data-tip',(T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':(T.t==='gif'?'An animated GIF or a picture, from a web address or a small file kept in the map.':'How the links between objects look.'))))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
+      b.setAttribute('data-tip',(T.t==='panel'?'One sensor at a glance: its status, value, graphs and its top talkers or channels.':T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':(T.t==='gif'?'An animated GIF or a picture, from a web address or a small file kept in the map.':'How the links between objects look.'))))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
     ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
     ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
     /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
        A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
-    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
+    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:panel','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
       ['Text and shapes',['tpl:text','tpl:shape','tpl:gif']],['Map tools',['tpl:links','mapdir','#mapbgbtn','#showexisting']]], used=[];
     GROUPS.forEach(function(G){
       var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
@@ -146,6 +146,7 @@ try{
       'tpl:sunburst':'<circle cx="16" cy="16" r="4.2" fill="#00AEEF"/><g transform="rotate(-90 16 16)" fill="none"><g stroke-width="3.6"><circle cx="16" cy="16" r="7.6" stroke="#B8C419" stroke-dasharray="26 47.75"/><circle cx="16" cy="16" r="7.6" stroke="#F5C500" stroke-dasharray="11 47.75" stroke-dashoffset="-26.6"/><circle cx="16" cy="16" r="7.6" stroke="#E30613" stroke-dasharray="9 47.75" stroke-dashoffset="-38.2"/></g><g stroke-width="3"><circle cx="16" cy="16" r="11.8" stroke="#B8C419" stroke-dasharray="18 74.14"/><circle cx="16" cy="16" r="11.8" stroke="#8FA012" stroke-dasharray="14 74.14" stroke-dashoffset="-19"/><circle cx="16" cy="16" r="11.8" stroke="#F5C500" stroke-dasharray="12 74.14" stroke-dashoffset="-41"/><circle cx="16" cy="16" r="11.8" stroke="#E30613" stroke-dasharray="9 74.14" stroke-dashoffset="-59"/></g></g>',
       'tpl:status':'<rect x="5" y="5" width="10" height="10" rx="2.2" fill="#B8C419"/><rect x="17" y="5" width="10" height="10" rx="2.2" fill="#F5C500"/><rect x="5" y="17" width="10" height="10" rx="2.2" fill="#E30613"/><rect x="17" y="17" width="10" height="10" rx="2.2" fill="#477EC0"/>',
       'tpl:tile':'<rect x="4" y="6" width="24" height="20" rx="3" fill="#F1F8E0" stroke="#8FA012" stroke-width="1.8"/><path d="M8 11h9" stroke="#8FA012" stroke-width="2" stroke-linecap="round"/><rect x="8" y="15" width="10" height="6.5" rx="1.6" fill="#B8C419"/><rect x="20" y="17.5" width="4" height="4" rx="1" fill="#8FA012"/>',
+      'tpl:panel':'<rect x="5" y="3.5" width="22" height="25" rx="3" fill="#E8F4FB" stroke="#007DB8" stroke-width="1.8"/><circle cx="9.5" cy="8" r="1.8" fill="#B8C419"/><path d="M13 8h9" stroke="#007DB8" stroke-width="1.8" stroke-linecap="round"/><path d="M8 18l3.5-4 3 2.5 5-5.5 4.5 3.5V19H8z" fill="#00AEEF" fill-opacity=".35"/><path d="M8 18l3.5-4 3 2.5 5-5.5 4.5 3.5" fill="none" stroke="#007DB8" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 22.5h16M8 25.5h11" stroke="#8B93A3" stroke-width="1.6" stroke-linecap="round"/>',
       'tpl:icon':'<circle cx="16" cy="16" r="11" fill="#B8C419"/><path d="M11 16.5l3.5 3.5 7-7.5" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
       'tpl:ind':'<path d="M4 27V15l6 4v-4l6 4v-4l6 4V7h4.5v20z" fill="#5B7FA6"/><rect x="7" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><rect x="13" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><rect x="19" y="21" width="3" height="3" rx=".5" fill="#F5C500"/><path d="M3 27h26" stroke="#8B93A3" stroke-width="2" stroke-linecap="round"/>',
       'tpl:geomap':'<path d="M4 9.5l7.5-3 9 3 7.5-3v17l-7.5 3-9-3-7.5 3z" fill="#DCEFD0" stroke="#6E9B48" stroke-width="1.4" stroke-linejoin="round"/><path d="M16 26.5s-6.2-6.2-6.2-11.2a6.2 6.2 0 0 1 12.4 0c0 5-6.2 11.2-6.2 11.2z" fill="#E30613"/><circle cx="16" cy="15.2" r="2.4" fill="#FFFFFF"/>',
@@ -173,7 +174,7 @@ try{
     var KW={'tpl:table':'list sensors rows','tpl:graph':'chart history trend line bars limit','tpl:gauge':'dial meter speedometer needle','tpl:donut':'pie ring chart',
       'tpl:sunburst':'rings tree hierarchy','tpl:status':'counts summary up down tiles','tpl:tile':'stat value kpi number camera chips interface traffic string bar',
       'tpl:icon':'status dot symbol light','tpl:ind':'ot industrial plc pump motor valve fan conveyor tank silo lamp lamps ups breaker drive process value countdown',
-      'tpl:geomap':'map location world country','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',
+      'tpl:geomap':'map location world country','tpl:panel':'netflow flow ipfix sflow jflow sniffer top talkers connections protocols channels sensor overview card snmp trap syslog','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',
       'tpl:gif':'gif picture image animation animated photo logo','tpl:links':'lines connections links style','fence':'area zone outline','fline':'line path pipe cable',
       'mapdir':'navigation directory buttons maps menu','bgpick':'background colour color picture wallpaper','existing':'prtg own native objects'};
     var box=document.createElement('div');box.className='addsearch';

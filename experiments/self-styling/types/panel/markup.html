@@ -1,0 +1,49 @@
+<!--Map Studio: Map Studio Sensor panel - style it with its gear-->
+
+<div class="map_object mssk msp msp-st <#sensor type="colorclassofstate" prefix="msp-st-" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="440" initialheight="760" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+  <#mapobject type="objectgrip" mode="<@editmode>">
+  <#mapobject type="htmlbefore" subid="<@subid>">
+  <#checkobjecttype objecttype="sensor" nicemessage="true" id="<@objectid>">
+
+<style>
+${css}</style>
+
+  <div class="msp-b">
+    <div class="msp-top"><span class="msp-dot"></span><span class="msp-dev"><#objectproperty name="ParentDevice" show="text" id="<@objectid>"></span><span class="msp-word"></span></div>
+    <div class="msp-name"><span class="msp-nm"><#objectproperty name="Name" id="<@objectid>"></span></div>
+    <div class="msp-val"><#objectstatus name="lastvalue" id="<@objectid>"></div>
+    <div class="msp-gs">
+      <div class="msp-g" data-g="0"><div class="msp-gl">Live</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="0" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+      <div class="msp-g" data-g="1"><div class="msp-gl">2 days</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="1" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+      <div class="msp-g" data-g="2"><div class="msp-gl">30 days</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="2" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+    </div>
+    <div class="msp-bot">
+      <div class="msp-gl msp-bl">Top list</div>
+      <div class="msp-list"></div>
+    </div>
+  </div>
+  <div class="msp-d" data-k="t1" hidden><!--
+    <#table id="<@objectid>" _subid="1" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="t2" hidden><!--
+    <#table id="<@objectid>" _subid="2" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="t3" hidden><!--
+    <#table id="<@objectid>" _subid="3" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="ch" hidden><!--
+    <#table id="<@objectid>" output="json" count="*" noraw="1" content="channels" sortby="name" columns="name=textraw,info=treejson,lastvalue">
+  --></div>
+  <#mapobject type="htmlafter" subid="<@subid>">
+<script>
+${js}</script>
+</div>

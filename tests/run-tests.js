@@ -250,7 +250,7 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Sensor panel|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Map directory|Background|Native PRTG Objects', tplUi.tiles);
     /* 2.2.0: the Colours menu: quick sets first (See-through dark saves a see-through background), parts named by what they colour */
     const u22 = await page.evaluate(async () => {
       const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
@@ -269,7 +269,7 @@ async function waitForServer() {
     });
     check('2.2.0: the Colours menu starts with quick colour sets; See-through dark saves a see-through background; Look’s own clears it; the parts are named by what they colour',
       u22.sets.length === 3 && u22.ov && u22.ov.cardBg === 'none' && /See-through dark$/.test(u22.on) && u22.see && !u22.backOv && u22.rows.indexOf('Background') === 0 && u22.rows.indexOf('Numbers and words') > 0, u22);
-    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 14 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 15 &&   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
       tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
@@ -349,7 +349,7 @@ async function waitForServer() {
       return { t0, t1, tpl: sel && sel.p && sel.p.tpl, btns, say, added: n1 - n0, tiles: tiles.length, left: DASHAPI.pushItems().length - n0 };
     });
     check('1.25.0: the Background object: added from the Background panel once, its bar says to use the gear in PRTG',
-      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 14 &&
+      bgo.t0 === 'Add the Background object' && bgo.t1 === 'Select the Background object' && bgo.tpl === 'bg' && bgo.added === 1 && bgo.tiles === 15 &&
       /Open Background/.test(bgo.btns) && !/Duplicate/.test(bgo.btns) && /gear on the map in PRTG/.test(bgo.say) && bgo.left === 0, bgo);
     /* 1.27.1: a Graph set to Bars of the sensors below draws on the canvas too: its preview asks Map Studio for the sensors list, which
        Map Studio used to drop (only history was answered) */
@@ -431,13 +431,13 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^2 up to date, 15 not installed/.test(ts1.sum) && ts1.rows.length === 17 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^2 up to date, 16 not installed/.test(ts1.sum) && ts1.rows.length === 18 && ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
     const keys = [...ps.matchAll(/^ {2}\$data\['([^']+)'\] = /gm)].map((m) => m[1]);
-    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 34 &&
-      keys.slice(0, 17).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(17).every((k) => /\.htm$/.test(k)) &&
+    check('Setup: one install script for every object and its code, code first', dl.suggestedFilename() === 'Install-map-studio-objects.ps1' && keys.length === 36 &&
+      keys.slice(0, 18).every((k) => /^@js\/ms-[a-z]+-[0-9a-f]{10}\.js$/.test(k)) && keys.slice(18).every((k) => /\.htm$/.test(k)) &&
       /\[ordered\]@\{\}/.test(ps) && /javascript\\\\mapstudio\\\\obj|javascript\\mapstudio\\obj/.test(ps), { name: dl.suggestedFilename(), keys });
 
     /* 1.29.0: templates for scenarios in the Layouts panel; one look for every object; a template follows the canvas size */
@@ -637,8 +637,8 @@ async function waitForServer() {
       return { n: tiles.length, pics: tiles.filter((b) => b.querySelector('svg.ci')).length, none: tiles.filter((b) => !b.querySelector('svg.ci')).map((b) => b.textContent.trim()),
         font: getComputedStyle(document.body).fontFamily, canvas: getComputedStyle(document.getElementById('dcanvas')).fontFamily };
     });
-    check('1.36.0: all 19 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
-      u36.n === 19 && u36.pics === 19 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
+    check('1.36.0: all 20 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
+      u36.n === 20 && u36.pics === 20 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
     /* 1.37.0: the dark look's palette; the header's name in two lines; nothing faded with transparency in the dark look */
     const u37 = await page.evaluate(async () => {
@@ -780,6 +780,35 @@ async function waitForServer() {
     check('1.40.0: the GIF tile adds a GIF object; a file kept in the map goes to PRTG in short lines and the object draws it; anything but a picture is refused',
       u40g.tile && u40g.kinds === 0 && u40g.src && u40g.fit === 'cover' && u40g.shown && u40g.kept && u40g.lines && !u40g.bad && /gear/.test(u40g.badSay) && /map-studio-object-gif\.htm$/.test(u40g.file), u40g);
 
+    /* 2.4.0: the Sensor panel: its tile, and its own code on a stand-in item with PRTG's JSON (a top list and channels) */
+    await start(); await toStep('add');
+    const u24p = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const tile = document.querySelector('#dashpanel .addgrid [data-add="tpl:panel"]');
+      const T = MSTPL.find((x) => x.t === 'panel');
+      await new Promise((ok) => { const s = document.createElement('script'); s.src = 'templates/' + T.code; s.onload = ok; document.head.appendChild(s); });
+      const file = await (await fetch('templates/' + T.file)).text();
+      const body = file.slice(file.indexOf('<div class="msp-b">'), file.indexOf('<#mapobject type="htmlafter"'));
+      const TD = { t1: { topdata: [{ position: 1, SourceIP: 'pc1 (10.0.0.5)', SourcePort: '443', DestinationIP: '[10.0.0.9]', DestinationPort: '51000', Protocol: '6', Size: 3 * 1048576 },
+        { position: 2, SourceIP: '[10.0.0.7]', DestinationIP: '[10.0.0.9]', Size: 2048 }, { position: 'Other', SourceIP: '', Size: 99 }] }, t2: {}, t3: {},
+        ch: { channels: [{ name: 'Downtime', info: { data: [{ id: -4, status: 3, lastvalue: '' }] } }, { name: 'Total', info: { data: [{ id: -1, status: 3, lastvalue: '12 Mbit/s' }] } },
+          { name: 'Errors', info: { data: [{ id: 2, status: 5, lastvalue: '4 #' }] } }] } };
+      const fill = (html) => html.replace(/<div class="msp-d" data-k="(\w+)" hidden><!--[\s\S]*?-->/g, (m, k) => '<div class="msp-d" data-k="' + k + '" hidden><!--' + JSON.stringify(TD[k]) + '-->').replace(/<#[^>]*>/g, '');
+      const mk = (id2, before) => { const d = document.createElement('div'); d.id = id2; d.className = 'map_object mssk msp msp-st msp-st-sensg'; d.setAttribute('objectid', '7');
+        d.style.cssText = 'position:absolute;left:-3000px;width:440px;height:760px'; d.innerHTML = before + fill(body); document.body.appendChild(d); window.__MSK.panel(id2); return d; };
+      const cfg = (c) => '<i class="mst-cfg" data-c="' + encodeURIComponent(JSON.stringify(c)) + '"></i>';
+      const a = mk('ptest1', ''), b = mk('ptest2', cfg({ bot: 'ch', look: 'Dark card', g1: false, ov: { bg: 'none' }, title: 'Edge flows' }));
+      await wait(400);
+      return { tile: !!tile && !!tile.querySelector('svg.ci') && tile.textContent.trim() === 'Sensor panel', kinds: T.kinds.join(), w: T.w, h: T.h,
+        lab: a.querySelector('.msp-bl').textContent, rows: a.querySelectorAll('.msp-r').length, first: a.querySelector('.msp-r .msp-wa').textContent, size: a.querySelector('.msp-r .msp-sz').textContent,
+        tag: (a.querySelector('.msp-tag') || {}).textContent, lab2: b.querySelector('.msp-bl').textContent, chips: [].map.call(b.querySelectorAll('.msp-chip'), (c) => c.textContent).join('|'),
+        downCol: b.querySelectorAll('.msp-chip')[1] && b.querySelectorAll('.msp-chip')[1].style.getPropertyValue('--cc'), card: b.style.getPropertyValue('--c-card'),
+        g1: b.querySelector('.msp-g[data-g="1"]').style.display, name: b.querySelector('.msp-nm').textContent, lines: file.split('\n').every((l) => l.length < 900) };
+    });
+    check('2.4.0: the Sensor panel tile; its code builds the top talkers (no "Other" row) and the channels (no Downtime, PRTG’s status colours) from PRTG’s JSON, and keeps its settings',
+      u24p.tile && u24p.kinds === 's' && u24p.lab === 'Top talkers' && u24p.rows === 2 && /^pc1 10\.0\.0\.5:443/.test(u24p.first) && u24p.tag === 'TCP' && u24p.size === '3.00MB' &&
+      u24p.lab2 === 'Channels' && u24p.chips === 'Total12Mbit/s|Errors4#' && u24p.downCol === '#E30613' && u24p.card === 'transparent' && u24p.g1 === 'none' && u24p.name === 'Edge flows' && u24p.lines, u24p);
+
     /* 1.41.0: the search over the Design tiles */
     await start(); await toStep('add');
     const u41s = await page.evaluate(async () => {
@@ -790,7 +819,7 @@ async function waitForServer() {
       return { all, pump, pic, none, noneSay, back };
     });
     check('1.41.0: the search keeps the matching Design tiles (by name or usual words), says when none match, and Esc shows them all again',
-      u41s.all === 19 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('Image/GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 19, u41s);
+      u41s.all === 20 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('Image/GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 20, u41s);
 
     /* 1.41.0: the Updated badge on a Tile, drawn by the tile's own code from PRTG's lastcheck */
     const u41b = await page.evaluate(async () => {

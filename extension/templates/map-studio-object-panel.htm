@@ -1,0 +1,115 @@
+<!--Map Studio: Map Studio Sensor panel - style it with its gear-->
+
+<div data-mst="panel" data-mst-src="/javascript/mapstudio/obj/ms-panel-92b260f523.js" class="map_object mssk msp msp-st <#sensor type="colorclassofstate" prefix="msp-st-" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="440" initialheight="760" style="overflow:hidden;<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+  <#mapobject type="objectgrip" mode="<@editmode>">
+  <#mapobject type="htmlbefore" subid="<@subid>">
+  <#checkobjecttype objecttype="sensor" nicemessage="true" id="<@objectid>">
+
+<style>
+.msp{min-width:8px;min-height:8px;--ms-font:Roboto,"Segoe UI",Arial,sans-serif;--ms-size:13px;--ms-rad:10px;--ms-bw:1px;--ms-pad:12px;
+  --c-card:#FFFFFF;--c-border:#E1E6EC;--c-text:#2B3A55;--c-muted:#5F6674;--c-line:#E8ECF2;--c-acc:#2F5C9E;--c-inset:#F7F8FA;
+  --c-tbg:#1F3864;--c-tfg:#FFFFFF;--ms-shadow:0 1px 3px rgba(15,23,42,.12),0 4px 12px rgba(15,23,42,.06);--st:#878787;}
+.msp[class*="msp-st-sensg"]{--st:#B8C419;}
+.msp[class*="msp-st-sensy"]{--st:#F5C500;}
+.msp[class*="msp-st-sensr"],.msp[class*="msp-st-sensq"],.msp[class*="msp-st-senso"]{--st:#E30613;}
+.msp[class*="msp-st-sensp"]{--st:#F59C00;}
+.msp[class*="msp-st-sensb"]{--st:#477EC0;}
+.msp .msp-b{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;box-sizing:border-box;overflow:hidden;
+  padding:var(--ms-pad);gap:6px;background:var(--c-card);border:var(--ms-bw) solid var(--c-border);border-radius:var(--ms-rad);
+  box-shadow:var(--ms-shadow);font-family:var(--ms-font);font-size:var(--ms-size);color:var(--c-text);text-align:left;line-height:1.3;}
+.msp .msp-b *{box-sizing:border-box;}
+.msp .msp-top{display:flex;align-items:center;gap:8px;font-size:.85em;color:var(--c-muted);flex:none;min-width:0;}
+.msp .msp-dot{width:10px;height:10px;border-radius:50%;background:var(--st);flex:none;}
+.msp .msp-dev{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp .msp-word{flex:none;font-weight:600;text-transform:uppercase;letter-spacing:.05em;font-size:.85em;color:var(--st);}
+.msp .msp-word::after{content:"Unknown";}
+.msp[class*="msp-st-sensg"] .msp-word::after{content:"Up";}
+.msp[class*="msp-st-sensy"] .msp-word::after{content:"Warning";}
+.msp[class*="msp-st-sensr"] .msp-word::after,.msp[class*="msp-st-sensq"] .msp-word::after{content:"Down";}
+.msp[class*="msp-st-senso"] .msp-word::after{content:"Down (ack.)";}
+.msp[class*="msp-st-sensp"] .msp-word::after{content:"Unusual";}
+.msp[class*="msp-st-sensb"] .msp-word::after{content:"Paused";}
+.msp .msp-name{flex:none;font-size:1.15em;font-weight:600;min-width:0;}
+.msp .msp-nm{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp.msp-tbar .msp-name{background:var(--c-tbg);color:var(--c-tfg);margin:calc(-1 * var(--ms-pad)) calc(-1 * var(--ms-pad)) 2px;
+  padding:8px var(--ms-pad);border-radius:var(--ms-rad) var(--ms-rad) 0 0;order:-1;}
+.msp.msp-tline .msp-name{border-bottom:2px solid var(--c-acc);padding-bottom:4px;}
+.msp .msp-val{flex:none;font-size:2em;font-weight:600;line-height:1.1;color:var(--c-acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp .msp-gs{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px;}
+.msp .msp-g{flex:1 1 0;min-height:64px;display:flex;flex-direction:column;}
+.msp .msp-gl{flex:none;font-size:.72em;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--c-muted);margin-bottom:2px;}
+.msp .msp-gi{flex:1 1 auto;min-height:0;position:relative;border-radius:6px;background:var(--c-inset);overflow:hidden;}
+.msp .msp-gi > div,.msp .msp-gi img{position:absolute !important;left:0;top:0;width:100% !important;height:100% !important;margin:0 !important;}
+.msp .msp-gi img{object-fit:contain;display:block;}
+.msp .msp-gi svg.msp-sv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;overflow:visible;}
+.msp .msp-gi.msp-own > div{visibility:hidden;}
+.msp .msp-bot{display:none;flex:none;flex-direction:column;min-height:0;}
+.msp .msp-list{min-height:0;overflow:hidden;}
+.msp .msp-r{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:4px 2px;border-bottom:1px solid var(--c-line);}
+.msp .msp-r:last-child{border-bottom:0;}
+.msp .msp-rk{text-align:right;font-weight:600;color:var(--c-muted);font-size:.85em;}
+.msp .msp-r:first-child .msp-rk{color:var(--c-acc);}
+.msp .msp-wa,.msp .msp-wb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp .msp-wa{font-weight:600;}
+.msp .msp-wb,.msp .msp-ip{color:var(--c-muted);font-weight:400;font-size:.88em;}
+.msp .msp-tag{display:inline-block;margin-left:6px;padding:0 4px;border:1px solid var(--c-line);border-radius:3px;font-size:.72em;font-weight:600;color:var(--c-muted);vertical-align:1px;}
+.msp .msp-sz{text-align:right;font-weight:600;white-space:nowrap;}
+.msp .msp-sz small{font-size:.75em;font-weight:500;color:var(--c-muted);margin-left:2px;}
+.msp .msp-bar{grid-column:2 / 4;height:3px;margin-top:3px;border-radius:2px;background:var(--c-line);overflow:hidden;}
+.msp .msp-bar i{display:block;height:100%;background:var(--c-acc);}
+.msp .msp-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(7.5em,1fr));gap:6px;}
+.msp .msp-chip{border:1px solid var(--c-line);border-left:3px solid var(--cc);border-radius:4px;padding:4px 8px;min-width:0;background:var(--c-inset);}
+.msp .msp-cn{font-size:.82em;color:var(--c-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp .msp-cv{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msp .msp-cv small{font-size:.75em;font-weight:500;color:var(--c-muted);margin-left:2px;}
+.msp .msp-empty{padding:8px 2px;color:var(--c-muted);font-size:.9em;}
+.msp.msp-nohead .msp-top,.msp.msp-noname .msp-name,.msp.msp-noval .msp-val{display:none;}
+.msp .mst-cfg{display:none !important;}
+.mssk .mst-gear{position:absolute;top:6px;right:6px;z-index:100000;width:30px;height:30px;border-radius:8px;border:1px solid rgba(0,0,0,.15);}
+.mssk .mst-gear{background:#FFFFFF;color:#1F3864;cursor:pointer;opacity:0;transition:opacity .15s;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.18);}
+.mssk:hover .mst-gear,.mssk .mst-gear:focus,.mssk.mst-open .mst-gear{opacity:1;}
+.mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
+.mssk .mst-cfg{display:none;}
+</style>
+
+  <div class="msp-b">
+    <div class="msp-top"><span class="msp-dot"></span><span class="msp-dev"><#objectproperty name="ParentDevice" show="text" id="<@objectid>"></span><span class="msp-word"></span></div>
+    <div class="msp-name"><span class="msp-nm"><#objectproperty name="Name" id="<@objectid>"></span></div>
+    <div class="msp-val"><#objectstatus name="lastvalue" id="<@objectid>"></div>
+    <div class="msp-gs">
+      <div class="msp-g" data-g="0"><div class="msp-gl">Live</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="0" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+      <div class="msp-g" data-g="1"><div class="msp-gl">2 days</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="1" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+      <div class="msp-g" data-g="2"><div class="msp-gl">30 days</div><div class="msp-gi">
+        <#object type="graph" id="<@objectid>" graphid="2" width="600" height="170" tooltexts="0" graphstyling="baseFontSize='11'%20showLegend='0'" >
+      </div></div>
+    </div>
+    <div class="msp-bot">
+      <div class="msp-gl msp-bl">Top list</div>
+      <div class="msp-list"></div>
+    </div>
+  </div>
+  <div class="msp-d" data-k="t1" hidden><!--
+    <#table id="<@objectid>" _subid="1" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="t2" hidden><!--
+    <#table id="<@objectid>" _subid="2" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="t3" hidden><!--
+    <#table id="<@objectid>" _subid="3" count="10" usecaption="true" noraw="1" output="json" topnumber="live" content="topdata"
+      columns="position=oftTextRaw,value_=treejson" sortby="-value_2V">
+  --></div>
+  <div class="msp-d" data-k="ch" hidden><!--
+    <#table id="<@objectid>" output="json" count="*" noraw="1" content="channels" sortby="name" columns="name=textraw,info=treejson,lastvalue">
+  --></div>
+  <#mapobject type="htmlafter" subid="<@subid>">
+<script src="/javascript/mapstudio/obj/ms-panel-92b260f523.js"></script>
+<script>
+(function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["panel"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
+</script>
+</div>
