@@ -974,7 +974,14 @@ async function waitForServer() {
     const hb = await page.evaluate(() => { const r = document.querySelector('#dselbox .dlkh').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, shown: r.width > 0 }; });
     nb = await nodeBox(lkIds.b);
     await page.mouse.move(hb.x, hb.y); await page.mouse.down(); await page.mouse.move(nb.x, nb.y, { steps: 8 }); await page.mouse.up();
+    const lkLs = () => page.evaluate(() => { const id = DASHAPI.findTpl('links'), m = JSON.parse(DASHAPI.layoutText()), it = m.items.filter((x) => x.id === id)[0]; return it ? { x: it.x + it.w, y: it.y, w: m.w } : null; });
     const lkCanvas = await page.evaluate(() => ({ pairs: DASHAPI.links(), lines: document.querySelectorAll('#dcanvas svg#mapsvg line.connectionline').length }));
+    lkCanvas.ls = await lkLs();
+    /* 2.21.0: the first line brings a Link style to the top right corner; one Ctrl+Z takes both away, Ctrl+Y brings both back */
+    await page.evaluate(() => DASHAPI.deselect()); await page.keyboard.press('Control+z'); await page.waitForTimeout(200);
+    lkCanvas.undoZ = { pairs: await page.evaluate(() => DASHAPI.links().length), ls: await lkLs() };
+    await page.keyboard.press('Control+y'); await page.waitForTimeout(200);
+    lkCanvas.redoY = { pairs: await page.evaluate(() => DASHAPI.links().length), ls: !!(await lkLs()) };
     await page.evaluate(() => PUSHAPI.review());
     const lkReview = await page.evaluate(() => (document.querySelector('#pushlist .plines') || {}).textContent || '');
     r = await push(); s = await state();
@@ -987,14 +994,15 @@ async function waitForServer() {
     const xShown = await page.evaluate(() => !!document.querySelector('#dcanvas .dlk-x'));
     await page.click('#dcanvas .dlk-x');
     r = await push(); s = await state();
-    const pushed2 = { msg: r.msg, conns: lkConns(), pairs: await page.evaluate(() => DASHAPI.links().length) };
+    const pushed2 = { msg: r.msg, conns: lkConns(), pairs: await page.evaluate(() => DASHAPI.links().length), ls: await lkLs() };
     const lkUn = await undo(); s = await state();
     const undone = { msg: lkUn, conns: lkConns() };
     const lkUn2 = await undo(); s = await state();   /* 2.20.1: undoing the first publish removes its line and its two items, and says so */
     const undone2 = { msg: lkUn2, items: Object.keys(s.items).length };
     check('2.19.0: a line dragged from the link handle onto another object is published as PRTG’s own line, removed again on its own, and Undo puts it back',
-      hb.shown && lkCanvas.pairs.length === 1 && lkCanvas.lines === 1 && /1 line to draw/.test(lkReview) && /drew 1 line/.test(pushed1.msg) && pushed1.conns.length === 1 && subs.length === 2 &&
-      xShown && /removed 1 line/.test(pushed2.msg) && pushed2.conns.length === 0 && pushed2.pairs === 0 && /put back 1 line/.test(undone.msg) && undone.conns.length === 1 && undone.conns[0] === pushed1.conns[0] &&
+      hb.shown && lkCanvas.pairs.length === 1 && lkCanvas.lines === 1 && lkCanvas.ls && lkCanvas.ls.y <= 20 && lkCanvas.ls.w - lkCanvas.ls.x <= 20 &&
+      lkCanvas.undoZ.pairs === 0 && !lkCanvas.undoZ.ls && lkCanvas.redoY.pairs === 1 && lkCanvas.redoY.ls && /1 line to draw/.test(lkReview) && /drew 1 line/.test(pushed1.msg) && pushed1.conns.length === 1 && subs.length === 2 &&
+      xShown && /removed 1 line/.test(pushed2.msg) && pushed2.conns.length === 0 && pushed2.pairs === 0 && pushed2.ls === null && /put back 1 line/.test(undone.msg) && undone.conns.length === 1 && undone.conns[0] === pushed1.conns[0] &&
       /removed 2 added items/.test(undone2.msg) && /removed 1 line/.test(undone2.msg) && !/put back/.test(undone2.msg) && undone2.items === 0,
       { hb, lkCanvas, lkReview, pushed1, pushed2, undone, undone2 });
 

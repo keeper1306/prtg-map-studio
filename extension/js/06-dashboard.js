@@ -1043,9 +1043,27 @@ try{
   var lkX=el_('button','dlk-x');lkX.type='button';lkX.title='Remove this line (Delete key)';lkX.setAttribute('aria-label','Remove this line');lkX.textContent='×';
   lkX.addEventListener('mousedown',function(e){e.stopPropagation();e.preventDefault();});
   lkX.addEventListener('click',function(e){e.stopPropagation();lkRemoveSel();});
-  function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_');lkSel=null;lkDel(+s[0],+s[1]);lkDraw();buildForm();commit();toastDash('Line removed');}
+  function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_');lkSel=null;lkDel(+s[0],+s[1]);if(lkTidy())renderAll();lkDraw();buildForm();commit();toastDash('Line removed');}
   function lkCtr(it){return [it.x+it.w/2,it.y+it.h/2];}
   function lkStyleItem(){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl==='links')return x;}return null;}
+  /* 2.21.0: lines need a Link style for their look, so the first line brings one, in the canvas's top right corner (its gear sets
+     the look of every line); one added this way goes again with the last line if its look was never changed. Undo takes the line
+     and the Link style back in one step. */
+  function lkEnsure(){
+    if(lkStyleItem()||!lkPairs().length)return false;
+    var keep=D.sel, before=committed, it;
+    addItem('tpl:links');it=byId(D.sel);
+    if(!it||it.type!=='prtgobj'||!it.p||it.p.tpl!=='links')return false;
+    it.parent=null;it.x=Math.max(0,D.w-it.w-16);it.y=16;it.p.lkAuto=JSON.stringify(it.p.cfg||{});
+    D.sel=byId(keep)?keep:null;renderAll();buildForm();
+    committed=snapModel();if(undoStack[undoStack.length-1]!==before)undoStack.push(before);updateUndoBtns();
+    return true;
+  }
+  function lkTidy(){
+    var ls=lkStyleItem();
+    if(!ls||lkPairs().length||!ls.p||typeof ls.p.lkAuto!=='string'||ls.p.lkAuto!==JSON.stringify(ls.p.cfg||{}))return false;
+    D.items=D.items.filter(function(x){return x!==ls;});if(D.sel===ls.id)D.sel=null;return true;
+  }
   function lkSoon(){if(lkPend)return;lkPend=true;requestAnimationFrame(function(){lkPend=false;lkDraw();});}
   function lkDraw(){
     var P=lkPairs(), ls=lkStyleItem(), i, g, hit;
@@ -1109,7 +1127,10 @@ try{
     if(o)o.classList.remove('dlk-tgt');document.body.classList.remove('dlk-dragging');
     if(d.L.parentNode)d.L.parentNode.removeChild(d.L);
     if(!t){lkDraw();return;}
-    if(lkAdd(d.it,t)){lkDraw();buildForm();commit();toastDash('Line added: it is published as PRTG’s own line');}
+    if(lkAdd(d.it,t)){
+      if(lkEnsure()){lkDraw();toastDash('Line added. A Link style is now in the top right corner: its gear sets the look of every line');}
+      else{lkDraw();buildForm();commit();toastDash('Line added: it is published as PRTG’s own line');}
+    }
     else{lkDraw();toastDash('These two are already joined');}
   });
   DASHAPI.links=function(){return lkPairs().map(function(p){return {a:p.a.id,b:p.b.id};});};
@@ -3748,7 +3769,7 @@ try{
       if(x.p.gb&&rmSet[x.p.gb.id])delete x.p.gb;
     });
     D.items=D.items.filter(function(x){return rm.indexOf(x.id)<0;});
-    lkDrop(rm);   /* 2.19.0: its lines go with it */
+    lkDrop(rm);lkTidy();   /* 2.19.0: its lines go with it (2.21.0: and a Link style that came with the first line) */
     D.sel=null;renderAll();buildForm();commit();
   }
 
