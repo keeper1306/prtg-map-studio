@@ -623,6 +623,7 @@ try{
       var nm=document.createElement('strong');nm.textContent=has?m.options[m.selectedIndex].text:'no map chosen yet';pt.appendChild(nm);
       if(has&&m.value){var idn=document.createElement('small');idn.textContent='map '+m.value;pt.appendChild(idn);}
       pt.classList.toggle('none',!has&&!tn);
+      if(!TNEW&&S.maps)TNEW={on:!has,name:tnewName('New map')};   /* 2.23.1: a new map can always be chosen here, not only after a template */
       if(TNEW&&S.maps){nm.textContent=tn?'a new map':m.options[m.selectedIndex].text;if(tn&&idn)idn.remove();pt.appendChild(tnewBox(has?m.options[m.selectedIndex].text:''));}
     }
   }
@@ -653,12 +654,12 @@ try{
     nm.disabled=!TNEW.on;
     op.hidden=!openName;op.querySelector('span').textContent='The open map \u201C'+openName+'\u201D';
     var z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():null;
-    TNBOX.querySelector('.pt-n').textContent=TNEW.on?('Review first makes this map in PRTG'+(z?', '+z.w+' \u00D7 '+z.h:'')+', then lists what goes on it.'):'The template\u2019s objects go on the open map.';
+    TNBOX.querySelector('.pt-n').textContent=TNEW.on?('Review first makes this map in PRTG'+(z?', '+z.w+' \u00D7 '+z.h:'')+', then lists what goes on it.'):(TNEW.tpl?'The template\u2019s objects go on the open map.':'Everything on the canvas goes on the open map.');
     if(!openName&&!TNEW.on){TNEW.on=true;r[0].checked=true;nm.disabled=false;}
     return TNBOX;
   }
   document.addEventListener('mstemplate',function(e){
-    TNEW={on:true,name:tnewName(e.detail&&e.detail.name)};
+    TNEW={on:true,name:tnewName(e.detail&&e.detail.name),tpl:true};
     S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
     updateTarget();updateButtons();
   });

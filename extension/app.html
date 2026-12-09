@@ -1213,8 +1213,10 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 #dcanvas svg.dlk{position:absolute;left:0;top:0;z-index:0;overflow:visible;pointer-events:none}
 #dcanvas svg.dlk line.connectionline{stroke-linecap:round}
 #dcanvas svg.dlk.styled line.connectionline{visibility:hidden}
-#dcanvas svg.dlk .dlk-hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
-#dcanvas svg.dlk .dlk-on{stroke:var(--bd-cyan2);stroke-width:12;stroke-opacity:.35;stroke-linecap:round}
+#dcanvas svg.dlkhit{position:absolute;left:0;top:0;z-index:0;overflow:visible;pointer-events:none}
+#dcanvas svg.dlkhit path{fill:none;stroke-linecap:round}
+#dcanvas svg.dlkhit .dlk-hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+#dcanvas svg.dlkhit .dlk-on{stroke:var(--bd-cyan2);stroke-width:12;stroke-opacity:.35;stroke-linecap:round}
 #dcanvas svg.dlk .dlk-rub{stroke:var(--bd-cyan2);stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round}
 #dcanvas .ditem.dlk-tgt{outline:3px solid var(--bd-cyan2);outline-offset:2px}
 #dcanvas .dlk-x{position:absolute;z-index:99990;width:26px;height:26px;margin:0;padding:0;border:2px solid var(--bd-ffffff);border-radius:50%;background:var(--bg-e30613);color:var(--fg-ffffff);font:700 17px/1 Arial,sans-serif;cursor:pointer;transform:translate(-50%,-50%) scale(var(--ps,1));box-shadow:0 1px 4px var(--sh-0f172a-35)}

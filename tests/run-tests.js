@@ -542,7 +542,7 @@ async function waitForServer() {
       const before = $('pushmap').options.length;
       $('pushreview').click();
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
-      const made = { maps: $('pushmap').options.length - before, sel: $('pushmap').selectedOptions[0].text, list: /Template test map/.test($('pushlist').textContent), choice: pt.querySelectorAll('input[name=ptwhere]').length };
+      const made = { maps: $('pushmap').options.length - before, sel: $('pushmap').selectedOptions[0].text, list: /Template test map/.test($('pushlist').textContent), choice: pt.querySelectorAll('input[name=ptwhere]').length, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.23.1: the choice stays, set to the map just made */
       $('pushmap').value = '2001'; $('pushmap').dispatchEvent(new Event('change'));
       $('exload').click();
       for (let i = 0; i < 60 && !/Your \d+ objects? on the canvas/.test($('exmsg').textContent); i++) await wait(100);
@@ -550,7 +550,7 @@ async function waitForServer() {
     });
     check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review makes the new map; Load says the canvas stays; no Object builder tab (1.34.0)',
       !u31.inMore && u31.shown && u31.r0 === 'new*,open' && /^NOC wallboard/.test(u31.name0) && /^The open map/.test(u31.open) &&
-      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 0 &&
+      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 2 && !u31.made.newOn &&
       /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && !u31.obj && u31.tabs === 'Map designer', u31);
 
     /* 1.31.1: a Text object's words are typed right on the canvas (double-click; Enter keeps them, Esc does not; one Undo step) */
@@ -970,6 +970,14 @@ async function waitForServer() {
     check('2.23.0: Device icons: a click on a picture adds it at once, the panel stays open, the next one goes beside it',
       u223.pics > 150 && u223.plc >= 1 && u223.open && u223.n === 2 && u223.tpl === 'icon,icon' && u223.dp === 'device:router,device:firewall' && u223.apart, u223);
     await start();
+    /* 2.23.1: Publish always offers a new map (not only after a template); with a map chosen, the open map stays picked */
+    const u231 = await page.evaluate(async () => {
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await new Promise((ok) => setTimeout(ok, 300));
+      const pt = document.getElementById('pushto');
+      return { n: pt ? pt.querySelectorAll('input[name=ptwhere]').length : 0, newOn: !!(pt && (pt.querySelector('input[value=new]') || {}).checked),
+        name: (document.getElementById('ptname') || {}).value || '', say: ((pt && pt.querySelector('.pt-n')) || {}).textContent || '' };
+    });
+    check('2.23.1: Publish offers "A new map" without a template; the open map stays picked', u231.n === 2 && !u231.newOn && /^New map/.test(u231.name) && /Everything on the canvas goes on the open map/.test(u231.say), u231);
     const u219t = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       window.confirm = () => true;
@@ -978,7 +986,7 @@ async function waitForServer() {
         styled: !!(svg && svg.classList.contains('styled')), drawn: svg ? svg.querySelectorAll('g.mls-g path').length : 0 };
       /* 2.21.2: each end in its object's status colour (the template's objects are on Root: Up on the stand-in), and the tip says where the Link style is */
       o.stops = [...new Set([...svg.querySelectorAll('linearGradient.dlkg stop')].map((x) => x.getAttribute('stop-color')))].join();
-      o.tip = ((svg.querySelector('.dlk-hit title') || {}).textContent || '');
+      o.tip = ((document.querySelector('#dcanvas svg.dlkhit .dlk-hit title') || {}).textContent || '');
       /* a change in the Link style's own bar (Shape, Arc) redraws the canvas lines */
       const all = (r) => [...r.querySelectorAll('*')].reduce((a, e) => a.concat([e], e.shadowRoot ? all(e.shadowRoot) : []), []);
       DASHAPI.select(DASHAPI.findTpl('links')); await wait(1500);
@@ -987,11 +995,12 @@ async function waitForServer() {
       const arc = H && all(H).filter((e) => e.getAttribute && e.getAttribute('data-v') === 'arc')[0];
       if (arc) arc.click(); await wait(1200);
       o.arc = [...svg.querySelectorAll('g.mls-g path')].some((p) => /A/.test(p.getAttribute('d') || ''));
+      o.hitArc = [...document.querySelectorAll('#dcanvas svg.dlkhit .dlk-hit')].filter((p) => /A/.test(p.getAttribute('d') || '')).length;   /* 2.23.1: the hover follows the arc */
       DASHAPI.deselect();
       return o;
     });
     check('2.19.0: the Network topology template brings 14 lines, drawn on the canvas in the Link style’s look; 2.21.2: in the status colours, with a tip, and the Link style’s bar redraws them',
-      u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14 && u219t.stops === '#B8C419' && /Link style in the top right corner/.test(u219t.tip) && u219t.arc, u219t);
+      u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14 && u219t.stops === '#B8C419' && /Link style in the top right corner/.test(u219t.tip) && u219t.arc && u219t.hitArc === 14, u219t);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -1021,7 +1030,7 @@ async function waitForServer() {
     const subs = Object.keys(s.items).sort(), pushed1 = { msg: r.msg, conns: lkConns() };
     /* remove the line on the canvas (click it, then the x) and publish again: only that line goes */
     await page.evaluate(() => DASHAPI.deselect());
-    const lkHit = await page.evaluate(() => { const l = document.querySelector('#dcanvas svg#mapsvg .dlk-hit'), r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const lkHit = await page.evaluate(() => { const l = document.querySelector('#dcanvas svg.dlkhit .dlk-hit'), m = l.getPointAtLength(l.getTotalLength() / 2).matrixTransform(l.getScreenCTM()); return { x: m.x, y: m.y }; });   /* 2.23.1: the middle of the line as drawn */
     await page.mouse.click(lkHit.x, lkHit.y);
     const xShown = await page.evaluate(() => !!document.querySelector('#dcanvas .dlk-x'));
     await page.click('#dcanvas .dlk-x');

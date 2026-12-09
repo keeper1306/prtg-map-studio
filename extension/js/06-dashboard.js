@@ -1087,18 +1087,25 @@ try{
   }
   function lkSoon(){if(lkPend)return;lkPend=true;requestAnimationFrame(function(){lkPend=false;lkDraw();});}
   function lkDraw(){
-    var P=lkPairs(), ls=lkStyleItem(), i, g, hit, tt, tip=lkTip();
+    var P=lkPairs(), ls=lkStyleItem(), i, g;
     if(!lkSvg||!lkSvg.isConnected){
       lkSvg=document.createElementNS(LKNS,'svg');lkSvg.id='mapsvg';lkSvg.setAttribute('class','dlk');
       canvas.insertBefore(lkSvg,canvas.firstChild);
-      lkSvg.addEventListener('mousedown',function(e){
+    }
+    /* 2.23.1: the places to hover and click are in a layer of their own (not #mapsvg, which the Link style's drawing watches), and
+       follow the line as the Link style draws it (an arc, a curve ...), not the straight line between the two centres */
+    if(!lkHit||!lkHit.isConnected){
+      lkHit=document.createElementNS(LKNS,'svg');lkHit.setAttribute('class','dlkhit');
+      canvas.insertBefore(lkHit,lkSvg.nextSibling);
+      lkHit.addEventListener('mousedown',function(e){
         var h=e.target.closest&&e.target.closest('.dlk-hit');if(!h||e.button!==0)return;
         e.stopPropagation();e.preventDefault();
         select(null);lkSel=h.getAttribute('data-k');lkDraw();
       });
     }
-    lkSvg.setAttribute('width',D.w);lkSvg.setAttribute('height',D.h);lkSvg.setAttribute('viewBox','0 0 '+D.w+' '+D.h);
+    [lkSvg,lkHit].forEach(function(s){s.setAttribute('width',D.w);s.setAttribute('height',D.h);s.setAttribute('viewBox','0 0 '+D.w+' '+D.h);});
     [].slice.call(lkSvg.querySelectorAll('line.connectionline,.dlk-hit,.dlk-on,linearGradient.dlkg')).forEach(function(n){n.parentNode.removeChild(n);});
+    lkLines=[];
     if(lkSel&&!P.some(function(p){return p.a.id+'_'+p.b.id===lkSel;}))lkSel=null;
     for(i=0;i<P.length;i++){
       var A=lkCtr(P[i].a), B=lkCtr(P[i].b), k=P[i].a.id+'_'+P[i].b.id, gr=document.createElementNS(LKNS,'linearGradient'), s1, s2;
@@ -1110,11 +1117,7 @@ try{
       g.setAttribute('class','connectionline');g.id='connection_'+k;g.setAttribute('fromsubid',P[i].a.id);g.setAttribute('tosubid',P[i].b.id);
       g.setAttribute('x1',A[0]);g.setAttribute('y1',A[1]);g.setAttribute('x2',B[0]);g.setAttribute('y2',B[1]);g.setAttribute('stroke','url(#dlkg_'+k+')');g.setAttribute('stroke-width','4');
       lkSvg.appendChild(g);
-      if(k===lkSel){hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-on');['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});lkSvg.appendChild(hit);}
-      hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-hit');hit.setAttribute('data-k',k);
-      tt=document.createElementNS(LKNS,'title');tt.textContent=tip;hit.appendChild(tt);
-      ['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});
-      lkSvg.appendChild(hit);
+      lkLines.push({k:k,a:A,b:B});
     }
     /* the Link style's own drawing: the same code as on the PRTG map, run once per change of its settings */
     var sig=ls?JSON.stringify((ls.p&&ls.p.cfg)||{}):'';
@@ -1124,6 +1127,25 @@ try{
     if(lkSel){var q=lkSel.split('_'), a=byId(+q[0]), b=byId(+q[1]), m=[(lkCtr(a)[0]+lkCtr(b)[0])/2,(lkCtr(a)[1]+lkCtr(b)[1])/2];
       lkX.style.left=m[0]+'px';lkX.style.top=m[1]+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);}
     else if(lkX.parentNode)lkX.parentNode.removeChild(lkX);
+    lkHits();requestAnimationFrame(lkHits);   /* again once the Link style has drawn */
+  }
+  /* each line's place to hover and click: the path the Link style drew for it (found by its two ends), else the straight line */
+  var lkHit=null, lkLines=[];
+  function lkHits(){
+    if(!lkHit)return;
+    var tip=lkTip(), drawn=[], NS=LKNS;
+    if(lkSvg&&lkSvg.classList.contains('styled'))[].forEach.call(lkSvg.querySelectorAll('g.mls-g path'),function(p){
+      var d=p.getAttribute('d')||'', a=/^\s*M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(d), b=/(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/.exec(d);
+      if(a&&b)drawn.push({d:d,x1:+a[1],y1:+a[2],x2:+b[1],y2:+b[2]});
+    });
+    while(lkHit.firstChild)lkHit.removeChild(lkHit.firstChild);
+    lkLines.forEach(function(L){
+      var d='M'+L.a[0]+' '+L.a[1]+'L'+L.b[0]+' '+L.b[1], m, i, h, t;
+      for(i=0;i<drawn.length;i++){m=drawn[i];if(Math.abs(m.x1-L.a[0])<1.5&&Math.abs(m.y1-L.a[1])<1.5&&Math.abs(m.x2-L.b[0])<1.5&&Math.abs(m.y2-L.b[1])<1.5){d=m.d;break;}}
+      if(L.k===lkSel){h=document.createElementNS(NS,'path');h.setAttribute('class','dlk-on');h.setAttribute('d',d);lkHit.appendChild(h);}
+      h=document.createElementNS(NS,'path');h.setAttribute('class','dlk-hit');h.setAttribute('data-k',L.k);h.setAttribute('d',d);
+      t=document.createElementNS(NS,'title');t.textContent=tip;h.appendChild(t);lkHit.appendChild(h);
+    });
   }
   /* the link handle on the selected object: drag it onto another object to join the two with a line */
   var lkH=el_('div','dh dlkh');selBox.appendChild(lkH);
