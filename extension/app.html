@@ -1712,6 +1712,15 @@ body.dash #dtabs{display:grid;grid-template-columns:repeat(3,1fr)}
 #inlhost{margin-top:8px}body.inlobj #objpanel>fieldset:first-child{display:none}#inlhost #objpanel{display:block}#inlhost #legbox>.advbar,#inlhost #legbox>fieldset{margin-top:0}
 .bgnow{display:block;width:34px;height:14px;border-radius:4px;border:1px solid var(--bd-050f34-25);background:var(--bg-dad7d7)}#mapbgbtn.on{border-color:var(--bd-cyan);background:var(--bg-e6f3fa);color:var(--fg-cyan)}#dashpanel .bghold{padding:0 20px}
 #dashpanel .bghold #bgpanel{margin:10px 0}
+/* 2.23.0: Device icons: the pictures, one click adds one */
+#devpicpanel{box-sizing:border-box;contain:inline-size;min-width:0;margin-top:10px;padding:10px;border:1px solid var(--bd-g10);border-radius:12px;background:var(--bg-ffffff)}
+#devpicpanel .dpp-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;font-size:12px}#devpicpanel .dpp-h span{color:var(--fg-6b7280)}
+#devpicpanel .dpp-top{display:flex;gap:6px;margin-bottom:8px}#devpicpanel .dpp-top input{flex:1 1 auto;min-width:0}#devpicpanel .dpp-top select{flex:0 1 auto;width:auto;min-width:0;max-width:50%}
+#devpicpanel .dpp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:4px;max-height:320px;overflow-y:auto;padding:2px}
+#devpicpanel .dpp-grid button{height:56px;padding:4px;display:flex;align-items:center;justify-content:center;border:1px solid var(--bd-g10);border-radius:8px;background:var(--bg-ffffff);cursor:pointer}
+#devpicpanel .dpp-grid button:hover{border-color:var(--bd-cyan2);background:var(--bg-eaf6fd)}#devpicpanel .dpp-grid button.just{border-color:var(--bd-cyan2);box-shadow:0 0 0 2px var(--bd-cyan2)}
+#devpicpanel .dpp-grid svg{width:44px;height:44px;display:block}#devpicpanel .dpp-none{font-size:12px;color:var(--fg-6b7280);padding:6px 2px}
+#devpicbtn.on{border-color:var(--bd-cyan);background:var(--bg-e6f3fa)}
 #bgpanel{margin-top:10px;padding:12px;border:1px solid var(--bd-g10);border-radius:10px;background:var(--bg-ffffff)}.bgtitle{font-size:12px;font-weight:500;color:var(--fg-g90);margin-bottom:2px}.bgcustom{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;color:var(--fg-g90);cursor:pointer}.bgcustom input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--bd-g20);border-radius:6px;background:none;cursor:pointer}.bgcustom input[type=color]:disabled{opacity:.45;cursor:not-allowed}
 #dashpanel .bgpresets{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.bgchip{width:24px;height:24px;border-radius:50%;border:1px solid var(--bd-050f34-28);padding:0;cursor:pointer}.bgchip:hover{transform:scale(1.12)}.bgchip.on{box-shadow:0 0 0 2px var(--sh-ffffff),0 0 0 4px var(--sh-cyan)}.bgchip:disabled{opacity:.4;cursor:not-allowed;transform:none}
 #dashpanel .addgrid .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 2px 7px;font-size:11px;font-weight:500;letter-spacing:.2px;text-transform:none;border-radius:6px;line-height:1.15;min-width:0}
@@ -2457,8 +2466,10 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
         <button class="btn ghost" type="button" data-add="fence" data-tip="An electric fence drawn right on the map: drag its points over your background picture. It breaks and turns red when its sensor is down. Double-click to add it, or drag it onto the canvas.">Fence</button>
         <button class="btn ghost" type="button" data-add="fline" data-tip="A road, pipe or cable drawn right on the map: drag its points over your background picture. It changes colour with its sensor. Double-click to add it, or drag it onto the canvas.">Line</button>
         <button class="btn ghost" type="button" data-add="mapdir" data-tip="Links to every map in PRTG, as an index page, a sidebar, a tab bar or wall buttons. New maps appear by themselves. Double-click to add it, or drag it onto the canvas.">Map directory</button>
+        <button class="btn ghost" type="button" id="devpicbtn" aria-expanded="false" aria-controls="devpicpanel" data-tip="Your device pictures (switches, servers, PLCs ...): click one and it is on the canvas at once, with its status. Keep clicking to add more.">Device icons</button>
         <button class="btn ghost" type="button" id="showexisting" aria-expanded="false" aria-controls="objfs" data-tip="PRTG’s own map objects: icons, tables, graphs, gauges and more. Click to see them, then add one to the canvas.">Native PRTG Objects</button>
       </div>
+      <div id="devpicpanel" hidden><div class="dpp-h"><b>Device icons</b><span>Click a picture to put it on the canvas; keep clicking to add more.</span></div><div class="dpp-top"><input type="search" id="devpicq" placeholder="Search, e.g. switch, PLC, SQL" spellcheck="false" aria-label="Search the device pictures"><select id="devpicg" aria-label="Group"></select></div><div class="dpp-grid" id="devpicgrid"></div><div class="dpp-none" id="devpicnone" hidden>No picture matches.</div></div>
       <div id="bgpanel" hidden>
         <div class="bgtitle">Map background</div>
         <div class="bgpresets" id="bgpresets" aria-label="Map background presets"></div>

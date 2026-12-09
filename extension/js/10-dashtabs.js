@@ -96,7 +96,7 @@ try{
     ['mapbgbtn','showexisting'].forEach(function(k){var b=document.getElementById(k);if(b&&b.parentNode===grid)grid.appendChild(b);});
     /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
        A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
-    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:panel','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
+    var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:panel','tpl:icon','#devpicbtn','tpl:ind','tpl:geomap','fence','fline']],
       ['Text and shapes',['tpl:text','tpl:shape','tpl:gif']],['Map tools',['tpl:links','tpl:site','mapdir','#mapbgbtn','#showexisting']]], used=[];
     GROUPS.forEach(function(G){
       var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
@@ -121,6 +121,7 @@ try{
       fline:'<path d="M3 18c4 0 4-6 9-6s5-6 9-6"/>',
       mapdir:'<rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M18 14.5l3 3-3 3"/>',
       tpls:'<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><path d="M14 9l3-5 3 5M13.5 17.5h7"/><circle cx="6.75" cy="17.25" r="3.5"/>',
+      devpics:'<rect x="3" y="7" width="18" height="9" rx="2"/><path d="M7 11.5h.01M10 11.5h.01M13 11.5h.01"/><circle cx="18" cy="18" r="3"/>',
       existing:'<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01"/>',
       'tpl:table':'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
       'tpl:graph':'<path d="M3 20h18"/><path d="M4 16l5-6 4 3 7-8"/>',
@@ -159,11 +160,12 @@ try{
       'tpl:links':'<path d="M9 16l14-7.5M9 16l14 7.5" stroke="#00AEEF" stroke-width="2.2"/><circle cx="8" cy="16" r="4.2" fill="#007DB8"/><circle cx="24" cy="8.5" r="3.6" fill="#00AEEF"/><circle cx="24" cy="23.5" r="3.6" fill="#00AEEF"/>',
       'mapdir':'<path d="M4 9a2 2 0 0 1 2-2h6l2.5 3H26a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#F5C500"/><path d="M16 15v2.5M11 20.5V17.5h10v3" fill="none" stroke="#7A5A12" stroke-width="1.6"/><rect x="14" y="12.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="9" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="19" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/>',
       bg:'<rect x="4" y="6" width="24" height="20" rx="3" fill="#D6ECFA" stroke="#007DB8" stroke-width="1.8"/><circle cx="11" cy="12.5" r="2.6" fill="#F5C500"/><path d="M5 24.2l7.5-7.5 5 5 4-4 5.6 5.6v.8a1.9 1.9 0 0 1-1.9 1.9H6.9A1.9 1.9 0 0 1 5 24.2z" fill="#2E9E5B"/>',
+      devpics:'<rect x="3.5" y="8" width="23" height="12" rx="3" fill="#E8F4FB" stroke="#17344C" stroke-width="2"/><path d="M3.5 12.5h23" stroke="#17344C" stroke-width="1.6"/><rect x="7" y="14.5" width="3" height="3" rx=".6" fill="#147F9D"/><rect x="12" y="14.5" width="3" height="3" rx=".6" fill="#147F9D"/><rect x="17" y="14.5" width="3" height="3" rx=".6" fill="#147F9D"/><circle cx="24.5" cy="23.5" r="5" fill="#B8C419" stroke="#FFFFFF" stroke-width="1.5"/><path d="M22.4 23.6l1.6 1.6 2.7-3" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
       existing:'<path d="M6 8v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5V8c0 1.9-4.5 3.5-10 3.5S6 9.9 6 8z" fill="#8FA012"/><path d="M6 13.6v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5v-5c0 1.9-4.5 3.5-10 3.5s-10-1.6-10-3.5z" fill="#2E9E8F"/><path d="M6 19.2v5c0 1.9 4.5 3.5 10 3.5s10-1.6 10-3.5v-5c0 1.9-4.5 3.5-10 3.5s-10-1.6-10-3.5z" fill="#007DB8"/><ellipse cx="16" cy="8" rx="10" ry="3.5" fill="#B8C419"/>'
     };
     function cv(p){return '<svg class="ci" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'+p+'</svg>';}
     [].forEach.call(document.querySelectorAll('#dashpanel .addgrid .btn'),function(b){
-      var k=b.getAttribute('data-add')||(b.id==='showtpl'?'tpls':'existing');
+      var k=b.getAttribute('data-add')||(b.id==='showtpl'?'tpls':(b.id==='devpicbtn'?'devpics':'existing'));
       if(b.classList.contains('bgpick')){b.insertAdjacentHTML('afterbegin',CI.bg?cv(CI.bg):sv(IC.bg));return;}
       if(CI[k])b.innerHTML=cv(CI[k])+'<span>'+b.textContent+'</span>';
       else if(IC[k])b.innerHTML=sv(IC[k])+'<span>'+b.textContent+'</span>';
@@ -177,6 +179,7 @@ try{
       'tpl:icon':'status dot symbol light','tpl:ind':'ot industrial plc pump motor valve fan conveyor tank silo lamp lamps ups breaker drive process value countdown',
       'tpl:geomap':'map location world country','tpl:panel':'netflow flow ipfix sflow jflow sniffer top talkers connections protocols channels sensor overview card snmp trap syslog','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',
       'tpl:gif':'gif picture image animation animated photo logo','tpl:links':'lines connections links style','tpl:site':'site sites location branch customer group probe filter choose select drill down switch','fence':'area zone outline','fline':'line path pipe cable',
+      'devpics':'device devices icon icons picture pictures switch router server firewall plc rtu hmi scada camera printer',
       'mapdir':'navigation directory buttons maps menu','bgpick':'background colour color picture wallpaper','existing':'prtg own native objects'};
     var box=document.createElement('div');box.className='addsearch';
     box.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="addq" placeholder="Search the objects" spellcheck="false" aria-label="Search the objects">';
@@ -184,7 +187,7 @@ try{
     none.innerHTML='<span></span> <button type="button" class="btn ghost sm" id="addqprtg">Search PRTG\u2019s own objects</button>';
     var sub=grid.querySelector('.addsub');grid.insertBefore(box,sub?sub.nextSibling:grid.firstChild);
     var q=box.querySelector('input');
-    function keyOf(b){return b.getAttribute('data-add')||(b.classList.contains('bgpick')?'bgpick':(b.id==='showexisting'?'existing':''));}
+    function keyOf(b){return b.getAttribute('data-add')||(b.classList.contains('bgpick')?'bgpick':(b.id==='showexisting'?'existing':(b.id==='devpicbtn'?'devpics':'')));}
     function run(){
       var v=q.value.trim().toLowerCase(), words=v.split(/\s+/).filter(Boolean), shown=0, kids=[].slice.call(grid.children), head=null, headN=0;
       kids.forEach(function(n){
@@ -438,20 +441,42 @@ try{
     /* the Background tile shows the color choices for the map's own background, and any other tile closes them */
     var bgBtn=document.getElementById('mapbgbtn'), bgPanel=document.getElementById('bgpanel');
     function bgShow(on){if(!bgBtn||!bgPanel)return;bgPanel.hidden=!on;bgBtn.classList.toggle('on',on);bgBtn.setAttribute('aria-expanded',on?'true':'false');}
-    if(bgBtn)bgBtn.addEventListener('click',function(e){e.stopPropagation();arm(null);hideExisting();bgShow(bgPanel.hidden);});
+    if(bgBtn)bgBtn.addEventListener('click',function(e){e.stopPropagation();arm(null);hideExisting();dpShow(false);bgShow(bgPanel.hidden);});
+    /* 2.23.0: Device icons: its own panel of pictures; a click on one puts it on the canvas at once and the panel stays open */
+    var dpBtn=document.getElementById('devpicbtn'), dpPanel=document.getElementById('devpicpanel'), dpBuilt=false;
+    function dpBuild(){
+      if(dpBuilt||!window.OBJAPI||!OBJAPI.devPics)return;dpBuilt=true;
+      var q=document.getElementById('devpicq'), g=document.getElementById('devpicg'), gr=document.getElementById('devpicgrid'), none=document.getElementById('devpicnone'), P=OBJAPI.devPics, btns;
+      [['','All groups']].concat(P.groups.map(function(n,i){return [String(i),n];})).forEach(function(o){var op=document.createElement('option');op.value=o[0];op.textContent=o[1];g.appendChild(op);});
+      btns=P.list().map(function(p){
+        var b=document.createElement('button');b.type='button';b.title=p.name;b.setAttribute('aria-label','Add '+p.name);b.setAttribute('data-dp',p.id);
+        b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true">'+P.art(p.id)+'</svg>';
+        b.__k=(p.id+' '+p.name+' '+(P.groups[p.group]||'')+' '+(p.words||'')).toLowerCase();b.__g=String(p.group);
+        b.addEventListener('click',function(){
+          var id=DASHAPI.addDevicePic&&DASHAPI.addDevicePic(p.id);if(!id)return;added();
+          btns.forEach(function(x){x.classList.remove('just');});b.classList.add('just');
+          try{if(DASHAPI.toast)DASHAPI.toast(p.name+' added. Drag a device from the tree onto it to show its status.');}catch(e){}
+        });
+        gr.appendChild(b);return b;
+      });
+      function filter(){var t=q.value.toLowerCase().split(/\s+/).filter(Boolean), gv=g.value, n=0;btns.forEach(function(b){var ok=(!gv||b.__g===gv)&&t.every(function(x){return b.__k.indexOf(x)>=0;});b.hidden=!ok;if(ok)n++;});none.hidden=n>0;}
+      q.addEventListener('input',filter);g.addEventListener('change',filter);filter();
+    }
+    function dpShow(on){if(!dpBtn||!dpPanel)return;if(on)dpBuild();dpPanel.hidden=!on;dpBtn.classList.toggle('on',on);dpBtn.setAttribute('aria-expanded',on?'true':'false');}
+    if(dpBtn)dpBtn.addEventListener('click',function(e){e.stopPropagation();arm(null);hideExisting();bgShow(false);dpShow(dpPanel.hidden);if(!dpPanel.hidden)try{dpPanel.scrollIntoView({block:'nearest',behavior:'smooth'});}catch(x){}});
     /* 1.25.0: the Background object (one per map): added, or selected when the canvas has it already */
     var bgo=document.getElementById('bgobjadd');
     function bgoSync(){if(!bgo)return;var has=!!(window.DASHAPI&&DASHAPI.findTpl&&DASHAPI.findTpl('bg'));bgo.textContent=has?'Select the Background object':'Add the Background object';
       bgo.hidden=!(window.MSTPL||[]).some(function(T){return T.t==='bg';});}
     if(bgo){bgo.addEventListener('click',function(e){e.stopPropagation();var id=DASHAPI.findTpl&&DASHAPI.findTpl('bg');if(id)DASHAPI.select(id);else{DASHAPI.add('tpl:bg');added();}bgoSync();});
       bgoSync();document.addEventListener('dashselect',bgoSync);}
-    var exBtn2=document.getElementById('showexisting');if(exBtn2)exBtn2.addEventListener('click',function(){bgShow(false);});
+    var exBtn2=document.getElementById('showexisting');if(exBtn2)exBtn2.addEventListener('click',function(){bgShow(false);dpShow(false);});
     /* capture on the grid so the tool's own one-click add does not also run */
     grid.addEventListener('click',function(e){
       var b=e.target.closest&&e.target.closest('[data-add]');if(!b||!grid.contains(b))return;
       e.stopPropagation();
       var type=b.getAttribute('data-add');
-      hideExisting();bgShow(false);
+      hideExisting();bgShow(false);dpShow(false);
       if(e.detail>=2){arm(null);fromCanvas=0;DASHAPI.add(type);added();return;}   /* the second click of a double-click */
       arm(armed===type?null:type);
     },true);

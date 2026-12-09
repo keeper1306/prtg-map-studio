@@ -9886,6 +9886,9 @@ try{
   };
   OBJAPI.lookOf=function(n){return lookOf(n);};   /* 1.29.0: a look's colours, for "Look for the whole map" (the map directory keeps them) */
   /* 2.19.0: the Link style's drawing on Map Studio's canvas, the same code as on the PRTG map (its lines are drawn in #mapsvg there) */
+  /* 2.23.0: the device pictures for the Device icons panel on Map Studio's page (the same drawings as the Status icon's Device picture) */
+  OBJAPI.devPics={list:function(){return DEVPICS.map(function(p){return {id:p[0],name:p[1],group:p[2],words:p[3]};});},groups:DPGROUPS.slice(),
+    art:function(id){return dpArt({dp:id,dpv:'two-tone'},false);}};
   OBJAPI.linkRun=function(c){var L=blankLK(), k;c=c||{};for(k in c)if(Object.prototype.hasOwnProperty.call(c,k))L[k]=c[k];mlsRuntime(lkCfg(L));};
   OBJAPI.mapLooks=function(){
     var B={};OBJAPI.bannerLooks().forEach(function(x){B[x[0]]=x[1];});

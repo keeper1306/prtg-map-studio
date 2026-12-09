@@ -250,7 +250,7 @@ async function waitForServer() {
     });
     check('1.16.0: opens on the Map designer; a PRTG object shows what data it reads; Publish', tplUi.first === 'mDash' && /^Shows: .+Works on a sensor, a device, a group or a probe/.test(tplUi.data) && /Publish/.test(tplUi.step), tplUi);
     check('1.22.0: the tiles: 13 objects, Fence, Line, Map directory, Background, Native PRTG Objects; no Frame or Connector (1.30.0: in the order of their three groups)',
-      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Sensor panel|Icon|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Site picker|Map directory|Background|Native PRTG Objects', tplUi.tiles);   /* 2.20.0: Site picker */
+      tplUi.tiles.join('|') === 'Table|Graph|Gauge|Donut|Sunburst|Status counts|Tile|Sensor panel|Icon|Device icons|Industrial|Geo map|Fence|Line|Text|Shape|Image/GIF|Link style|Site picker|Map directory|Background|Native PRTG Objects', tplUi.tiles);   /* 2.20.0: Site picker; 2.23.0: Device icons */
     /* 2.2.0: the Colours menu: quick sets first (See-through dark saves a see-through background), parts named by what they colour */
     const u22 = await page.evaluate(async () => {
       const sr = document.querySelector('#dfbar .tplhost > div').shadowRoot;
@@ -297,7 +297,7 @@ async function waitForServer() {
     check('2.9.0: Colours menu: sets drawn as cards, a part opens 8 dots and More colours, a dot sets the colour, status sets as rows of six dots, Back to the look’s colours clears the parts',
       u29.pics === 3 && u29.open && u29.dots === 8 && u29.more && u29.ov === u29.v && u29.set === 'fresh' && !u29.backOv && /back/.test(u29.last) &&
       u29.sets.join('|') === 'PRTG standard:6|Colour-blind safe:6|Soft:6|Vivid:6|Bright, for dark cards:6', u29);
-    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 16 &&   /* 2.20.0: Site picker */   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
+    check('object with its own bar: tile, its bar over the canvas (nothing in the side panel), look kept in HTML Before', tplTiles.length === 16 &&   /* 2.20.0: Site picker; 2.23.0: Device icons */   /* 1.36.2: no Camera tile (it is a kind of the Tile) */ tplCfg && tplCfg.look === tplPick.look &&
       tplPick.menus.indexOf('Graph') >= 0 && tplPick.menus.indexOf('Save') < 0 && ['Data', 'Layer', 'Duplicate', 'Delete', '×'].every((m) => tplPick.menus.indexOf(m) >= 0) &&
       /* 1.33.1: a checkbox with its words, no longer a button named Public links */
       tplPick.menus.indexOf('Public links') < 0 && !!tplPick.ck && tplPick.ck[0] === 'Show the gear on public links' && tplPick.ck[1] === 'Allow styling on public links (changes stay on their screen)' && tplPick.ck[2] &&
@@ -459,7 +459,7 @@ async function waitForServer() {
     await page.waitForFunction(() => /older version/.test(document.getElementById('tssum').textContent), null, { timeout: 10000 }).catch(() => {});
     const ts2 = await tsRead();
     await mock('/__mode?m={}');
-    check('Setup: says what is installed and up to date', /^2 up to date, 17 not installed/.test(ts1.sum) && ts1.rows.length === 19 &&   /* 2.20.0: Site picker */ ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
+    check('Setup: says what is installed and up to date', /^2 up to date, 17 not installed/.test(ts1.sum) && ts1.rows.length === 19 &&   /* 2.20.0: Site picker; 2.23.0: Device icons */ ts1.rows.some((r) => /^GraphUp to date$/.test(r)) &&
       /older version/.test(ts2.sum) && ts2.rows.some((r) => /^GraphOlder version/.test(r)), { ts1, ts2 });
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.evaluate(() => document.getElementById('tsscript').click())]);
     const ps = fs.readFileSync(await dl.path(), 'utf8');
@@ -665,8 +665,8 @@ async function waitForServer() {
       return { n: tiles.length, pics: tiles.filter((b) => b.querySelector('svg.ci')).length, none: tiles.filter((b) => !b.querySelector('svg.ci')).map((b) => b.textContent.trim()),
         font: getComputedStyle(document.body).fontFamily, canvas: getComputedStyle(document.getElementById('dcanvas')).fontFamily };
     });
-    check('1.36.0: all 21 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
-      u36.n === 21 && u36.pics === 21 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
+    check('1.36.0: all 22 Design tiles have their coloured picture; the page uses Roboto Condensed, the canvas keeps Roboto',
+      u36.n === 22 && u36.pics === 22 && /^"?Roboto Condensed"?,/.test(u36.font) && /^"?Roboto"?,/.test(u36.canvas), u36);
 
     /* 1.37.0: the dark look's palette; the header's name in two lines; nothing faded with transparency in the dark look */
     const u37 = await page.evaluate(async () => {
@@ -847,7 +847,7 @@ async function waitForServer() {
       return { all, pump, pic, none, noneSay, back };
     });
     check('1.41.0: the search keeps the matching Design tiles (by name or usual words), says when none match, and Esc shows them all again',
-      u41s.all === 21 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('Image/GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 21, u41s);
+      u41s.all === 22 && u41s.pump.join() === 'Industrial' && u41s.pic.indexOf('Image/GIF') >= 0 && u41s.pic.indexOf('Background') >= 0 && u41s.none.length === 0 && u41s.noneSay && u41s.back === 22, u41s);
 
     /* 1.41.0: the Updated badge on a Tile, drawn by the tile's own code from PRTG's lastcheck */
     const u41b = await page.evaluate(async () => {
@@ -951,6 +951,25 @@ async function waitForServer() {
     /* 2.19.0: lines between objects: the Network topology template brings its lines, drawn in the Link style's look; a line made by
        dragging the link handle from one object onto another is published as PRTG's own line (addconnection on the item it starts
        from), removed again with delconnectionto, and Undo puts it back */
+    /* 2.23.0: the Device icons tile: its panel lists the device pictures; a click on one puts a Status icon in the Device picture
+       style on the canvas at once and the panel stays open, so a second click adds the next one beside it */
+    const u223 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(300);
+      const n0 = DASHAPI.count(), bt = document.getElementById('devpicbtn'); bt.click(); await wait(200);
+      const pan = document.getElementById('devpicpanel'), pics = pan.querySelectorAll('#devpicgrid button').length;
+      const q = document.getElementById('devpicq'); q.value = 'plc'; q.dispatchEvent(new Event('input')); await wait(50);
+      const plc = [...pan.querySelectorAll('#devpicgrid button')].filter((b) => !b.hidden).length;
+      q.value = ''; q.dispatchEvent(new Event('input'));
+      pan.querySelector('#devpicgrid button[data-dp="router"]').click(); await wait(200); const s1 = DASHAPI.selected(), r1 = document.querySelector('#dcanvas .ditem[data-id="' + s1.id + '"]').getBoundingClientRect();
+      pan.querySelector('#devpicgrid button[data-dp="firewall"]').click(); await wait(200); const s2 = DASHAPI.selected(), r2 = document.querySelector('#dcanvas .ditem[data-id="' + s2.id + '"]').getBoundingClientRect();
+      const its = [s1, s2], c = its.map((i) => (i.p && i.p.cfg) || {});
+      return { pics, plc, open: !pan.hidden, n: DASHAPI.count() - n0, tpl: its.map((i) => i.p && i.p.tpl).join(), dp: c.map((x) => x.style + ':' + x.dp).join(),
+        apart: s1.id !== s2.id && !(r2.left < r1.right && r1.left < r2.right && r2.top < r1.bottom && r1.top < r2.bottom) };
+    });
+    check('2.23.0: Device icons: a click on a picture adds it at once, the panel stays open, the next one goes beside it',
+      u223.pics > 150 && u223.plc >= 1 && u223.open && u223.n === 2 && u223.tpl === 'icon,icon' && u223.dp === 'device:router,device:firewall' && u223.apart, u223);
+    await start();
     const u219t = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       window.confirm = () => true;

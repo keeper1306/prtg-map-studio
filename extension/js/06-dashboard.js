@@ -4416,6 +4416,22 @@ try{
       return null;
     }
     DASHAPI.applyTemplate=function(name){var T=TEMPLATES.filter(function(x){return x.name===name;})[0];if(T){tmplApply(T);return true;}return false;};
+    /* 2.23.0: Device icons: a click on a picture adds it at once (a Status icon in the Device picture style, with the object's name
+       under it), at the first free spot from the top left of what is in view, so the next click puts the next one beside it */
+    DASHAPI.addDevicePic=function(dp){
+      var W=96, H=104, G=16, sc=document.getElementById('dscroll'), r=canvas.getBoundingClientRect(), sr=sc?sc.getBoundingClientRect():r;
+      var x0=Math.max(24,Math.round((sr.left-r.left)/scale)+24), y0=Math.max(24,Math.round((sr.top-r.top)/scale)+24), x, y, it, at=null;
+      function free(x,y){return !D.items.some(function(o){if(o.type==='frame'||o.w*o.h>=D.w*D.h/4)return false;   /* frames, backgrounds and very large objects are what the pictures go on */
+        return x<o.x+o.w+G&&o.x<x+W+G&&y<o.y+o.h+G&&o.y<y+H+G;});}
+      for(y=y0;y+H<=D.h&&!at;y+=H+G)for(x=x0;x+W<=D.w;x+=W+G)if(free(x,y)){at={x:x,y:y};break;}
+      if(!at){var k=D.items.filter(function(o){return o.p&&o.p.tpl==='icon';}).length%10;at={x:x0+k*24,y:y0+k*24};}   /* no room: a little further each time */
+      addItem('tpl:icon');it=byId(D.sel);
+      if(!it||it.type!=='prtgobj'||!it.p||it.p.tpl!=='icon')return null;
+      it.parent=null;it.x=at.x;it.y=at.y;it.w=W;it.h=H;
+      gearSet(it,{style:'device',dp:String(dp),dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'});
+      renderAll();buildForm();commit();
+      return it.id;
+    };
     DASHAPI.addAt=function(type,cx,cy){var r=canvas.getBoundingClientRect();addItem(type,{at:{x:Math.max(0,Math.min(D.w-40,(cx-r.left)/scale)),y:Math.max(0,Math.min(D.h-40,(cy-r.top)/scale))}});};
     DASHAPI.objectLayout=function(){var ord=order(), out=[];ord.forEach(function(it,i){if(it.type==='prtgobj'&&!it.p.raw&&!it.p.fence&&!it.p.mapdir)out.push({id:it.id,file:it.p.value,cat:it.p.cat,name:it.p.name,target:(it.p.target&&it.p.target.id)||0,tname:(it.p.target&&it.p.target.name)||'',dflt:!!it.p.targetDefault,x:it.x,y:it.y,w:it.w,h:it.h,z:i+1,mode:objMode(it),cfg:isTpl(it)?tplTag(it.p.cfg):'',rows:(isTpl(it)&&it.p.tpl==='table'&&it.p.cfg&&(it.p.cfg.statuses||[]).length)?500:0});});return out;};
     /* 1.16.0: the objects with their own bar: their settings, read from and put back into an item (Review: "use PRTG's look") */
