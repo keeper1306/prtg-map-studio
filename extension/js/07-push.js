@@ -4295,7 +4295,9 @@ try{
       }).catch(function(err){if(err&&err.status===401)authNeeded();$('tsmsg').textContent='Could not read PRTG\u2019s object list: '+((err&&err.message)||'no answer')+'.';});
     });
   }
-  window.PUSHAPI={pvFrame:pvFrame,pvPick:pvPick,state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
+  /* 2.21.2: an object's PRTG status (status_raw) for the line colours on Map Studio's canvas; one small call per object, kept a minute */
+  function objStatus(id){return http('GET','/api/getobjectstatus.htm',{id:id,name:'status'}).then(function(t){var m=/<result>\s*(\d+)\s*<\/result>/.exec(String(t));if(!m)throw new Error('no status');return parseInt(m[1],10);});}
+  window.PUSHAPI={objStatus:objStatus,pvFrame:pvFrame,pvPick:pvPick,state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
   PUSHAPI.topLists=topLists;   /* 2.6.0 */
   /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an

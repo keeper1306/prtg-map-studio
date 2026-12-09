@@ -954,12 +954,25 @@ async function waitForServer() {
     const u219t = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       window.confirm = () => true;
-      DASHAPI.applyTemplate('Network topology'); await wait(400);
-      const svg = document.querySelector('#dcanvas svg#mapsvg');
-      return { pairs: DASHAPI.links().length, lines: svg ? svg.querySelectorAll('line.connectionline').length : 0, styled: !!(svg && svg.classList.contains('styled')),
-        drawn: svg ? svg.querySelectorAll('g.mls-g path').length : 0 };
+      DASHAPI.applyTemplate('Network topology'); await wait(1200);
+      const svg = document.querySelector('#dcanvas svg#mapsvg'), o = { pairs: DASHAPI.links().length, lines: svg ? svg.querySelectorAll('line.connectionline').length : 0,
+        styled: !!(svg && svg.classList.contains('styled')), drawn: svg ? svg.querySelectorAll('g.mls-g path').length : 0 };
+      /* 2.21.2: each end in its object's status colour (the template's objects are on Root: Up on the stand-in), and the tip says where the Link style is */
+      o.stops = [...new Set([...svg.querySelectorAll('linearGradient.dlkg stop')].map((x) => x.getAttribute('stop-color')))].join();
+      o.tip = ((svg.querySelector('.dlk-hit title') || {}).textContent || '');
+      /* a change in the Link style's own bar (Shape, Arc) redraws the canvas lines */
+      const all = (r) => [...r.querySelectorAll('*')].reduce((a, e) => a.concat([e], e.shadowRoot ? all(e.shadowRoot) : []), []);
+      DASHAPI.select(DASHAPI.findTpl('links')); await wait(1500);
+      const H = document.querySelector('#dfbar .tplhost'), sb = H && all(H).filter((e) => e.tagName === 'BUTTON' && /^Shape/.test(e.textContent.trim()))[0];
+      if (sb) sb.click(); await wait(400);
+      const arc = H && all(H).filter((e) => e.getAttribute && e.getAttribute('data-v') === 'arc')[0];
+      if (arc) arc.click(); await wait(1200);
+      o.arc = [...svg.querySelectorAll('g.mls-g path')].some((p) => /A/.test(p.getAttribute('d') || ''));
+      DASHAPI.deselect();
+      return o;
     });
-    check('2.19.0: the Network topology template brings 14 lines, drawn on the canvas in the Link style’s look', u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14, u219t);
+    check('2.19.0: the Network topology template brings 14 lines, drawn on the canvas in the Link style’s look; 2.21.2: in the status colours, with a tip, and the Link style’s bar redraws them',
+      u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14 && u219t.stops === '#B8C419' && /Link style in the top right corner/.test(u219t.tip) && u219t.arc, u219t);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

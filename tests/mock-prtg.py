@@ -214,6 +214,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self.send(404, 'no such item')
                 return self.send(200, json.dumps({'top': str(it['top']), 'left': str(it['left']), 'width': str(it['width']), 'height': str(it['height']),
                                                   'zindex': '1', 'externallink': '', 'htmlbefore': it.get('html', ''), 'htmlafter': ''}), 'application/json')
+            if path == '/api/getobjectstatus.htm':   # 2.21.2: an object's status_raw (5 = Down for 9002, else 3 = Up)
+                return self.send(200, '<?xml version="1.0" encoding="UTF-8" ?><prtg><version>26.4</version><result>%s</result></prtg>' % ('5' if q.get('id') == '9002' else '3'), 'text/xml')
             if path == '/api/mapsvg.htm':
                 html = ''.join('<div class="map_object" subid="%s" objectid="%s" style="left:%spx;top:%spx;width:%spx;height:%spx;z-index:1"></div>'
                                % (s, i['target'] or 0, i['left'], i['top'], i['width'], i['height'])

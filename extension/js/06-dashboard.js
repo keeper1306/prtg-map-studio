@@ -1045,6 +1045,27 @@ try{
   lkX.addEventListener('click',function(e){e.stopPropagation();lkRemoveSel();});
   function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_');lkSel=null;lkDel(+s[0],+s[1]);if(lkTidy())renderAll();lkDraw();buildForm();commit();toastDash('Line removed');}
   function lkCtr(it){return [it.x+it.w/2,it.y+it.h/2];}
+  /* 2.21.2: as on the map, a line takes the status colour of each end (PRTG's gradient), from each object's target in PRTG */
+  var LKST={};
+  function lkStCol(n){return n===3?'#B8C419':n===4?'#F5C500':(n===5||n===13||n===14)?'#E30613':n===10?'#F59C00':(n>=7&&n<=9||n===11||n===12)?'#477EC0':'#878787';}
+  function lkEndCol(it){
+    var t=it&&it.p&&it.p.target, k, c;
+    if(!t||t.id===undefined||t.id===null||t.id==='')return '#9aa4af';
+    k=String(t.id);c=LKST[k];
+    if((!c||Date.now()-c.at>60000)&&!(c&&c.pend)&&window.PUSHAPI&&PUSHAPI.objStatus&&PUSHAPI.state&&PUSHAPI.state.maps){
+      LKST[k]={st:c?c.st:null,at:c?c.at:0,pend:true};
+      PUSHAPI.objStatus(k).then(function(st){LKST[k]={st:st,at:Date.now()};lkSoon();},function(){LKST[k]={st:null,at:Date.now()};});
+    }
+    return (c&&c.st!=null)?lkStCol(c.st):'#9aa4af';
+  }
+  setInterval(function(){if(DASHAPI.active&&lkSvg&&lkSvg.isConnected&&lkPairs().length)lkSoon();},60000);   /* the colours follow PRTG */
+  /* where the Link style is, in words, for the line's tip */
+  function lkTip(){
+    var ls=lkStyleItem(), w;
+    if(!ls)return 'Click to select this line, then press Delete or the red × to remove it. To change the look of every line, add a Link style.';
+    w=(ls.y+ls.h/2<D.h/2?'top ':'bottom ')+(ls.x+ls.w/2>D.w/2?'right':'left');
+    return 'The look of every line is set by the Link style in the '+w+' corner: click it, then use its bar. Click a line to select it; Delete or the red × removes it.';
+  }
   function lkStyleItem(){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl==='links')return x;}return null;}
   /* 2.21.0: lines need a Link style for their look, so the first line brings one, in the canvas's top right corner (its gear sets
      the look of every line); one added this way goes again with the last line if its look was never changed. Undo takes the line
@@ -1066,7 +1087,7 @@ try{
   }
   function lkSoon(){if(lkPend)return;lkPend=true;requestAnimationFrame(function(){lkPend=false;lkDraw();});}
   function lkDraw(){
-    var P=lkPairs(), ls=lkStyleItem(), i, g, hit;
+    var P=lkPairs(), ls=lkStyleItem(), i, g, hit, tt, tip=lkTip();
     if(!lkSvg||!lkSvg.isConnected){
       lkSvg=document.createElementNS(LKNS,'svg');lkSvg.id='mapsvg';lkSvg.setAttribute('class','dlk');
       canvas.insertBefore(lkSvg,canvas.firstChild);
@@ -1077,16 +1098,21 @@ try{
       });
     }
     lkSvg.setAttribute('width',D.w);lkSvg.setAttribute('height',D.h);lkSvg.setAttribute('viewBox','0 0 '+D.w+' '+D.h);
-    [].slice.call(lkSvg.querySelectorAll('line.connectionline,.dlk-hit,.dlk-on')).forEach(function(n){n.parentNode.removeChild(n);});
+    [].slice.call(lkSvg.querySelectorAll('line.connectionline,.dlk-hit,.dlk-on,linearGradient.dlkg')).forEach(function(n){n.parentNode.removeChild(n);});
     if(lkSel&&!P.some(function(p){return p.a.id+'_'+p.b.id===lkSel;}))lkSel=null;
     for(i=0;i<P.length;i++){
-      var A=lkCtr(P[i].a), B=lkCtr(P[i].b), k=P[i].a.id+'_'+P[i].b.id, col=(P[i].a.p&&P[i].a.p.target)||(P[i].b.p&&P[i].b.p.target)?'#B8C419':'#9aa4af';
+      var A=lkCtr(P[i].a), B=lkCtr(P[i].b), k=P[i].a.id+'_'+P[i].b.id, gr=document.createElementNS(LKNS,'linearGradient'), s1, s2;
+      gr.id='dlkg_'+k;gr.setAttribute('class','dlkg');gr.setAttribute('gradientUnits','userSpaceOnUse');gr.setAttribute('x1',A[0]);gr.setAttribute('y1',A[1]);gr.setAttribute('x2',B[0]);gr.setAttribute('y2',B[1]);
+      s1=document.createElementNS(LKNS,'stop');s1.setAttribute('offset','40%');s1.setAttribute('stop-color',lkEndCol(P[i].a));
+      s2=document.createElementNS(LKNS,'stop');s2.setAttribute('offset','60%');s2.setAttribute('stop-color',lkEndCol(P[i].b));
+      gr.appendChild(s1);gr.appendChild(s2);lkSvg.appendChild(gr);
       g=document.createElementNS(LKNS,'line');
       g.setAttribute('class','connectionline');g.id='connection_'+k;g.setAttribute('fromsubid',P[i].a.id);g.setAttribute('tosubid',P[i].b.id);
-      g.setAttribute('x1',A[0]);g.setAttribute('y1',A[1]);g.setAttribute('x2',B[0]);g.setAttribute('y2',B[1]);g.setAttribute('stroke',col);g.setAttribute('stroke-width','4');
+      g.setAttribute('x1',A[0]);g.setAttribute('y1',A[1]);g.setAttribute('x2',B[0]);g.setAttribute('y2',B[1]);g.setAttribute('stroke','url(#dlkg_'+k+')');g.setAttribute('stroke-width','4');
       lkSvg.appendChild(g);
       if(k===lkSel){hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-on');['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});lkSvg.appendChild(hit);}
       hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-hit');hit.setAttribute('data-k',k);
+      tt=document.createElementNS(LKNS,'title');tt.textContent=tip;hit.appendChild(tt);
       ['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});
       lkSvg.appendChild(hit);
     }
