@@ -11,26 +11,64 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
      HTML Before as <i class="msd-cfg"> just as Map Studio writes them. ---------- */
   var CFG0={"style":"index","title":"Maps","group":" - ","hide":"","nav":"show","showCur":true,"fs":14,"bgOn":true,"newtab":false,"bg":"#FFFFFF","card":"#F3F5F8","text":"#0F172A","muted":"#64748B","line":"#E2E6EC","accent":"#0F67FF","onAcc":"#FFFFFF","snap":[]};
   var MDTHEMES={"light":{"label":"Light","bg":"#FFFFFF","card":"#F3F5F8","text":"#0F172A","muted":"#64748B","line":"#E2E6EC","accent":"#0F67FF"},"corp":{"label":"Corporate blue","bg":"#FFFFFF","card":"#FFFFFF","text":"#1F2937","muted":"#5B6B82","line":"#D5DBE5","accent":"#1F3864"},"dark":{"label":"Dark card","bg":"#0F1B2A","card":"#162538","text":"#E6EDF5","muted":"#A9B7CA","line":"#243448","accent":"#38BDF8"},"wall":{"label":"Wall display","bg":"#0A1420","card":"#13233A","text":"#F1F5F9","muted":"#A9B7CA","line":"#22364F","accent":"#4CC9F0"}};
-  var MDSTYLES=[["index","Index page"],["side","Sidebar"],["tabs","Tab bar"],["wall","Wall buttons"]];
+  var MDSTYLES=[["index","Index page"],["side","Sidebar"],["tabs","Tab bar"],["wall","Wall buttons"],["cards","Cards with previews"]];
   function readableOn(hex){var x=String(hex||'#000000').replace('#',''),r=parseInt(x.substr(0,2),16)||0,g=parseInt(x.substr(2,2),16)||0,b=parseInt(x.substr(4,2),16)||0;return (0.299*r+0.587*g+0.114*b)< 150?'#FFFFFF':'#0F172A';}
-  function mdMarkup(C,maps,cur){
+  function mdMarkup(C,maps,cur,one){
     function e(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/[>]/g,'&gt;').replace(/"/g,'&quot;');}
+    var SC={d:'#E30613',w:'#F5C500',u:'#F59C00',g:'#B8C419',p:'#477EC0'}, RK='pguwd';
+    function n1(v){v=Math.round((+v||0)*10)/10;return isFinite(v)?String(v):'0';}
+    function col(c){c=String(c||'');return (/^#[0-9a-f]{3,8}$/i.test(c)||/^rgba?\([\d.,\s%]+\)$/i.test(c))?c:'';}
+    function lum(c){
+      var m=/^#([0-9a-f]{6})/i.exec(c), n;
+      if(m){n=parseInt(m[1],16);return (n>>16&255)*0.299+(n>>8&255)*0.587+(n&255)*0.114;}
+      m=/(\d+)\D+(\d+)\D+(\d+)/.exec(c);return m?(+m[1])*0.299+(+m[2])*0.587+(+m[3])*0.114:255;
+    }
+    function pvh(p){
+      if(!p||!(p.r>0))return '<span class="pv none"></span>';
+      var R=16/9, w=100, h=100, l=0, t=0, bg=col(p.bg)||'#FFFFFF', nc=lum(bg)>140?'rgba(40,52,72,.2)':'rgba(255,255,255,.22)', o, b=p.ip;
+      if(p.r>R){h=R/p.r*100;t=(100-h)/2;}else{w=p.r/R*100;l=(100-w)/2;}
+      o='<span class="pv"><span class="sk" style="left:'+n1(l)+'%;top:'+n1(t)+'%;width:'+n1(w)+'%;height:'+n1(h)+'%;background:'+bg+'">';
+      if(p.img&&/^\/[\w\/.\-?=&%]*$/.test(p.img)&&b&&b.length===4)
+        o+='<i class="bi" style="left:'+n1(b[0])+'%;top:'+n1(b[1])+'%;width:'+n1(b[2])+'%;height:'+n1(b[3])+'%;background-image:url(\''+p.img+'\')"></i>';
+      (p.it||[]).forEach(function(a){o+='<i style="left:'+n1(a[0])+'%;top:'+n1(a[1])+'%;width:'+n1(a[2])+'%;height:'+n1(a[3])+'%;background:'+(SC[a[4]]||nc)+'"></i>';});
+      return o+'</span></span>';
+    }
+    function card(r){
+      var s=r.pv&&SC[r.pv.s];
+      return pvh(r.pv)+'<span class="nl"><span class="n">'+e(r.lab)+'</span>'+(s?'<b class="dot" style="background:'+s+'"></b>':'')+'</span>';
+    }
+    if(one)return card(one);
     var hide=String(C.hide||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean),
-        sep=String(C.group||''), rows=[], any=false, i, m, nm, p, G={}, order=[], st=C.style||'index', o='';
+        gm=C.gmode==='own'||C.gmode==='none'?C.gmode:'name', OG=(Array.isArray(C.grp)?C.grp:[]).filter(function(g){return g&&String(g.n||'').trim();}),
+        oth=String(C.other||'Other maps'),
+        sep=gm==='name'?String(C.group||''):'', rows=[], any=false, i, m, nm, p, G={}, order=[], st=C.style||'index', o='';
+    function ogOf(nm){
+      var l=nm.toLowerCase(), k, w;
+      for(k=0;OG.length>k;k++){w=String(OG[k].w||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean);if(w.some(function(x){return l.indexOf(x)>=0;}))return String(OG[k].n).trim();}
+      return oth;
+    }
     for(i=0;i<(maps||[]).length;i++){
       m=maps[i];nm=String(m.name==null?'':m.name);
       if(!nm||hide.some(function(w){return nm.toLowerCase().indexOf(w)>=0;}))continue;
+      if(gm==='own'){any=true;rows.push({id:+m.id,name:nm,g:ogOf(nm),lab:nm,pv:m.pv||null});continue;}
       p=sep?nm.indexOf(sep):-1;
-      if(p>0){any=true;rows.push({id:+m.id,name:nm,g:nm.slice(0,p).trim(),lab:nm.slice(p+sep.length).trim()||nm});}
-      else rows.push({id:+m.id,name:nm,g:'',lab:nm});
+      if(p>0){any=true;rows.push({id:+m.id,name:nm,g:nm.slice(0,p).trim(),lab:nm.slice(p+sep.length).trim()||nm,pv:m.pv||null});}
+      else rows.push({id:+m.id,name:nm,g:'',lab:nm,pv:m.pv||null});
     }
-    rows.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});});
+    rows.sort(function(a,b){
+      if(st==='cards'&&C.sort==='worst'){var x=RK.indexOf((b.pv&&b.pv.s)||'-')-RK.indexOf((a.pv&&a.pv.s)||'-');if(x)return x;}
+      return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+    });
     rows.forEach(function(r){   /* maps without a group come first, under no heading */
       var g=any?r.g:'';
       if(!G[g]){G[g]=[];if(g)order.push(g);}
       G[g].push(r);
     });
     if(G[''])order.unshift('');
+    if(gm==='own'){   /* your groups in your order, the rest last */
+      order=[];OG.forEach(function(g){var n=String(g.n).trim();if(G[n]&&n!==oth&&order.indexOf(n)< 0)order.push(n);});
+      if(G[oth])order.push(oth);
+    }
     function href(id){return C.nav==='new'?'/maps/'+id+'/overview':(C.nav==='show'?'/mapshow.htm?id='+id:'/map.htm?id='+id);}
     var bg=C.bgOn===false?'transparent':C.bg, ac=C.accent, on=C.onAcc||'#FFFFFF', fs=Math.max(8,Math.min(60,+C.fs||14));
     var css=[
@@ -64,6 +102,21 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
       '.i .s{position:absolute;left:0;top:0;bottom:0;width:.45em;background:'+ac+';border-radius:.6em 0 0 .6em;}',
       '.i:hover{border-color:'+ac+';}',
       '.i.cur{box-shadow:0 0 0 .15em '+ac+' inset;}');
+    else if(st==='cards')css.push(
+      '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax('+({s:11,l:21}[C.csz]||15)+'em,1fr));gap:.8em;}',
+      '.gh .gc{font-weight:400;margin-left:.5em;}',
+      '.i{flex-direction:column;align-items:stretch;border-radius:.6em;background:'+C.card+';border:1px solid '+C.line+';overflow:hidden;}',
+      '.i:hover{border-color:'+ac+';}',
+      '.i.cur{border-color:'+ac+';box-shadow:0 0 0 .12em '+ac+';}',
+      '.pv{position:relative;display:block;aspect-ratio:16/9;background:'+C.line+';overflow:hidden;}',
+      '.sk{position:absolute;display:block;overflow:hidden;}',
+      '.sk i{position:absolute;display:block;border-radius:1px;}',
+      '.sk .bi{border-radius:0;background-repeat:no-repeat;background-size:100% 100%;}',
+      '.pv iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .3s;}',
+      '.pv iframe.on{opacity:1;}',
+      '.nl{display:flex;align-items:center;gap:.5em;padding:.5em .75em;min-width:0;}',
+      '.nl .n{flex:1;}',
+      '.dot{flex:none;width:.75em;height:.75em;border-radius:50%;}');
     else css.push(
       '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.55em;}',
       '.i{min-height:3.1em;padding:.55em .85em;border-radius:.5em;background:'+C.card+';border:1px solid '+C.line+';}',
@@ -73,9 +126,10 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     if(C.title)o+='<div class="t">'+e(C.title)+'</div>';
     if(!rows.length)o+='<div class="none">'+e(C.empty||'No maps to show')+'</div>';
     order.forEach(function(g){
-      if(g)o+='<div class="gh">'+e(g)+'</div>';
+      if(g)o+='<div class="gh">'+e(g)+(st==='cards'?'<span class="gc">'+G[g].length+'</span>':'')+'</div>';
       o+='<div class="g">';
       G[g].forEach(function(r){
+        if(st==='cards'){o+='\n<a class="i c'+((C.showCur!==false&&r.id===cur)?' cur':'')+'" data-id="'+r.id+'" href="'+href(r.id)+'" target="'+(C.newtab?'_blank':'_top')+'" title="'+e(r.name)+'">'+card(r)+'</a>';return;}
         o+='\n<a class="i'+((C.showCur!==false&&r.id===cur)?' cur':'')+'" href="'+href(r.id)+'" target="'+(C.newtab?'_blank':'_top')+'" title="'+e(r.name)+'">'+(st==='wall'?'<span class="s"></span>':'')+'<span class="n">'+e(r.lab)+'</span></a>';
       });
       o+='</div>';
@@ -90,13 +144,117 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     for(i=0;i< W.length&&!cur;i++){
       try{s=String(W[i].location.href);m=/[?&]id=(\d+)/.exec(s)||/\/maps\/(\d+)/.exec(s);if(m)cur=+m[1];}catch(e){}
     }
-    function show(list){sh.innerHTML=mk(C,list,cur);}
+    /* 2.18.0: Cards with previews. A sketch of each map is read from PRTG's own map page (/controls/mapview.htm, about 50-300 KB,
+       no scripts run) and kept for this browser tab (sessionStorage), so PRTG's refresh of this map does not read them again: the
+       missing ones one after the other, then the oldest one every 10 s once it is older than 10 minutes. The card under the mouse
+       shows the map itself, live. Not in PRTG's hover preview, nor inside such a live card. */
+    var cards=C.style==='cards', PK='msd-pv-1', fe=null, rows=[], L;
+    try{fe=window.frameElement;}catch(e){}
+    host.__mdC=C;host.__mdCur=cur;
+    host.__mdQuiet=!!(fe&&fe.getAttribute&&fe.getAttribute('data-msd-live'))||!!(root.closest&&root.closest('.previewloading'));
+    function cache(){try{return JSON.parse(sessionStorage.getItem(PK)||'{}')||{};}catch(e){return {};}}
+    function put(id,p){var c=cache();c[id]=p;try{sessionStorage.setItem(PK,JSON.stringify(c));}catch(e){}}
+    function withPv(list){var c=cache();return list.map(function(x){return {id:x.id,name:x.name,pv:c[x.id]||null};});}
+    function show(list){rows=list;sh.innerHTML=(cards&&C.prev!=='none')?mk(C,withPv(list),cur):mk(C,list,cur);}
     show(C.snap||[]);
+    if(root.__mdL)root.__mdL.stop=1;
+    L=root.__mdL={stop:0,fail:0,bad:{}};
+    function alive(){return !L.stop&&!!(root.ownerDocument&&root.ownerDocument.documentElement.contains(root));}
+    function num(v){return Math.round((+v||0)*10)/10;}
+    function sketch(id,done){
+      var fin=false;function ok(p){if(!fin){fin=true;done(p);}}
+      setTimeout(function(){ok(null);},20000);
+      fetch('/controls/mapview.htm?id='+id,{credentials:'same-origin'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+        var d=new DOMParser().parseFromString(t||'','text/html'), mv=d.getElementById('mapview'), Wd, Hd, st, u, p, worst=-1, sz, ps;
+        if(!mv)return ok(null);
+        Wd=parseFloat(mv.style.width)||0;Hd=parseFloat(mv.style.height)||0;
+        if(!(Wd>0&&Hd>0))return ok(null);
+        st=mv.getAttribute('style')||'';u=/background-image:\s*url\(\s*['"]?([^'")]+)/i.exec(st);
+        p={t:Date.now(),r:Math.round(Wd/Hd*1000)/1000,w:Wd,h:Hd,bg:mv.style.backgroundColor||'',it:[],s:''};
+        [].forEach.call(mv.querySelectorAll('.map_object'),function(o){
+          var x=parseFloat(o.style.left)||0, y=parseFloat(o.style.top)||0, w=parseFloat(o.style.width)||0, h=parseFloat(o.style.height)||0,
+              c=' '+o.className+' ', k='', q=/ map_objectstate_sens([a-z])/.exec(c), r;
+          if(!(w>0&&h>0)||x>=Wd||y>=Hd||p.it.length>=80)return;
+          if(q)k=({r:'d',y:'w',o:'u',g:'g',b:'p',p:'p'})[q[1]]||'';
+          else if(/ map_objectstate_has(partial)?red /.test(c))k='d';
+          else if(/ map_objectstate_hasyellow /.test(c))k='w';
+          else if(/ map_objectstate_hasorange /.test(c))k='u';
+          else if(/ map_objectstate_hasgreen /.test(c))k='g';
+          else if(/ map_objectstate_hasblue /.test(c))k='p';
+          r='pguwd'.indexOf(k);if(k&&r>worst){worst=r;p.s=k;}
+          p.it.push([num(x/Wd*100),num(y/Hd*100),num(w/Wd*100),num(h/Hd*100),k]);
+        });
+        if(!u||u[1].charAt(0)!=='/')return ok(p);
+        p.img=u[1];
+        sz=String(mv.style.backgroundSize||'');ps=String(mv.style.backgroundPosition||'').split(/\s+/);
+        var im=new Image();
+        im.onload=function(){
+          var iw=im.naturalWidth||Wd, ih=im.naturalHeight||Hd, m=/^([\d.]+)px\s+([\d.]+)px$/.exec(sz), k2, x0=0, y0=0;
+          if(m){iw=+m[1];ih=+m[2];}
+          else if(sz==='cover'||sz==='contain'){k2=sz==='cover'?Math.max(Wd/iw,Hd/ih):Math.min(Wd/iw,Hd/ih);iw*=k2;ih*=k2;}
+          if(/px$/.test(ps[0]||''))x0=parseFloat(ps[0])||0;
+          if(/px$/.test(ps[1]||''))y0=parseFloat(ps[1])||0;
+          p.ip=[num(x0/Wd*100),num(y0/Hd*100),num(iw/Wd*100),num(ih/Hd*100)];ok(p);
+        };
+        im.onerror=function(){delete p.img;ok(p);};
+        im.src=p.img;
+      })['catch'](function(){ok(null);});
+    }
+    var RT=null;
+    function redraw(id,p){
+      if(C.sort==='worst'){clearTimeout(RT);RT=setTimeout(function(){if(alive()&&!host.__lv)show(rows);},1500);return;}
+      var a=sh.querySelector('a.c[data-id="'+id+'"]'), n=a&&a.querySelector('.n');
+      if(a&&!(host.__lv&&host.__lv.a===a))a.innerHTML=mk(C,null,cur,{id:id,lab:n?n.textContent:'',pv:p});
+    }
+    function tick(){
+      if(!alive())return;
+      var c=cache(), now=Date.now(), pick=0, old=now, ids=rows.map(function(x){return +x.id;}).filter(function(id){return !L.bad[id];}),
+          miss=ids.filter(function(id){return !c[id];});
+      if(miss.length)pick=miss[0];
+      else ids.forEach(function(id){var t=c[id].t||0;if(now-t>600000&&old>t){old=t;pick=id;}});
+      if(!pick){L.tm=setTimeout(tick,10000);return;}
+      sketch(pick,function(p){
+        if(!alive())return;
+        if(!p){L.bad[pick]=1;if(++L.fail>2)return;}   /* a public page, or no right to read maps: the cards keep their names */
+        else{L.fail=0;put(pick,p);redraw(pick,p);}
+        L.tm=setTimeout(tick,miss.length?300:10000);
+      });
+    }
+    /* the card under the mouse: the map itself, live, scaled into the card (one at a time; gone when the mouse leaves) */
+    function liveOff(){var v=host.__lv;host.__lv=null;if(v){clearTimeout(v.t);if(v.f&&v.f.parentNode)v.f.parentNode.removeChild(v.f);}}
+    function liveOn(a){
+      var pv=a.querySelector('.pv'), sk=pv&&pv.querySelector('.sk'), id=+a.getAttribute('data-id'), p=cache()[id], f, k;
+      if(!sk||!p||!(p.w>0)||!host.__lv||host.__lv.a!==a)return;
+      f=document.createElement('iframe');k=sk.offsetWidth/p.w;
+      f.setAttribute('data-msd-live','1');f.setAttribute('scrolling','no');f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');
+      f.style.cssText='left:'+sk.offsetLeft+'px;top:'+sk.offsetTop+'px;width:'+p.w+'px;height:'+p.h+'px;transform:scale('+k+')';
+      f.onload=function(){   /* PRTG's bare map page lacks the rules that place the items (measured): add them */
+        try{var d=f.contentDocument, s=d.createElement('style');s.textContent='html,body{margin:0;overflow:hidden}#mapview{position:relative}#mapview .map_object{position:absolute}';d.head.appendChild(s);}catch(e){}
+        f.className='on';
+      };
+      f.src='/controls/mapview.htm?id='+id;
+      pv.appendChild(f);host.__lv.f=f;
+    }
+    if(!host.__mdHov){
+      host.__mdHov=1;
+      sh.addEventListener('mouseover',function(ev){
+        var C2=host.__mdC||{}, a=ev.target&&ev.target.closest?ev.target.closest('a.c'):null;
+        if(!a||C2.style!=='cards'||C2.live===false||host.__mdQuiet)return;
+        if(host.__lv&&host.__lv.a===a)return;
+        liveOff();host.__lv={a:a,t:setTimeout(function(){liveOn(a);},600)};
+      });
+      sh.addEventListener('mouseout',function(ev){
+        var v=host.__lv;
+        if(v&&!(ev.relatedTarget&&v.a.contains(ev.relatedTarget)))liveOff();
+      });
+    }
+    liveOff();
     try{
       fetch('/api/table.json?content=maps&columns=objid,name&count=*',{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
         .then(function(r){return r.ok?r.json():null;})
         .then(function(j){
           if(j&&j.maps&&j.maps.length)show(j.maps.map(function(x){return {id:+x.objid,name:String(x.name)};}));
+          if(cards&&C.prev!=='none'&&!host.__mdQuiet&&alive())tick();
         })['catch'](function(){});
     }catch(e){}
   }
@@ -124,6 +282,8 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
   var LOOKNAMES=["Corporate blue","PRTG new UI","Clean card","Light card","Minimal","Minimal dark","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Dark card","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   function lookCols(L){return {bg:L.bg||'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
   var NAVS=[['show','The map itself, full screen'],['map','The map\u2019s page in PRTG (with its tabs)'],['new','The map in the new interface']];
+  var GMODES=[['name','The name'],['own','Your groups'],['none','No groups']], SORTS=[['name','Name'],['worst','Worst first']],
+      PREVS=[['sketch','A sketch of the map'],['none','Only the name']], CSZS=[['s','Small'],['m','Medium'],['l','Large']];
   var COLKEYS=['bg','card','text','muted','line','accent','onAcc'];
   function clean(o){
     var c={}, v;
@@ -136,6 +296,10 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     put('fs',int(o.fs,8,60));
     ['showCur','bgOn','newtab','publicGear'].forEach(function(k){put(k,bool(o[k]));});
     COLKEYS.forEach(function(k){put(k,hex(o[k]));});
+    /* 2.18.0: Cards with previews */
+    put('gmode',has(GMODES,o.gmode)?o.gmode:undefined);put('sort',has(SORTS,o.sort)?o.sort:undefined);
+    put('prev',has(PREVS,o.prev)?o.prev:undefined);put('csz',has(CSZS,o.csz)?o.csz:undefined);put('live',bool(o.live));
+    if(Array.isArray(o.grp))put('grp',o.grp.slice(0,8).map(function(g){return g&&typeof g==='object'?{n:txt(g.n,60)||'',w:txt(g.w,200)||''}:null;}).filter(Boolean));
     if(Array.isArray(o.snap))put('snap',o.snap.slice(0,500).map(function(m){return m&&typeof m==='object'?{id:int(m.id,0,99999999)||0,name:txt(m.name,120)||''}:null;}).filter(function(m){return m&&m.id;}));
     return c;
   }
@@ -963,7 +1127,33 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return w;
   }
+  /* 2.18.0: your own groups: a name and the words that put a map in it (the first group whose word is in the map's name wins) */
+  function grpBox(U,pop){
+    var w=U.pf(pop,'Your groups: a name, then words found in the map names'), box=el('div');w.appendChild(box);
+    function list(){var g=U.E().grp;return Array.isArray(g)?g.map(function(x){return {n:String(x.n||''),w:String(x.w||'')};}):[];}
+    function save(a){U.d.grp=a;U.change();U.sync();}
+    function inp(v,ph,max,on){var i=el('input','ps');i.type='text';i.value=v;i.placeholder=ph;i.maxLength=max;i.addEventListener('change',function(){on(i.value);});return i;}
+    function draw(){
+      box.innerHTML='';
+      list().forEach(function(g,k){
+        var r=el('div'), x=el('button','t','\u00d7');r.style.cssText='display:flex;gap:6px;align-items:center;margin:0 0 6px';
+        var a=inp(g.n,'Group name',60,function(v){var b=list();b[k].n=v;save(b);}), c=inp(g.w,'words, for example: NOC, wall',200,function(v){var b=list();b[k].w=v;save(b);});
+        a.style.flex='1';c.style.flex='2';x.type='button';x.title='Remove this group';
+        x.addEventListener('click',function(){var b=list();b.splice(k,1);save(b);draw();});
+        r.appendChild(a);r.appendChild(c);r.appendChild(x);box.appendChild(r);
+      });
+      if(8>list().length){var ad=el('button','t','+ Add a group');ad.type='button';ad.addEventListener('click',function(){var b=list();b.push({n:'Group '+(b.length+1),w:''});save(b);draw();});box.appendChild(ad);}
+      box.appendChild(el('div','note','Maps in none of your groups show under Other maps.'));
+    }
+    draw();
+    U.syncs.push(function(){var a=box.ownerDocument.activeElement;if(!(a&&box.contains(a)))draw();});
+    return w;
+  }
+  /* a choice not saved yet shows its default as chosen (the Cards settings are written only when not the default) */
+  function def(g,key,v){U0.syncs.push(function(){if(U0.E()[key]==null)[].forEach.call(g.children,function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});});}
+  var U0=null;
   function barMenus(U){
+    U0=U;
     var d=U.d, E=U.E, r1=U.r1, menu=U.menu, pfRange=U.pfRange, pfCheck=U.pfCheck, pfSeg=U.pfSeg, pfSelect=U.pfSelect, pfColor=U.pfColor, note=U.note;
     looksMenu(U,COLKEYS,function(pop){
       pfCheck(pop,'Solid background','bgOn');
@@ -987,11 +1177,20 @@ window.__MSK["mapdir"]=function(ITEMID,ED){
     },'wide');
     menu(r1,'Maps',function(pop){
       pfSeg(pop,'Shown as',MDSTYLES,'style');
-      txBox(U,pop,'Group maps by the text before','group',20,'empty: no groups');
+      def(pfSeg(pop,'Group maps by',GMODES,'gmode'),'gmode','name');
+      var gs=txBox(U,pop,'Group by the text before','group',20,'empty: no groups'), go=grpBox(U,pop);
+      U.syncs.push(function(){var m=U.E().gmode||'name';gs.hidden=m!=='name';go.hidden=m!=='own';});
       txBox(U,pop,'Hide maps whose name contains','hide',200,'for example: test, backup');
       pfSelect(pop,'A click opens',NAVS,'nav');
       pfCheck(pop,'Open maps in a new tab','newtab');
       pfCheck(pop,'Mark the map it is on','showCur');
+      var cw=el('div');pop.appendChild(cw);
+      def(pfSeg(cw,'Cards: the preview',PREVS,'prev'),'prev','sketch');
+      def(pfSeg(cw,'Cards: size',CSZS,'csz'),'csz','m');
+      def(pfSeg(cw,'Cards: order',SORTS,'sort'),'sort','name');
+      var lv=pfCheck(cw,'Cards: the map itself, live, under the mouse','live');
+      U.syncs.push(function(){if(U.E().live==null)lv.checked=true;});
+      U.syncs.push(function(){cw.hidden=U.E().style!=='cards';});
       note(pop,'The list comes from PRTG each time the map opens, so new maps appear by themselves.');
     });
     menu(r1,'Title',function(pop){

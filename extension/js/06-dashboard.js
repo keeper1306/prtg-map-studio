@@ -820,7 +820,7 @@ try{
     }
     function gearCfg(it){
       if(isTpl(it))return it.p.cfg||{};
-      var b=isFence(it)?OBJAPI.fence.before(it.p.fence):OBJAPI.mapdir.before(it.p.mapdir), m=/data-c=(["'])([^"']*)/.exec(b);
+      var b=isFence(it)?OBJAPI.fence.before(it.p.fence):OBJAPI.mapdir.before(it.p.mapdir), m=/data-c=(["'])([^"']*)\1/.exec(b);   /* 2.18.0: was a control character where \1 belongs, so the Map directory and fence settings read as empty (a look for the whole map reset them) */
       try{return JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return {};}
     }
     function gearSet(it,c){
@@ -2067,7 +2067,11 @@ try{
         ['Core switch A','switch-fabric',8,5],['Core switch B','switch-fabric',16,5],
         ['Distribution 1','switch',5,8],['Distribution 2','switch',12,8],['Distribution 3','switch',19,8],
         ['Access switch','switch-compact',4,11],['Wireless','access-point',8,11],['Servers','rack3',12,11],['Branch office','building',16,11],['Campus','buildings3',20,11]]
-        .map(function(d){return {t:'icon',cell:[d[2],d[3],4,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'}};}))}
+        .map(function(d){return {t:'icon',cell:[d[2],d[3],4,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'}};}))},
+    /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
+    {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
+      TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
+      {t:'mapdir',cell:[0,1,24,13],cfg:{style:'cards',title:''}}]}
   ];
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
@@ -2089,7 +2093,7 @@ try{
     var cells=layCells(), made=0, miss=[], kept=[];
     T.slots.forEach(function(s,i){
       var before=D.nextId, it;
-      addItem('tpl:'+s.t);
+      addItem(s.t==='mapdir'?'mapdir':'tpl:'+s.t);   /* 2.18.0: the Map directory is Map Studio's own object, not one with a template file */
       it=byId(D.sel);
       if(!it||it.id!==before){miss.push(s.t);return;}   /* this version has no such object */
       gearSet(it,JSON.parse(JSON.stringify(s.cfg||{})));

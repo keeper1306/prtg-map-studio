@@ -9535,26 +9535,68 @@ try{
     dark:{label:'Dark card',bg:'#0F1B2A',card:'#162538',text:'#E6EDF5',muted:'#A9B7CA',line:'#243448',accent:'#38BDF8'},
     wall:{label:'Wall display',bg:'#0A1420',card:'#13233A',text:'#F1F5F9',muted:'#A9B7CA',line:'#22364F',accent:'#4CC9F0'}
   };
-  var MDSTYLES=[['index','Index page'],['side','Sidebar'],['tabs','Tab bar'],['wall','Wall buttons']];
-  /* the drawing: plain text in, HTML (with its own style) out. It runs in PRTG too (its source is copied into the file), so it uses nothing from outside. */
-  function mdMarkup(C,maps,cur){
+  var MDSTYLES=[['index','Index page'],['side','Sidebar'],['tabs','Tab bar'],['wall','Wall buttons'],['cards','Cards with previews']];
+  /* the drawing: plain text in, HTML (with its own style) out. It runs in PRTG too (its source is copied into the file), so it uses nothing from outside.
+     2.18.0: Cards with previews: each map a card with a small sketch of it (m.pv, read by the runtime from PRTG's own map page: its size,
+     background and every item's box, coloured by the PRTG status the item carries) and its worst status. Groups: by the name (as
+     before), your own groups (a name and words found in the map names; the rest under "Other maps") or none. With one (a map),
+     only that card's inside is drawn (the runtime puts a new sketch in place). */
+  function mdMarkup(C,maps,cur,one){
     function e(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+    var SC={d:'#E30613',w:'#F5C500',u:'#F59C00',g:'#B8C419',p:'#477EC0'}, RK='pguwd';
+    function n1(v){v=Math.round((+v||0)*10)/10;return isFinite(v)?String(v):'0';}
+    function col(c){c=String(c||'');return (/^#[0-9a-f]{3,8}$/i.test(c)||/^rgba?\([\d.,\s%]+\)$/i.test(c))?c:'';}
+    function lum(c){
+      var m=/^#([0-9a-f]{6})/i.exec(c), n;
+      if(m){n=parseInt(m[1],16);return (n>>16&255)*0.299+(n>>8&255)*0.587+(n&255)*0.114;}
+      m=/(\d+)\D+(\d+)\D+(\d+)/.exec(c);return m?(+m[1])*0.299+(+m[2])*0.587+(+m[3])*0.114:255;
+    }
+    function pvh(p){
+      if(!p||!(p.r>0))return '<span class="pv none"></span>';
+      var R=16/9, w=100, h=100, l=0, t=0, bg=col(p.bg)||'#FFFFFF', nc=lum(bg)>140?'rgba(40,52,72,.2)':'rgba(255,255,255,.22)', o, b=p.ip;
+      if(p.r>R){h=R/p.r*100;t=(100-h)/2;}else{w=p.r/R*100;l=(100-w)/2;}
+      o='<span class="pv"><span class="sk" style="left:'+n1(l)+'%;top:'+n1(t)+'%;width:'+n1(w)+'%;height:'+n1(h)+'%;background:'+bg+'">';
+      if(p.img&&/^\/[\w\/.\-?=&%]*$/.test(p.img)&&b&&b.length===4)
+        o+='<i class="bi" style="left:'+n1(b[0])+'%;top:'+n1(b[1])+'%;width:'+n1(b[2])+'%;height:'+n1(b[3])+'%;background-image:url(\''+p.img+'\')"></i>';
+      (p.it||[]).forEach(function(a){o+='<i style="left:'+n1(a[0])+'%;top:'+n1(a[1])+'%;width:'+n1(a[2])+'%;height:'+n1(a[3])+'%;background:'+(SC[a[4]]||nc)+'"></i>';});
+      return o+'</span></span>';
+    }
+    function card(r){
+      var s=r.pv&&SC[r.pv.s];
+      return pvh(r.pv)+'<span class="nl"><span class="n">'+e(r.lab)+'</span>'+(s?'<b class="dot" style="background:'+s+'"></b>':'')+'</span>';
+    }
+    if(one)return card(one);
     var hide=String(C.hide||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean),
-        sep=String(C.group||''), rows=[], any=false, i, m, nm, p, G={}, order=[], st=C.style||'index', o='';
+        gm=C.gmode==='own'||C.gmode==='none'?C.gmode:'name', OG=(Array.isArray(C.grp)?C.grp:[]).filter(function(g){return g&&String(g.n||'').trim();}),
+        oth=String(C.other||'Other maps'),
+        sep=gm==='name'?String(C.group||''):'', rows=[], any=false, i, m, nm, p, G={}, order=[], st=C.style||'index', o='';
+    function ogOf(nm){
+      var l=nm.toLowerCase(), k, w;
+      for(k=0;OG.length>k;k++){w=String(OG[k].w||'').split(',').map(function(x){return x.trim().toLowerCase();}).filter(Boolean);if(w.some(function(x){return l.indexOf(x)>=0;}))return String(OG[k].n).trim();}
+      return oth;
+    }
     for(i=0;i<(maps||[]).length;i++){
       m=maps[i];nm=String(m.name==null?'':m.name);
       if(!nm||hide.some(function(w){return nm.toLowerCase().indexOf(w)>=0;}))continue;
+      if(gm==='own'){any=true;rows.push({id:+m.id,name:nm,g:ogOf(nm),lab:nm,pv:m.pv||null});continue;}
       p=sep?nm.indexOf(sep):-1;
-      if(p>0){any=true;rows.push({id:+m.id,name:nm,g:nm.slice(0,p).trim(),lab:nm.slice(p+sep.length).trim()||nm});}
-      else rows.push({id:+m.id,name:nm,g:'',lab:nm});
+      if(p>0){any=true;rows.push({id:+m.id,name:nm,g:nm.slice(0,p).trim(),lab:nm.slice(p+sep.length).trim()||nm,pv:m.pv||null});}
+      else rows.push({id:+m.id,name:nm,g:'',lab:nm,pv:m.pv||null});
     }
-    rows.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});});
+    rows.sort(function(a,b){
+      if(st==='cards'&&C.sort==='worst'){var x=RK.indexOf((b.pv&&b.pv.s)||'-')-RK.indexOf((a.pv&&a.pv.s)||'-');if(x)return x;}
+      return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+    });
     rows.forEach(function(r){   /* maps without a group come first, under no heading */
       var g=any?r.g:'';
       if(!G[g]){G[g]=[];if(g)order.push(g);}
       G[g].push(r);
     });
     if(G[''])order.unshift('');
+    if(gm==='own'){   /* your groups in your order, the rest last */
+      order=[];OG.forEach(function(g){var n=String(g.n).trim();if(G[n]&&n!==oth&&order.indexOf(n)<0)order.push(n);});
+      if(G[oth])order.push(oth);
+    }
     function href(id){return C.nav==='new'?'/maps/'+id+'/overview':(C.nav==='show'?'/mapshow.htm?id='+id:'/map.htm?id='+id);}
     var bg=C.bgOn===false?'transparent':C.bg, ac=C.accent, on=C.onAcc||'#FFFFFF', fs=Math.max(8,Math.min(60,+C.fs||14));
     var css=[
@@ -9588,6 +9630,21 @@ try{
       '.i .s{position:absolute;left:0;top:0;bottom:0;width:.45em;background:'+ac+';border-radius:.6em 0 0 .6em;}',
       '.i:hover{border-color:'+ac+';}',
       '.i.cur{box-shadow:0 0 0 .15em '+ac+' inset;}');
+    else if(st==='cards')css.push(
+      '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax('+({s:11,l:21}[C.csz]||15)+'em,1fr));gap:.8em;}',
+      '.gh .gc{font-weight:400;margin-left:.5em;}',
+      '.i{flex-direction:column;align-items:stretch;border-radius:.6em;background:'+C.card+';border:1px solid '+C.line+';overflow:hidden;}',
+      '.i:hover{border-color:'+ac+';}',
+      '.i.cur{border-color:'+ac+';box-shadow:0 0 0 .12em '+ac+';}',
+      '.pv{position:relative;display:block;aspect-ratio:16/9;background:'+C.line+';overflow:hidden;}',
+      '.sk{position:absolute;display:block;overflow:hidden;}',
+      '.sk i{position:absolute;display:block;border-radius:1px;}',
+      '.sk .bi{border-radius:0;background-repeat:no-repeat;background-size:100% 100%;}',
+      '.pv iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none;opacity:0;transition:opacity .3s;}',
+      '.pv iframe.on{opacity:1;}',
+      '.nl{display:flex;align-items:center;gap:.5em;padding:.5em .75em;min-width:0;}',
+      '.nl .n{flex:1;}',
+      '.dot{flex:none;width:.75em;height:.75em;border-radius:50%;}');
     else css.push(
       '.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(10.5em,1fr));gap:.55em;}',
       '.i{min-height:3.1em;padding:.55em .85em;border-radius:.5em;background:'+C.card+';border:1px solid '+C.line+';}',
@@ -9597,9 +9654,10 @@ try{
     if(C.title)o+='<div class="t">'+e(C.title)+'</div>';
     if(!rows.length)o+='<div class="none">'+e(C.empty||'No maps to show')+'</div>';
     order.forEach(function(g){
-      if(g)o+='<div class="gh">'+e(g)+'</div>';
+      if(g)o+='<div class="gh">'+e(g)+(st==='cards'?'<span class="gc">'+G[g].length+'</span>':'')+'</div>';
       o+='<div class="g">';
       G[g].forEach(function(r){
+        if(st==='cards'){o+='\n<a class="i c'+((C.showCur!==false&&r.id===cur)?' cur':'')+'" data-id="'+r.id+'" href="'+href(r.id)+'" target="'+(C.newtab?'_blank':'_top')+'" title="'+e(r.name)+'">'+card(r)+'</a>';return;}
         o+='\n<a class="i'+((C.showCur!==false&&r.id===cur)?' cur':'')+'" href="'+href(r.id)+'" target="'+(C.newtab?'_blank':'_top')+'" title="'+e(r.name)+'">'+(st==='wall'?'<span class="s"></span>':'')+'<span class="n">'+e(r.lab)+'</span></a>';
       });
       o+='</div>';
@@ -9615,13 +9673,117 @@ try{
     for(i=0;i<W.length&&!cur;i++){
       try{s=String(W[i].location.href);m=/[?&]id=(\d+)/.exec(s)||/\/maps\/(\d+)/.exec(s);if(m)cur=+m[1];}catch(e){}
     }
-    function show(list){sh.innerHTML=mk(C,list,cur);}
+    /* 2.18.0: Cards with previews. A sketch of each map is read from PRTG's own map page (/controls/mapview.htm, about 50-300 KB,
+       no scripts run) and kept for this browser tab (sessionStorage), so PRTG's refresh of this map does not read them again: the
+       missing ones one after the other, then the oldest one every 10 s once it is older than 10 minutes. The card under the mouse
+       shows the map itself, live. Not in PRTG's hover preview, nor inside such a live card. */
+    var cards=C.style==='cards', PK='msd-pv-1', fe=null, rows=[], L;
+    try{fe=window.frameElement;}catch(e){}
+    host.__mdC=C;host.__mdCur=cur;
+    host.__mdQuiet=!!(fe&&fe.getAttribute&&fe.getAttribute('data-msd-live'))||!!(root.closest&&root.closest('.previewloading'));
+    function cache(){try{return JSON.parse(sessionStorage.getItem(PK)||'{}')||{};}catch(e){return {};}}
+    function put(id,p){var c=cache();c[id]=p;try{sessionStorage.setItem(PK,JSON.stringify(c));}catch(e){}}
+    function withPv(list){var c=cache();return list.map(function(x){return {id:x.id,name:x.name,pv:c[x.id]||null};});}
+    function show(list){rows=list;sh.innerHTML=(cards&&C.prev!=='none')?mk(C,withPv(list),cur):mk(C,list,cur);}
     show(C.snap||[]);
+    if(root.__mdL)root.__mdL.stop=1;
+    L=root.__mdL={stop:0,fail:0,bad:{}};
+    function alive(){return !L.stop&&!!(root.ownerDocument&&root.ownerDocument.documentElement.contains(root));}
+    function num(v){return Math.round((+v||0)*10)/10;}
+    function sketch(id,done){
+      var fin=false;function ok(p){if(!fin){fin=true;done(p);}}
+      setTimeout(function(){ok(null);},20000);
+      fetch('/controls/mapview.htm?id='+id,{credentials:'same-origin'}).then(function(r){return r.ok?r.text():'';}).then(function(t){
+        var d=new DOMParser().parseFromString(t||'','text/html'), mv=d.getElementById('mapview'), Wd, Hd, st, u, p, worst=-1, sz, ps;
+        if(!mv)return ok(null);
+        Wd=parseFloat(mv.style.width)||0;Hd=parseFloat(mv.style.height)||0;
+        if(!(Wd>0&&Hd>0))return ok(null);
+        st=mv.getAttribute('style')||'';u=/background-image:\s*url\(\s*['"]?([^'")]+)/i.exec(st);
+        p={t:Date.now(),r:Math.round(Wd/Hd*1000)/1000,w:Wd,h:Hd,bg:mv.style.backgroundColor||'',it:[],s:''};
+        [].forEach.call(mv.querySelectorAll('.map_object'),function(o){
+          var x=parseFloat(o.style.left)||0, y=parseFloat(o.style.top)||0, w=parseFloat(o.style.width)||0, h=parseFloat(o.style.height)||0,
+              c=' '+o.className+' ', k='', q=/ map_objectstate_sens([a-z])/.exec(c), r;
+          if(!(w>0&&h>0)||x>=Wd||y>=Hd||p.it.length>=80)return;
+          if(q)k=({r:'d',y:'w',o:'u',g:'g',b:'p',p:'p'})[q[1]]||'';
+          else if(/ map_objectstate_has(partial)?red /.test(c))k='d';
+          else if(/ map_objectstate_hasyellow /.test(c))k='w';
+          else if(/ map_objectstate_hasorange /.test(c))k='u';
+          else if(/ map_objectstate_hasgreen /.test(c))k='g';
+          else if(/ map_objectstate_hasblue /.test(c))k='p';
+          r='pguwd'.indexOf(k);if(k&&r>worst){worst=r;p.s=k;}
+          p.it.push([num(x/Wd*100),num(y/Hd*100),num(w/Wd*100),num(h/Hd*100),k]);
+        });
+        if(!u||u[1].charAt(0)!=='/')return ok(p);
+        p.img=u[1];
+        sz=String(mv.style.backgroundSize||'');ps=String(mv.style.backgroundPosition||'').split(/\s+/);
+        var im=new Image();
+        im.onload=function(){
+          var iw=im.naturalWidth||Wd, ih=im.naturalHeight||Hd, m=/^([\d.]+)px\s+([\d.]+)px$/.exec(sz), k2, x0=0, y0=0;
+          if(m){iw=+m[1];ih=+m[2];}
+          else if(sz==='cover'||sz==='contain'){k2=sz==='cover'?Math.max(Wd/iw,Hd/ih):Math.min(Wd/iw,Hd/ih);iw*=k2;ih*=k2;}
+          if(/px$/.test(ps[0]||''))x0=parseFloat(ps[0])||0;
+          if(/px$/.test(ps[1]||''))y0=parseFloat(ps[1])||0;
+          p.ip=[num(x0/Wd*100),num(y0/Hd*100),num(iw/Wd*100),num(ih/Hd*100)];ok(p);
+        };
+        im.onerror=function(){delete p.img;ok(p);};
+        im.src=p.img;
+      })['catch'](function(){ok(null);});
+    }
+    var RT=null;
+    function redraw(id,p){
+      if(C.sort==='worst'){clearTimeout(RT);RT=setTimeout(function(){if(alive()&&!host.__lv)show(rows);},1500);return;}
+      var a=sh.querySelector('a.c[data-id="'+id+'"]'), n=a&&a.querySelector('.n');
+      if(a&&!(host.__lv&&host.__lv.a===a))a.innerHTML=mk(C,null,cur,{id:id,lab:n?n.textContent:'',pv:p});
+    }
+    function tick(){
+      if(!alive())return;
+      var c=cache(), now=Date.now(), pick=0, old=now, ids=rows.map(function(x){return +x.id;}).filter(function(id){return !L.bad[id];}),
+          miss=ids.filter(function(id){return !c[id];});
+      if(miss.length)pick=miss[0];
+      else ids.forEach(function(id){var t=c[id].t||0;if(now-t>600000&&old>t){old=t;pick=id;}});
+      if(!pick){L.tm=setTimeout(tick,10000);return;}
+      sketch(pick,function(p){
+        if(!alive())return;
+        if(!p){L.bad[pick]=1;if(++L.fail>2)return;}   /* a public page, or no right to read maps: the cards keep their names */
+        else{L.fail=0;put(pick,p);redraw(pick,p);}
+        L.tm=setTimeout(tick,miss.length?300:10000);
+      });
+    }
+    /* the card under the mouse: the map itself, live, scaled into the card (one at a time; gone when the mouse leaves) */
+    function liveOff(){var v=host.__lv;host.__lv=null;if(v){clearTimeout(v.t);if(v.f&&v.f.parentNode)v.f.parentNode.removeChild(v.f);}}
+    function liveOn(a){
+      var pv=a.querySelector('.pv'), sk=pv&&pv.querySelector('.sk'), id=+a.getAttribute('data-id'), p=cache()[id], f, k;
+      if(!sk||!p||!(p.w>0)||!host.__lv||host.__lv.a!==a)return;
+      f=document.createElement('iframe');k=sk.offsetWidth/p.w;
+      f.setAttribute('data-msd-live','1');f.setAttribute('scrolling','no');f.setAttribute('tabindex','-1');f.setAttribute('aria-hidden','true');
+      f.style.cssText='left:'+sk.offsetLeft+'px;top:'+sk.offsetTop+'px;width:'+p.w+'px;height:'+p.h+'px;transform:scale('+k+')';
+      f.onload=function(){   /* PRTG's bare map page lacks the rules that place the items (measured): add them */
+        try{var d=f.contentDocument, s=d.createElement('style');s.textContent='html,body{margin:0;overflow:hidden}#mapview{position:relative}#mapview .map_object{position:absolute}';d.head.appendChild(s);}catch(e){}
+        f.className='on';
+      };
+      f.src='/controls/mapview.htm?id='+id;
+      pv.appendChild(f);host.__lv.f=f;
+    }
+    if(!host.__mdHov){
+      host.__mdHov=1;
+      sh.addEventListener('mouseover',function(ev){
+        var C2=host.__mdC||{}, a=ev.target&&ev.target.closest?ev.target.closest('a.c'):null;
+        if(!a||C2.style!=='cards'||C2.live===false||host.__mdQuiet)return;
+        if(host.__lv&&host.__lv.a===a)return;
+        liveOff();host.__lv={a:a,t:setTimeout(function(){liveOn(a);},600)};
+      });
+      sh.addEventListener('mouseout',function(ev){
+        var v=host.__lv;
+        if(v&&!(ev.relatedTarget&&v.a.contains(ev.relatedTarget)))liveOff();
+      });
+    }
+    liveOff();
     try{
       fetch('/api/table.json?content=maps&columns=objid,name&count=*',{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}})
         .then(function(r){return r.ok?r.json():null;})
         .then(function(j){
           if(j&&j.maps&&j.maps.length)show(j.maps.map(function(x){return {id:+x.objid,name:String(x.name)};}));
+          if(cards&&C.prev!=='none'&&!host.__mdQuiet&&alive())tick();
         })['catch'](function(){});
     }catch(e){}
   }
@@ -9630,10 +9792,21 @@ try{
   function mdItemCfg(f){
     f=f||{};
     var T=MDTHEMES[f.theme]||MDTHEMES.light, X=f.colors||{}, ac=f.accent||X.accent||T.accent;   /* 1.19.0: colours from a look picked with the gear on the map */
-    return {style:f.style||'index',title:f.title==null?'Maps':String(f.title),group:f.group==null?' - ':String(f.group),hide:String(f.hide||''),
+    var o={style:f.style||'index',title:f.title==null?'Maps':String(f.title),group:f.group==null?' - ':String(f.group),hide:String(f.hide||''),
       nav:f.nav||'show',showCur:f.showCur!==false,fs:+f.fs||14,bgOn:f.bgOn!==false,newtab:!!f.newtab,
       bg:X.bg||T.bg,card:X.card||T.card,text:X.text||T.text,muted:X.muted||T.muted,line:X.line||T.line,accent:ac,onAcc:readableOn(ac),look:f.look||undefined,
       snap:(f.snap||[]).map(function(x){return {id:+x.id,name:String(x.name)};})};
+    mdCardsCfg(f,o);
+    return o;
+  }
+  /* 2.18.0: the Cards settings, written only when they are not the default (so items made before keep their HTML Before as it was) */
+  function mdCardsCfg(f,o){
+    if(f.gmode==='own'||f.gmode==='none')o.gmode=f.gmode;
+    if(Array.isArray(f.grp)&&f.grp.length)o.grp=f.grp.slice(0,8).map(function(g){return {n:String((g&&g.n)||'').slice(0,60),w:String((g&&g.w)||'').slice(0,200)};});
+    if(f.sort==='worst')o.sort='worst';
+    if(f.prev==='none')o.prev='none';
+    if(f.live===false)o.live=false;
+    if(f.csz==='s'||f.csz==='l')o.csz=f.csz;
   }
   function mdItemBefore(f){
     var e=encodeURIComponent(JSON.stringify(mdItemCfg(f))), o=[], i;
@@ -9644,7 +9817,7 @@ try{
     var m=/class=["']msd-cfg["'][^>]*data-c=(["'])([^"']*)\1/.exec(String(h||''));if(!m)return null;   /* PRTG stores HTML Before with single quotes */
     var c;try{c=JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return null;}
     var f=mdItemNew(), k;
-    ['style','title','group','hide','nav','showCur','fs','bgOn','newtab','snap'].forEach(function(k){if(c[k]!=null)f[k]=c[k];});
+    ['style','title','group','hide','nav','showCur','fs','bgOn','newtab','snap','gmode','grp','sort','prev','live','csz'].forEach(function(k){if(c[k]!=null)f[k]=c[k];});
     f.theme='';for(k in MDTHEMES)if(MDTHEMES[k].bg===c.bg&&MDTHEMES[k].card===c.card)f.theme=k;
     if(!f.theme){f.theme='light';f.colors={};['bg','card','text','muted','line','accent'].forEach(function(x){if(c[x])f.colors[x]=c[x];});}   /* 1.19.0: a look's colours (gear) */
     if(c.look)f.look=String(c.look);
@@ -9675,6 +9848,13 @@ try{
   }
   var MDSAMPLE=[{id:9001,name:'Home'},{id:9002,name:'Campus - Network core'},{id:9003,name:'Campus - Wi-Fi'},{id:9004,name:'Campus - Servers'},
     {id:9005,name:'Plant - Line 1'},{id:9006,name:'Plant - Utilities'},{id:9007,name:'Cloud - AWS'},{id:9008,name:'Cloud - Microsoft 365'}];
+  /* 2.18.0: made-up sketches for the Cards style on Map Studio's canvas (the real ones are read on the PRTG map) */
+  function mdSamplePv(i){
+    var B=[['#FFFFFF',1.78],['#0F1B2A',1.6],['#EEF3F8',1.78],['#0A1420',1.66]][i%4], S='gggwgdgugp', it=[], k, x, y;
+    it.push([2,3,96,12,'']);
+    for(k=0;6>k;k++){x=3+(k%3)*32;y=20+Math.floor(k/3)*38;it.push([x,y,30,34,(k+i)%3?'':S.charAt((k*3+i)%S.length)]);}
+    return {r:B[1],bg:B[0],it:it,s:['g','w','g','d','g','u','g','g'][i%8]};
+  }
   OBJAPI.mapdir={
     file:MD_FILE,cat:'Map Studio',name:'Map Studio Map directory - links to every map',styles:MDSTYLES,themes:MDTHEMES,
     newItem:mdItemNew,before:mdItemBefore,fromBefore:mdItemFromBefore,fileText:buildMapDir,
@@ -9683,6 +9863,7 @@ try{
       var C=mdItemCfg(f), maps=(C.snap&&C.snap.length)?C.snap:MDSAMPLE, cur=0;
       if(window.PUSHAPI&&PUSHAPI.state&&document.getElementById('pushmap'))cur=parseInt(document.getElementById('pushmap').value,10)||0;
       if(!maps.some(function(m){return m.id===cur;}))cur=(maps[1]||maps[0]||{}).id||0;
+      if(C.style==='cards'&&C.prev!=='none')maps=maps.map(function(m,i){return {id:m.id,name:m.name,pv:mdSamplePv(i)};});
       var doc='<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}</style></head><body>'+mdMarkup(C,maps,cur)+'</body></html>';
       return '<iframe sandbox="" scrolling="no" tabindex="-1" aria-hidden="true" title="Map directory" style="display:block;border:0;width:'+Math.round(w)+'px;height:'+Math.round(h)+'px;pointer-events:none;background:transparent" srcdoc="'+doc.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'"></iframe>';
     },

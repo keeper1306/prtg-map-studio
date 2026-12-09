@@ -9,6 +9,8 @@
   var LOOKNAMES=__LOOKNAMES__;
   function lookCols(L){return {bg:L.bg||'#FFFFFF',card:L.hover||L.bg,text:L.text,muted:L.muted,line:L.line,accent:L.accent,onAcc:inkOn(L.accent)};}
   var NAVS=[['show','The map itself, full screen'],['map','The map’s page in PRTG (with its tabs)'],['new','The map in the new interface']];
+  var GMODES=[['name','The name'],['own','Your groups'],['none','No groups']], SORTS=[['name','Name'],['worst','Worst first']],
+      PREVS=[['sketch','A sketch of the map'],['none','Only the name']], CSZS=[['s','Small'],['m','Medium'],['l','Large']];
   var COLKEYS=['bg','card','text','muted','line','accent','onAcc'];
   function clean(o){
     var c={}, v;
@@ -21,6 +23,10 @@
     put('fs',int(o.fs,8,60));
     ['showCur','bgOn','newtab','publicGear'].forEach(function(k){put(k,bool(o[k]));});
     COLKEYS.forEach(function(k){put(k,hex(o[k]));});
+    /* 2.18.0: Cards with previews */
+    put('gmode',has(GMODES,o.gmode)?o.gmode:undefined);put('sort',has(SORTS,o.sort)?o.sort:undefined);
+    put('prev',has(PREVS,o.prev)?o.prev:undefined);put('csz',has(CSZS,o.csz)?o.csz:undefined);put('live',bool(o.live));
+    if(Array.isArray(o.grp))put('grp',o.grp.slice(0,8).map(function(g){return g&&typeof g==='object'?{n:txt(g.n,60)||'',w:txt(g.w,200)||''}:null;}).filter(Boolean));
     if(Array.isArray(o.snap))put('snap',o.snap.slice(0,500).map(function(m){return m&&typeof m==='object'?{id:int(m.id,0,99999999)||0,name:txt(m.name,120)||''}:null;}).filter(function(m){return m&&m.id;}));
     return c;
   }
