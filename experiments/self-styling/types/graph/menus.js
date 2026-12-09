@@ -4,6 +4,7 @@
   function typeMenus(U){
     var d=U.d;
     U.menu(U.r1,'Graph',function(pop){
+      U.pfCheck(pop,'Follow the site picker (the same sensor in the chosen site)','site');   /* 2.22.0 */
       /* Shows: Map Studio's six pictures; on a sensor the first two make sense, on a device, group or probe the other four */
       var shows=EXP.GRSHOWS.map(function(x){return [x[0],x[1]+(x[3]==='sn'?' (sensor)':' (device, group)')];});
       var g=pfPics(U,pop,'Shows',shows,function(k){return grPicBox(EXP.grPic('show',k));},'__show',function(k){

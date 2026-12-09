@@ -1,6 +1,7 @@
   /* the Tile menu: the kind as Map Studio's pictures, then what that kind needs (from Map Studio's side panel) */
   function typeMenus(U){
     U.menu(U.r1,'Tile',function(pop){
+      U.pfCheck(pop,'Follow the site picker (the same sensor in the chosen site)','site');   /* 2.22.0 */
       pfPics(U,pop,'Kind',EXP.TKINDS,EXP.tKindSvg,'kind');
       function part(kinds){var w=el('div');pop.appendChild(w);showWhen(U,w,function(e){return kinds.indexOf(e.kind)>-1;});return w;}
       var a=part(['stat','bar']);

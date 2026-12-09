@@ -8,7 +8,9 @@ module.exports={
   extra:'extra.js',
   /* the dial's card follows the look (Map Studio's own default, Light, kept every look's card white) */
   defaults:function(m){m.nbg='look';return m;},
+  site:'sensor',   /* 2.22.0: follows the Site picker: the same sensor in the chosen site (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.22.0: Follow the site picker */
     engine:['enum',['prtg','ring']],
     nstyle:['enum',['neon','flat','cyber','amb','clean','']],
     style:['enum',['progress','zones','threshold','gradient','led','solid','speedo']],

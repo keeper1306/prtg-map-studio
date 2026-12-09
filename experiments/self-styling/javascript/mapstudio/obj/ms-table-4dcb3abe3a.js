@@ -78,7 +78,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     put('top',(has(TOPS,o.top)||/^t([4-9]|[1-9]\d)$/.test(o.top||''))?o.top:undefined);   /* 2.6.0: t4 and up: a top list added on the sensor */
     put('topName',txt(o.topName,40));
     put('sortDir',(o.sortDir==='asc'||o.sortDir==='desc')?o.sortDir:undefined);
-    ['border','showTitle','caps','head','tint','stripes','lines','hover','mapTags','onlyValue','onlyFav','links','sortable','infoheader','publicGear','flex'].forEach(function(b){put(b,bool(o[b]));});
+    ['border','showTitle','caps','head','tint','stripes','lines','hover','mapTags','onlyValue','onlyFav','links','sortable','infoheader','publicGear','flex','site'].forEach(function(b){put(b,bool(o[b]));});
     put('fw',int(o.fw,80,6000));put('fh',int(o.fh,50,6000));
     put('title',txt(o.title,80));
     v=txt(o.nameHas,40);if(v!==undefined)put('nameHas',v.replace(/["()]/g,'').trim());
@@ -99,7 +99,23 @@ window.__MSK["table"]=function(ITEMID,ED){
     return {font:L.font,size:L.size,tsize:L.tsize,pad:L.pad,cellx:L.cellx,radius:L.radius,dot:L.dot,shadow:L.shadow,border:L.bw>0,
       ts:L.ts,talign:'left',hs:L.hs,caps:L.caps,head:true,status:L.status==='pill'?'pill':'dot',tint:true,stripes:false,lines:true,hover:true};
   }
-  var BASE={look:'Corporate blue',set:'prtg',showTitle:true,title:'',publicGear:false,flex:false};
+  var BASE={look:'Corporate blue',set:'prtg',showTitle:true,title:'',publicGear:false,flex:false,site:true};
+  /* 2.22.0: the Site picker (types/site): a table of sensors shows the chosen site's sensors, built by PRTG as its own rows are (View
+     Map, signed in; a flow top list and a sensor's channels keep their own). The choice is on the top page (window.top.__mssite) */
+  var TSW;try{TSW=window.top;TSW.document.body.appendChild;}catch(e){TSW=window;}
+  function tSite(c){var S=TSW.__mssite;return (c.site!==false&&S&&S.id&&S.map===MAP&&!inDesigner()&&!inPreview()&&!(typeof ED==='object'&&ED)&&location.protocol!=='about:')?S:null;}
+  function tSiteUrl(url,c){
+    var S=tSite(c), u;if(!S)return url;
+    u=new URL(url,document.baseURI||location.href);
+    if((u.searchParams.get('content')||'sensors')!=='sensors'||u.searchParams.get('tableid')==='channeltable_map')return url;
+    u.searchParams.set('id',S.id);return u.pathname+u.search;
+  }
+  (function(){
+    var S=TSW.__mssite||(TSW.__mssite={id:'',name:'',subs:[],cache:{}});if(!S.subs)S.subs=[];if(!S.cache)S.cache={};
+    if(inDesigner()||inPreview()||location.protocol==='about:')return;
+    S.subs=S.subs.filter(function(s){try{return s.r.isConnected;}catch(e){return false;}});
+    S.subs.push({r:root,f:function(){if(TFX.last!==null&&document.documentElement.contains(root))apply(TFX.last);}});
+  })();
   function eff(d){var look=(d&&d.look)||BASE.look;return mix(BASE,lookDef(look),FILE,d);}
 
   /* ---------- Fixed | Flexible ----------
@@ -151,8 +167,9 @@ window.__MSK["table"]=function(ITEMID,ED){
     SHAPES.forEach(function(t){cls.toggle('mst-st-'+t[0],c.status===t[0]);});
     cls.toggle('mst-hcaps',!!c.caps);cls.toggle('mst-nohead',!c.head);cls.toggle('mst-tint',!!c.tint);cls.toggle('mst-nohover',!c.hover);
     cls.toggle('mst-k-list',c.top==='off');
-    cls.toggle('mst-notitle',!c.showTitle);cls.toggle('mst-tt',!!c.title);
-    if(c.title)v('--ms-tt',cssStr(c.title));else st.removeProperty('--ms-tt');
+    var ts0=tSite(c), tt=c.title||(ts0&&root.querySelector('.ms-sens')?ts0.name:'');   /* 2.22.0: the site's name as the title */
+    cls.toggle('mst-notitle',!c.showTitle);cls.toggle('mst-tt',!!tt);
+    if(tt)v('--ms-tt',cssStr(tt));else st.removeProperty('--ms-tt');
     wrapStatus();
     dataLater(c);
   }
@@ -257,7 +274,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     var tok=++dataTok, jobs=[];
     [].forEach.call(root.querySelectorAll('.table-wrapper[refreshurl]'),function(w){
       if(!w.hasAttribute('data-mst-orig'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));
-      var orig=w.getAttribute('data-mst-orig'), url=sameData(c)?orig:urlFor(orig,c);
+      var orig=w.getAttribute('data-mst-orig'), url=tSiteUrl(sameData(c)?orig:urlFor(orig,c),c);
       if(c.top==='off'&&/[?&]content=topdata(&|$)/.test(orig))return;   /* not shown: not asked for */
       if(sameUrl(url,orig))url=orig;
       if(w.getAttribute('refreshurl')===url&&(w.__mstShown===url||url===orig))return;
@@ -1208,6 +1225,7 @@ window.__MSK["table"]=function(ITEMID,ED){
         syncs.push(function(){c.checked=(E().statuses||[]).indexOf(sd[0])>=0;});g.appendChild(w);
       });
       pfCheck(pop,'Follow the map\u2019s tag filter','mapTags');
+      pfCheck(pop,'Follow the site picker (the chosen site\u2019s sensors)','site');   /* 2.22.0 */
       var w1=pf(pop,'Only sensors with the tag'), t=el('input','ps');t.type='text';t.placeholder='e.g. ping firewall';w1.appendChild(t);
       t.addEventListener('change',function(){d.reqTag=t.value;change();sync();});syncs.push(function(){t.value=E().reqTag||'';});
       var w2=pf(pop,'Name contains'), n=el('input','ps');n.type='text';n.maxLength=40;w2.appendChild(n);

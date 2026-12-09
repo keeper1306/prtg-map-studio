@@ -5,7 +5,9 @@ module.exports={
   noLooks:['PRTG default'],
   expose:['iKindSvg','IKINDS','IEQ','EQNEW'],
   extra:'extra.js',
+  site:'sensor',   /* 2.22.0: follows the Site picker: the same sensor in the chosen site (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.22.0: Follow the site picker */
     kind:['enum',['lamps','onoff','tank','equip','pv','count']],
     channel:['text',60], chan2:['text',60],
     min:['text',20], max:['text',20], warn:['text',20], error:['text',20],

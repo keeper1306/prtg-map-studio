@@ -120,6 +120,7 @@
         syncs.push(function(){c.checked=(E().statuses||[]).indexOf(sd[0])>=0;});g.appendChild(w);
       });
       pfCheck(pop,'Follow the map’s tag filter','mapTags');
+      pfCheck(pop,'Follow the site picker (the chosen site’s sensors)','site');   /* 2.22.0 */
       var w1=pf(pop,'Only sensors with the tag'), t=el('input','ps');t.type='text';t.placeholder='e.g. ping firewall';w1.appendChild(t);
       t.addEventListener('change',function(){d.reqTag=t.value;change();sync();});syncs.push(function(){t.value=E().reqTag||'';});
       var w2=pf(pop,'Name contains'), n=el('input','ps');n.type='text';n.maxLength=40;w2.appendChild(n);

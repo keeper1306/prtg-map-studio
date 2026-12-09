@@ -11,7 +11,8 @@
   var TOPW;try{TOPW=window.top;TOPW.document.body.appendChild;}catch(e){TOPW=window;}
   var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
-  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false};
+  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null};
+  var SENS=(typeof SITESENS!=='undefined'&&SITESENS);   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
   function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
   function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
   function siteCfg(){return eff(clean(R.draft||savedRaw()));}
@@ -55,7 +56,7 @@
   }
   function siteRedraw(){KL.jobs=null;SF.busy=true;try{apply(R.draft||savedRaw());}finally{SF.busy=false;}}
   function siteTitle(name){
-    var t=root.querySelector('.gtitle b');if(!t)return;
+    var t=root.querySelector('.gtitle b')||root.querySelector('.gtitle');if(!t)return;   /* 2.22.0: the Graph's title has no <b> */
     if(SF.title==null)SF.title=(t.__orig!=null?t.__orig:t.innerHTML);
     t.__orig=(name==null)?SF.title:esc(name);
   }
@@ -71,34 +72,100 @@
     if(!SF.on)return;
     var cs=siteComments();
     if(SF.orig&&cs.length===SF.orig.length)cs.forEach(function(c,i){c.nodeValue=SF.orig[i];});
-    SF.on='';SF.sig='';siteTitle(null);siteRedraw();
+    var had=SF.o0&&SF.tid;
+    if(SF.o0)siteTarget(null);
+    SF.on='';SF.sig='';SF.tid='';siteTitle(null);siteRedraw();
+    if(had)plugBack();
   }
-  function siteShow(tp,bodies,sig,name){
-    var cs=siteComments(), k=0;
-    if(cs.length!==tp.length)return;
+  function siteFill(tp,bodies){var k=0;return tp.map(function(x){var s=x.parts[0];x.urls.forEach(function(u,j){s+=bodies[k++]+x.parts[j+1];});return s;});}
+  function siteShow(tp,bodies,sig,name,tgt){
+    var cs=siteComments(), txt=siteFill(tp,bodies), np=tp.length-cs.length;
+    /* PRTG's own plugins (the Gauge's dial) take their JSON out of the page when they start: the first templates are theirs */
+    if(np<0||(np>0&&!tgt))return;
     if(!SF.orig)SF.orig=cs.map(function(c){return c.nodeValue;});
-    cs.forEach(function(c,i){
-      var s=tp[i].parts[0];
-      tp[i].urls.forEach(function(u,j){s+=bodies[k++]+tp[i].parts[j+1];});
-      c.nodeValue=s;
+    cs.forEach(function(c,i){c.nodeValue=txt[np+i];});
+    if(tgt)siteTarget(tgt);
+    siteNote('');SF.on=SITE.id;SF.sig=sig;SF.tid=tgt?String(tgt.id):'';siteTitle(name);siteRedraw();
+    if(tgt)plugStart(np>0?txt.slice(0,np):txt.slice(0,1));   /* the Gauge's ring keeps a copy of its dial's JSON: one template for both */
+  }
+  /* 2.22.0: the object's target while it shows the site's sensor: its objectid (which its drawing code reads), PRTG's state class,
+     and the hidden lines PRTG filled for its own sensor (message, last check, interval); t null = back to its own */
+  var STSUF={3:'g',4:'y',5:'r',14:'r',13:'o',10:'p',7:'b',8:'b',9:'b',11:'b',12:'b'};
+  var HID=[['.tmsg,.eqs-msg','msg'],['.tlu-lc,.eqs-lc','lc'],['.eqs-iv','iv']];
+  function siteTarget(t){
+    if(!SF.o0){SF.o0={oid:root.getAttribute('objectid'),suf:(root.className.match(/(?:tlst-|map_objectstate_)sens(\w*)/)||[])[1],hid:{}};
+      HID.forEach(function(h){[].forEach.call(root.querySelectorAll(h[0]),function(n,i){SF.o0.hid[h[1]+i]=n.innerHTML;});});}
+    var o=SF.o0, oid=t?String(t.id):o.oid, suf=t?(STSUF[t.st]||'n'):o.suf;
+    root.setAttribute('objectid',oid);
+    [].forEach.call(root.querySelectorAll('[data-objectid]'),function(p){p.setAttribute('data-objectid',oid);});
+    if(suf!=null)root.className=root.className.replace(/((?:tlst-|map_objectstate_)sens)\w*/g,'$1'+suf);
+    HID.forEach(function(h){[].forEach.call(root.querySelectorAll(h[0]),function(n,i){n.innerHTML=t?(t[h[1]]==null?'':String(t[h[1]])):(o.hid[h[1]+i]||'');});});
+    delete root.__gfull;
+  }
+  /* PRTG's own plugins started again with other JSON (as the Gauge does for its main channel) */
+  function plugStart(txts){
+    var pls=root.querySelectorAll('[class*="prtg-plugin"][data-plugin]'), W=window;
+    if(!pls.length||!txts.length||!W._Prtg||!W._Prtg.initPlugins||!W.jQuery)return;
+    [].forEach.call(pls,function(cur,i){
+      var nu=document.createElement('div'), k;
+      for(k=0;k< cur.attributes.length;k++)nu.setAttribute(cur.attributes[k].name,cur.attributes[k].value);
+      nu.className='prtg-plugin';nu.appendChild(document.createComment(txts[Math.min(i,txts.length-1)]));
+      cur.parentNode.replaceChild(nu,cur);try{W._Prtg.initPlugins(W.jQuery(nu.parentNode));}catch(e){}
     });
-    siteNote('');SF.on=SITE.id;SF.sig=sig;siteTitle(name);siteRedraw();
+  }
+  /* back to its own sensor: the plugins' JSON for it, read the same way */
+  function plugBack(){
+    if(!root.querySelector('[class*="prtg-plugin"][data-plugin]'))return;
+    var tp=siteTemplates(siteCfg(),SF.o0.oid), n, urls=[];if(!tp)return;
+    n=Math.max(1,tp.length-siteComments().length);tp=tp.slice(0,n);
+    tp.forEach(function(x){urls=urls.concat(x.urls);});
+    Promise.all(urls.map(siteGet)).then(function(b){if(!SF.tid)plugStart(siteFill(tp,b));},function(){});
+  }
+  /* the same sensor in the site: same name; of several, the one on a device of the same name, then PRTG's own order (priority) */
+  var SCOLS='objid,sensor,device,priority,status_raw,message,lastcheck,interval';
+  function siteMatch(site){
+    var oid=SF.o0?SF.o0.oid:root.getAttribute('objectid');
+    if(!/^\d+$/.test(oid||''))return Promise.resolve(null);
+    return siteGet('/api/table.json?content=sensors&columns=objid,sensor,device&filter_objid='+oid).then(function(b){
+      var me=(JSON.parse(b).sensors||[])[0];
+      if(!me)return {id:site,group:true};   /* not a sensor (a Graph on a group or device): the site itself */
+      return siteGet('/api/table.json?content=sensors&columns='+SCOLS+'&count=200&sortby=-priority&id='+site+'&filter_name='+encodeURIComponent(me.sensor_raw||me.sensor)).then(function(b2){
+        var L=JSON.parse(b2).sensors||[], best=null;
+        L.forEach(function(s){if(String(s.objid)===String(oid))best=s;});
+        if(!best)L.forEach(function(s){if(!best&&s.device_raw===me.device_raw)best=s;});
+        if(!best)best=L[0];
+        if(!best)return {none:me.sensor_raw||me.sensor};
+        return {id:String(best.objid),st:best.status_raw,msg:best.message,lc:best.lastcheck,iv:best.interval_raw,name:(best.sensor_raw||'')+' \u00B7 '+(best.device_raw||''),n:L.length};
+      });
+    });
   }
   function siteRun(){
     if(!siteOk()||!document.documentElement.contains(root))return;
-    var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq, tp, urls=[], sig, have, fresh;
+    var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq;
     if(!id||c.site===false){siteRestore();return;}
-    tp=siteTemplates(c,id);if(!tp)return;
+    if(SENS){
+      siteMatch(id).then(function(t){
+        if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
+        if(!t||t.none){siteRestore();siteNote(t?'No sensor called \u201C'+t.none+'\u201D in '+name+'. This shows its own sensor.':'');return;}
+        siteRun2(c,id,t.group?{id:id,group:true}:t,t.group?name:t.name,seq);
+      },function(e){if(seq===SF.seq)siteNote('The sensors of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own sensor.');});
+      return;
+    }
+    siteRun2(c,id,null,name,seq);
+  }
+  function siteRun2(c,id,tgt,name,seq){
+    var tid=tgt?String(tgt.id):id, tp, urls=[], sig, have, fresh;
+    tp=siteTemplates(c,tid);if(!tp)return;
     tp.forEach(function(x){urls=urls.concat(x.urls);});
-    if(!urls.length)return;
-    sig=id+'|'+urls.join('|');
+    if(!urls.length&&!tgt)return;
+    sig=id+'|'+tid+'|'+urls.join('|');
     have=urls.map(function(u){var e=SITE.cache[u];return e&&e.body;});
     fresh=urls.every(function(u){var e=SITE.cache[u];return e&&e.body&&Date.now()-e.t<25000;});
-    if(have.every(Boolean)&&(SF.sig!==sig||!fresh))siteShow(tp,have,sig,name);
+    if(have.every(Boolean)&&(SF.sig!==sig||!fresh))siteShow(tp,have,sig,name,tgt);
     if(fresh&&SF.sig===sig)return;
     Promise.all(urls.map(siteGet)).then(function(b){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
-      siteShow(tp,b,sig,name);
+      siteShow(tp,b,sig,name,tgt);
     },function(e){if(seq!==SF.seq||!document.documentElement.contains(root))return;siteNote('The data of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own group.');});
   }
   /* a change in the object's own bar (another kind of count, a tag filter, Follow on or off) builds other calls */
@@ -108,7 +175,7 @@
     if(SF.busy||!siteOk())return;
     var c=siteCfg();
     if(SF.on&&(c.site===false||!siteId())){setTimeout(siteRestore,0);return;}
-    if(siteId()&&c.site!==false){var tp=siteTemplates(c,siteId()), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+u.join('|')!==SF.sig)setTimeout(siteRun,0);}
+    if(siteId()&&c.site!==false){var tid=SENS?SF.tid:siteId();if(SENS&&!tid){setTimeout(siteRun,0);return;}var tp=siteTemplates(c,tid), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+tid+'|'+u.join('|')!==SF.sig)setTimeout(siteRun,0);}
   };
   if(siteOk()){
     SITE.subs=SITE.subs.filter(function(s){try{return s.r.isConnected;}catch(e){return false;}});

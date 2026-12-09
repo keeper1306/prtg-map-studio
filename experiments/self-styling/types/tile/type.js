@@ -7,7 +7,9 @@ module.exports={
   expose:['tKindSvg','TKINDS','camNorm','camBoxHtml'],
   extra:'extra.js',
   defaults:function(m){m.camMode='snap';m.camSec=5;m.camFit='cover';m.camRec=true;m.camClock=true;return m;},
+  site:'sensor',   /* 2.22.0: follows the Site picker: the same sensor in the chosen site (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.22.0: Follow the site picker */
     kind:['enum',['stat','string','bar','interface','chips','chipsfit','camera']],
     channel:['text',60],
     min:['text',20], max:['text',20], warn:['text',20], error:['text',20],

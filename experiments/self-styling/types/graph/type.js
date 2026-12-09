@@ -14,7 +14,9 @@ module.exports={
   extra:'extra.js',
   /* one file for every kind: no "sensor only" check, Map Studio's own drawing */
   defaults:function(m){m.check=false;m.draw='own';return m;},
+  site:'sensor',   /* 2.22.0: follows the Site picker: the same sensor in the chosen site (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.22.0: Follow the site picker */
     kind:['enum',['sensor','sensors','multi','bars']],
     bsrc:['enum',['status','channels','sensors']],
     period:['int',0,3],

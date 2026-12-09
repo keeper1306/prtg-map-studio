@@ -1,6 +1,7 @@
   /* the Industrial menu: the kind as Map Studio's pictures, then what that kind needs (from Map Studio's side panel) */
   function typeMenus(U){
     U.menu(U.r1,'Industrial',function(pop){
+      U.pfCheck(pop,'Follow the site picker (the same sensor in the chosen site)','site');   /* 2.22.0 */
       var E=U.E, d=U.d;
       pfPics(U,pop,'Kind',EXP.IKINDS.filter(function(k){return k[0]!=='fence'&&k[0]!=='line';}),EXP.iKindSvg,'kind');
       function part(test,into){var w=el('div');(into||pop).appendChild(w);showWhen(U,w,test);return w;}

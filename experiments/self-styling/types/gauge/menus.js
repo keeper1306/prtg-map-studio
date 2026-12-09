@@ -1,6 +1,7 @@
   /* the Gauge menu, as in Map Studio's floating bar: the faces as pictures, then what fits the face */
   function typeMenus(U){
     U.menu(U.r1,'Gauge',function(pop){
+      U.pfCheck(pop,'Follow the site picker (the same sensor in the chosen site)','site');   /* 2.22.0 */
       var E=U.E, d=U.d;
       var w=U.pf(pop,'Face'), g=el('div','shots faces');w.appendChild(g);
       EXP.GFACES.forEach(function(f){
