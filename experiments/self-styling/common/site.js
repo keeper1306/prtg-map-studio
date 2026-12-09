@@ -5,13 +5,14 @@
      JSON comments becomes the same /api/table.json call with id= the site (measured on 26.4: the same answer PRTG puts in the tag),
      and the comments are swapped before the drawing code runs again. The answers are kept on the top page for 25 s, so the objects
      asking the same share one call, and PRTG's reload of the map (every 30 to 60 s) draws from them at once.
-     Only in View Map for someone signed in: PRTG's Map Designer and its hover preview keep each object's own target, and a public
-     link gets no data from PRTG's API (401, measured), so the picker is not shown there.
+     Only in View Map (and on public links since 2.20.1): PRTG's Map Designer and its hover preview keep each object's own target.
+     When PRTG does not answer, the object goes back to its own target and says why (2.23.2). The map's own tag filter
+     (<@tagfilterstring>) is read from the map and kept in the calls (2.23.2). PRTG's sensor texts are written as plain text.
      A click on a number (Status counts) or a slice (Donut) lists the sensors behind it, with links into PRTG. */
   var TOPW;try{TOPW=window.top;TOPW.document.body.appendChild;}catch(e){TOPW=window;}
   var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
-  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null};
+  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null,mt:''};
   var SENS=(typeof SITESENS!=='undefined'&&SITESENS);   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
   function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
   function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
@@ -26,24 +27,52 @@
   function siteTemplates(c,id){
     var t, out=[], re=/<!--([\s\S]*?)-->/g, m;
     try{t=flexAppend(BUILD(modelOf(c)));}catch(e){return null;}
-    t=t.replace(/<script>[\s\S]*?<\/script>/g,'').replace(/<@(\w+)>/g,'@@$1@@');   /* <@objectid>, and the item's tag filter <@tagfilterstring> (left out below) */
+    t=t.replace(/<script>[\s\S]*?<\/script>/g,'').replace(/<@(\w+)>/g,'@@$1@@');   /* <@objectid>, and the map's tag filter <@tagfilterstring> (filled in below) */
     while((m=re.exec(t))){
       if(!/^\s*\{/.test(m[1]))continue;
       var parts=[], urls=[], last=0, tr=/<#table([^>]*)>/g, x;
-      while((x=tr.exec(m[1]))){parts.push(m[1].slice(last,x.index));urls.push(siteUrl(x[1],id));last=x.index+x[0].length;}
+      while((x=tr.exec(m[1]))){parts.push(m[1].slice(last,x.index));urls.push(siteUrl(x[1],id,SF.mt));last=x.index+x[0].length;}
       parts.push(m[1].slice(last));
       out.push({parts:parts,urls:urls});
     }
     return out;
   }
   function siteAttrs(a){var o=[], re=/([\w]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, x;while((x=re.exec(a)))o.push([x[1],x[2]!=null?x[2]:x[3]]);return o;}
-  function siteUrl(a,id){
+  function siteUrl(a,id,mt){
     var q=[];
     siteAttrs(a).forEach(function(p){
-      if(p[0]==='output'||p[0]==='tableid'||/@@\w+@@/.test(p[0]==='id'?'':p[1]))return;
-      q.push(encodeURIComponent(p[0])+'='+encodeURIComponent(p[0]==='id'?id:p[1]));
+      var v=p[1];
+      if(p[0]==='output'||p[0]==='tableid')return;
+      if(p[0]!=='id'&&v.indexOf(MTAG)>-1){v=siteTags(v,mt);if(v==null)return;}
+      if(p[0]!=='id'&&/@@\w+@@/.test(v))return;
+      q.push(encodeURIComponent(p[0])+'='+encodeURIComponent(p[0]==='id'?id:v));
     });
     return '/api/table.json?'+q.join('&');
+  }
+  /* 2.23.2: a filter with the map's tag filter in it keeps both: the map's tags as PRTG would fill them, and the object's own tags.
+     Before, the whole filter was left out, so an object with its own tags showed every sensor of the site. With no map tag filter,
+     '@tag(<map> +own)' becomes '@tag(own)'; with nothing left, the filter is not sent (as PRTG's empty '@tag()') */
+  var MTAG='@@tagfilterstring@@';
+  function siteTags(v,mt){
+    v=v.replace(/%2b/gi,'+');
+    if(mt)return v.split(MTAG).join(mt);
+    v=v.split(MTAG+' +').join('').split(MTAG+'+').join('').split(MTAG).join('');
+    return /^\s*(@tag\(\s*\))?\s*$/.test(v)?null:v;
+  }
+  /* the map's tag filter (Map settings, "tagfilter"; measured 2026-12-09 on 26.4: getobjectproperty answers it, empty when none).
+     Shared by every object on the page through siteGet's 25 s cache. Not readable: none */
+  function siteMapTag(){
+    if(!/^\d+$/.test(String(MAP||'')))return Promise.resolve('');
+    return siteGet('/api/getobjectproperty.htm?id='+MAP+'&name=tagfilter&show=nohtmlencode').then(function(b){
+      var m=/<result>([\s\S]*?)<\/result>/.exec(b||''), v=m?m[1].replace(/^\s+|\s+$/g,''):'';
+      return /^\(.*\)$/.test(v)?'':v;   /* "(Property not found)" */
+    },function(){return '';});
+  }
+  /* PRTG's HTML (a message, the last check) as plain text, read without running or loading anything in it */
+  function siteText(v){
+    if(v==null)return '';
+    try{return (new DOMParser().parseFromString(String(v),'text/html').body.textContent||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'');}
+    catch(e){return String(v).replace(/<[^>]*>/g,'');}
   }
   /* one call per address for every object on the page, made by the top page (an old map page's calls stop when PRTG removes it) */
   function siteGet(u){
@@ -99,7 +128,8 @@
     root.setAttribute('objectid',oid);
     [].forEach.call(root.querySelectorAll('[data-objectid]'),function(p){p.setAttribute('data-objectid',oid);});
     if(suf!=null)root.className=root.className.replace(/((?:tlst-|map_objectstate_)sens)\w*/g,'$1'+suf);
-    HID.forEach(function(h){[].forEach.call(root.querySelectorAll(h[0]),function(n,i){n.innerHTML=t?(t[h[1]]==null?'':String(t[h[1]])):(o.hid[h[1]+i]||'');});});
+    /* 2.23.2: another sensor's lines as plain text; its own lines back as PRTG first filled them */
+    HID.forEach(function(h){[].forEach.call(root.querySelectorAll(h[0]),function(n,i){if(t)n.textContent=t[h[1]]==null?'':String(t[h[1]]);else n.innerHTML=o.hid[h[1]+i]||'';});});
     delete root.__gfull;
   }
   /* PRTG's own plugins started again with other JSON (as the Gauge does for its main channel) */
@@ -135,7 +165,7 @@
         if(!best)L.forEach(function(s){if(!best&&s.device_raw===me.device_raw)best=s;});
         if(!best)best=L[0];
         if(!best)return {none:me.sensor_raw||me.sensor};
-        return {id:String(best.objid),st:best.status_raw,msg:best.message,lc:best.lastcheck,iv:best.interval_raw,name:(best.sensor_raw||'')+' \u00B7 '+(best.device_raw||''),n:L.length};
+        return {id:String(best.objid),st:best.status_raw,msg:best.message_raw!=null?siteText(best.message_raw):siteText(best.message),lc:siteText(best.lastcheck),iv:siteText(best.interval_raw),name:(best.sensor_raw||'')+' \u00B7 '+(best.device_raw||''),n:L.length};
       });
     });
   }
@@ -143,15 +173,24 @@
     if(!siteOk()||!document.documentElement.contains(root))return;
     var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq;
     if(!id||c.site===false){siteRestore();return;}
-    if(SENS){
-      siteMatch(id).then(function(t){
-        if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
-        if(!t||t.none){siteRestore();siteNote(t?'No sensor called \u201C'+t.none+'\u201D in '+name+'. This shows its own sensor.':'');return;}
-        siteRun2(c,id,t.group?{id:id,group:true}:t,t.group?name:t.name,seq);
-      },function(e){if(seq===SF.seq)siteNote('The sensors of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own sensor.');});
-      return;
-    }
-    siteRun2(c,id,null,name,seq);
+    siteMapTag().then(function(mt){
+      if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
+      SF.mt=mt;
+      if(SENS){
+        siteMatch(id).then(function(t){
+          if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
+          if(!t||t.none){siteRestore();siteNote(t?'No sensor called \u201C'+t.none+'\u201D in '+name+'. This shows its own sensor.':'');return;}
+          siteRun2(c,id,t.group?{id:id,group:true}:t,t.group?name:t.name,seq);
+        },function(e){siteFail(seq,'The sensors of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own sensor.');});
+        return;
+      }
+      siteRun2(c,id,null,name,seq);
+    });
+  }
+  /* 2.23.2: PRTG did not answer: back to the object's own data first (not the site shown before), then say why */
+  function siteFail(seq,msg){
+    if(seq!==SF.seq||!document.documentElement.contains(root))return;
+    siteRestore();siteNote(msg);
   }
   function siteRun2(c,id,tgt,name,seq){
     var tid=tgt?String(tgt.id):id, tp, urls=[], sig, have, fresh;
@@ -166,7 +205,7 @@
     Promise.all(urls.map(siteGet)).then(function(b){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
       siteShow(tp,b,sig,name,tgt);
-    },function(e){if(seq!==SF.seq||!document.documentElement.contains(root))return;siteNote('The data of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own group.');});
+    },function(e){siteFail(seq,'The data of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own '+(tgt?'sensor':'group')+'.');});
   }
   /* a change in the object's own bar (another kind of count, a tag filter, Follow on or off) builds other calls */
   var kitApply0=kitApply;

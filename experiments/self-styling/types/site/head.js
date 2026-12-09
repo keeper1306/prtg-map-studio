@@ -1,10 +1,10 @@
   /* ---------- Site picker (2.19.0, the owner's request): a row of buttons, one per PRTG group or probe ("site"). Choosing one makes
-     every object that follows it (Status counts, Donut, Sunburst: common/site.js) show that site instead of its own target; the
+     every object that follows it (Status counts, Donut, Sunburst; since 2.22.0 Gauge, Tile, Graph, Industrial, Table: common/site.js) show that site instead of its own target; the
      first button (Default) gives each object its own target back. The choice is kept on the top page (window.top.__mssite) and in
      this browser tab (sessionStorage, per map), so PRTG's reload of the map keeps it.
      The sites come from one call for the whole server (/api/table.json, groups 15 KB or probes 1 KB on the lab PRTG), shared with
-     the objects for 25 s. Only in View Map for someone signed in: PRTG's Map Designer and hover preview show sample buttons, and a
-     public link shows nothing (PRTG's API answers 401 there, measured). It needs no PRTG object of its own. ---------- */
+     the objects for 25 s. Only in View Map: PRTG's Map Designer and hover preview show sample buttons. Since 2.20.1 also on public
+     links (owner's request; PRTG may refuse the data there). It needs no PRTG object of its own. ---------- */
   var SRCS=[['top','Top-level groups'],['all','All groups'],['probes','Probes']];
   var STYLES=[['buttons','Buttons'],['menu','A drop-down list']];
   var SHADOWS=[['none','None'],['soft','Soft'],['strong','Strong']];

@@ -35,7 +35,7 @@
       textBox(U,pop,'The first button (each object’s own target)','deflabel',40,'Default');
       U.pfCheck(pop,'A dot in each site’s worst status colour','dots');
       U.pfCheck(pop,'The number of down sensors','alarms');
-      note(pop,'Status counts, Donut and Sunburst follow the chosen site in View Map (each has "Follow the site picker" in its own menu). PRTG’s Map Designer and its preview keep each object’s own target. On a public link the picker is not shown: PRTG gives its data only to someone signed in.');
+      note(pop,'Status counts, Donut, Sunburst, Gauge, Tile, Graph, Industrial and Table follow the chosen site in View Map (each has "Follow the site picker" in its own menu; Gauge, Tile, Graph and Industrial show the sensor of the same name in the site). PRTG’s Map Designer and its preview keep each object’s own target. On a public link the picker shows too, but what it can show depends on what PRTG gives visitors who are not signed in (a Table does not follow there). When PRTG does not answer, an object shows its own target and says why.');
     },'wide');
   }
   function barQuick(U){

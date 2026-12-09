@@ -16,8 +16,11 @@ const ST=[['Up',3,'sg'],['Down',5,'sr'],['Warning',4,'sy'],['Up',3,'sg'],['Pause
 const SENS=ST.map((s,i)=>({objid:2000+i,name:'Sensor '+i,sensor:'Sensor '+i,device:'device-'+i,status:s[0],status_raw:s[1],lastvalue:(10*i+3)+' %',lastvalue_raw:10*i+3,
   priority:3,message:'OK',group:'Group',probegroupdevice:'Probe > Group > device-'+i,basetype:'device',totalsens:3,upsens:2,downsens:i%2,warnsens:0,pausedsens:0,
   unusualsens:0,undefinedsens:0,partialdownsens:0,downacksens:0}));
+/* 2.23.2: following the Site picker: the calls made, the map's tag filter, a failing site, a sensor text with HTML in it */
+const SITEQ=[], SITE={fail:'',mtag:'',evil:false};
 function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
+  if(SITE.evil&&content==='sensors')return JSON.stringify({sensors:SENS.map(s=>Object.assign({},s,{message:'<img src=x onerror="window.top.__pwn=1">bad',lastcheck:'<img src=x onerror="window.top.__pwn=2">12/9/2026 [5 s ago]'}))});
   if(content==='channels')return JSON.stringify({channels:[{name:'Traffic In',lastvalue:'12 Mbit/s',lastvalue_raw:12},{name:'Traffic Out',lastvalue:'3 Mbit/s',lastvalue_raw:3},{name:'Downtime',lastvalue:'0 %',lastvalue_raw:0}]});
   if(content==='devices'||content==='groups')return JSON.stringify({[content]:SENS.slice(0,5).map((s,i)=>Object.assign({},s,{name:'Item '+i,parentid:'50',warnsens:i===2?'<a href="/sensors.htm?id=2002&filter_status=4">2</a>':'',downsens:i%2?'<a href="/sensors.htm?id=200'+i+'&filter_status=5">1</a>':''}))});
   return JSON.stringify({sensors:SENS});
@@ -97,7 +100,13 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
         <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');if(s.src)n.src=s.src;else n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
     if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
-    if(u.pathname==='/api/table.json')return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
+    if(u.pathname==='/api/table.json'){
+      SITEQ.push(u.search);
+      if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
+      return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
+    }
+    if(u.pathname==='/api/getobjectproperty.htm'&&u.searchParams.get('name')==='tagfilter')
+      return r.fulfill({contentType:'text/xml',body:'<?xml version="1.0" encoding="UTF-8" ?><prtg><version>26.4</version><result>'+SITE.mtag+'</result></prtg>'});
     if(u.pathname==='/welcome.htm')return r.fulfill({contentType:'text/html',body:'<html><head><meta name="csrf-token" content="TOK123"></head></html>'});
     if(u.pathname==='/api/mapsettings.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'application/json',body:JSON.stringify(store)});}
     if(u.pathname==='/api/editmapobject.htm'){
@@ -362,6 +371,27 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const sv=await S();
   check('hover preview: drawn, no gear',sv&&!sv.gear&&errs.length===0,{errs});
   mode='view';
+  /* 10 (2.23.2): an object that follows the Site picker. The picker is stood in for by setting the site on the top page and calling
+     the followers, as types/site does */
+  if(/function siteRun\(/.test(raw+fs.readdirSync(path.join(__dirname,'..','javascript','mapstudio','obj')).filter(f=>f.startsWith('ms-'+TYPE+'-')).map(f=>fs.readFileSync(path.join(__dirname,'..','javascript','mapstudio','obj',f),'utf8')).join(''))){
+    const pick=async(id,name)=>{await p.evaluate(([id,name])=>{const S=window.__mssite;S.id=id;S.name=name;S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});},[id,name]);await p.waitForTimeout(900);};
+    const look=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), n=r.querySelector('.mss-note'), t=r.querySelector('.gtitle');
+      const hid=[].map.call(r.querySelectorAll('.tmsg,.eqs-msg,.tlu-lc,.eqs-lc'),e=>({imgs:e.querySelectorAll('img').length,text:e.textContent}));
+      return {note:n?n.textContent:'',title:t?t.textContent:'',oid:r.getAttribute('objectid'),hid,pwn:window.top.__pwn||0};});
+    reset();SITE.mtag='';SITE.fail='';SITE.evil=TYPE==='tile'||TYPE==='ind';
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    SITEQ.length=0;await pick('9001','Site one');
+    const s1=await look(), q1=SITEQ.filter(q=>/id=9001/.test(q));
+    check('site picker: follows the site ('+q1.length+' calls for it), no tag filter sent when the map has none',q1.length>0&&!q1.some(q=>/filter_tags/.test(q))&&!s1.note,{s1,q1});
+    if(SITE.evil)check('site picker: another sensor’s texts are written as text (no picture made, nothing run)',s1.pwn===0&&s1.hid.length>0&&s1.hid.every(h=>h.imgs===0)&&s1.hid.some(h=>/5 s ago/.test(h.text)),s1);
+    SITE.mtag='demo';SITEQ.length=0;await pick('9003','Site three');
+    const q3=SITEQ.filter(q=>/id=9003/.test(q)&&/filter_tags/.test(q));
+    if(/<@tagfilterstring>/.test(raw))check('site picker: the map’s tag filter is kept in the site’s calls',q3.length>0&&q3.every(q=>/filter_tags=%40tag\(demo\)/.test(q)),{q3,all:SITEQ});
+    SITE.mtag='';SITE.fail='9002';await pick('9002','Site two');
+    const s2=await look();
+    check('site picker: PRTG fails for a site: back to its own target with a note, not the site shown before',/could not be read/.test(s2.note)&&!/Site three|Site one/.test(s2.title)&&s2.oid==='50',s2);
+    SITE.fail='';SITE.evil=false;
+  }
   console.log(results.every(Boolean)?'ALL PASS':'FAILED: '+results.filter(x=>!x).length);
   await b.close();
   process.exit(results.every(Boolean)?0:1);
