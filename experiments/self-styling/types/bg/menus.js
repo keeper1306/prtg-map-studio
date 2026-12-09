@@ -137,7 +137,12 @@
     '#msb-ed .tb{position:absolute;pointer-events:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:6px 8px;background:#fff;border:1px solid #DDE1E8;border-radius:10px;box-shadow:0 4px 16px rgba(15,23,42,.18);font:12px/1.3 Roboto,"Segoe UI",Arial,sans-serif;color:#1F2233}'+
     '#msb-ed .tb button{font:inherit;padding:4px 9px;border:1px solid #D0D5DD;border-radius:7px;background:#fff;color:#1F2233;cursor:pointer}'+
     '#msb-ed .tb button.pri{background:#0B7DB8;border-color:#0B7DB8;color:#fff}#msb-ed .tb output{min-width:44px;text-align:center;font-weight:600}'+
-    '#msb-ed .tb label{display:flex;align-items:center;gap:4px;cursor:pointer}';
+    '#msb-ed .tb label{display:flex;align-items:center;gap:4px;cursor:pointer}'+
+    /* 2.17.1 (owner): a box round the picture with a handle at each corner to make it bigger or smaller */
+    '#msb-ed .lay{position:absolute;transform-origin:0 0;pointer-events:none;overflow:visible}'+
+    '#msb-ed .bx{position:absolute;left:0;top:0;box-sizing:border-box;border:2px dashed #2563EB}'+
+    '#msb-ed .bx i{position:absolute;box-sizing:border-box;background:#fff;border:2px solid #2563EB;border-radius:3px;pointer-events:auto}'+
+    '#msb-ed .bx i.nw,#msb-ed .bx i.se{cursor:nwse-resize}#msb-ed .bx i.ne,#msb-ed .bx i.sw{cursor:nesw-resize}';
   function bgEditor(U,act){
     var D=TOPDOC, view=D.defaultView||window;
     if(D.getElementById('msb-ed'))return;
@@ -151,17 +156,39 @@
       var cs=el('style','',null,D);cs.textContent=EDCSS;ov.appendChild(cs);
       var st=el('div','st',null,D);st.style.width=sz.w+'px';st.style.height=sz.h+'px';st.style.background=fill;
       var pic=el('img','',null,D);pic.src=im.src;pic.alt='';pic.draggable=false;st.appendChild(pic);ov.appendChild(st);
-      var tb=el('div','tb','<span>Drag the picture to move it; the mouse wheel zooms.</span><button type="button" data-a="out" title="Zoom out">−</button><output></output><button type="button" data-a="in" title="Zoom in">+</button>'+
+      var lay=el('div','lay',null,D), bx=el('div','bx','<i class="nw"></i><i class="ne"></i><i class="sw"></i><i class="se"></i>',D);lay.appendChild(bx);ov.appendChild(lay);
+      var tb=el('div','tb','<span>Drag the picture to move it; drag a corner of the box or use the mouse wheel to make it bigger or smaller.</span><button type="button" data-a="out" title="Zoom out">−</button><output></output><button type="button" data-a="in" title="Zoom in">+</button>'+
         '<button type="button" data-a="fit">Fit</button><button type="button" data-a="fill">Fill</button><button type="button" data-a="one">100 %</button>'+
         '<label><input type="checkbox" data-a="see"> See the objects</label><button type="button" data-a="no">Cancel</button><button type="button" class="pri" data-a="ok">Save</button>',D);
       ov.appendChild(tb);D.body.appendChild(ov);
-      function show(){pic.style.transform='translate('+g.x+'px,'+g.y+'px)';pic.style.width=(iw*g.z)+'px';pic.style.height=(ih*g.z)+'px';tb.querySelector('output').textContent=Math.round(g.z*100)+' %';st.style.opacity=see?'.55':'1';}
+      function boxShow(){
+        var hs=16/k, o=-hs/2+'px';
+        bx.style.transform='translate('+g.x+'px,'+g.y+'px)';bx.style.width=(iw*g.z)+'px';bx.style.height=(ih*g.z)+'px';bx.style.borderWidth=(2/k)+'px';
+        [].forEach.call(bx.querySelectorAll('i'),function(h){var c=h.className;h.style.width=hs+'px';h.style.height=hs+'px';h.style.borderWidth=(2/k)+'px';
+          h.style.left=c.indexOf('w')>=0?o:'';h.style.right=c.indexOf('e')>=0?o:'';h.style.top=c.indexOf('n')>=0?o:'';h.style.bottom=c.indexOf('s')>=0?o:'';});
+      }
+      /* a corner dragged: the opposite corner stays where it is, the picture keeps its proportions */
+      [].forEach.call(bx.querySelectorAll('i'),function(h){
+        h.addEventListener('mousedown',function(e){
+          if(e.button!==0)return;e.preventDefault();e.stopPropagation();
+          var c=h.className, W=c.indexOf('w')>=0, N=c.indexOf('n')>=0, ax=W?g.x+iw*g.z:g.x, ay=N?g.y+ih*g.z:g.y;
+          function mv(ev){
+            var r=st.getBoundingClientRect(), mx=(ev.clientX-r.left)/k, my=(ev.clientY-r.top)/k;
+            var z=Math.max(0.02,Math.min(50,Math.max(Math.abs(mx-ax)/iw,Math.abs(my-ay)/ih)));
+            g.z=z;g.x=W?ax-iw*z:ax;g.y=N?ay-ih*z:ay;show();
+          }
+          function up(){D.removeEventListener('mousemove',mv,true);D.removeEventListener('mouseup',up,true);}
+          D.addEventListener('mousemove',mv,true);D.addEventListener('mouseup',up,true);
+        });
+      });
+      function show(){pic.style.transform='translate('+g.x+'px,'+g.y+'px)';pic.style.width=(iw*g.z)+'px';pic.style.height=(ih*g.z)+'px';tb.querySelector('output').textContent=Math.round(g.z*100)+' %';st.style.opacity=see?'.55':'1';boxShow();}
       /* over the map on this page, which PRTG replaces every 30 to 60 s: found again each time */
       function place(){
         var mv=document.getElementById('mapview');
         if(!mv){end();bgSay('The map is no longer on this page.','err');return;}
         var r=mv.getBoundingClientRect();k=(r.width/sz.w)||1;
         st.style.left=r.left+'px';st.style.top=r.top+'px';st.style.transform='scale('+k+')';
+        lay.style.left=r.left+'px';lay.style.top=r.top+'px';lay.style.transform='scale('+k+')';
         tb.style.left=Math.max(8,r.left)+'px';tb.style.top=Math.max(8,r.top-tb.offsetHeight-6)+'px';
       }
       function zoomAt(f,cx,cy){var nz=Math.max(0.02,Math.min(50,g.z*f));g.x=cx-(cx-g.x)*nz/g.z;g.y=cy-(cy-g.y)*nz/g.z;g.z=nz;show();}
@@ -204,31 +231,41 @@
     else if(R.bg0)bgSay('Changes here are for everyone: the map’s own background in PRTG.','');
     else bgSay('Reading the map’s background…','');
   }
-  /* 2.17.0: in View Map the gear of this invisible object is hard to find (owner): a "Background" button sits by the map's top left
-     corner, outside the map when the window has room on its left, else on the corner; it opens the same bar. One per page: PRTG's
-     refresh runs this again, and the newest run's button replaces the old one. */
+  /* 2.17.0: in View Map the gear of this invisible object is hard to find (owner): a "Background" button opens the same bar.
+     2.17.1 (owner: outside the map, not floating, in the corner under View Map): a thin row of its own at the top of PRTG's View
+     Map tab (.tab-container, outside the part PRTG refreshes), the button at its left, so it is part of the page. Where there is no such line (the map alone on its
+     page) it sits in the page above or left of the map when there is room, else on the map's corner. One per page: PRTG's refresh
+     runs this again, and the newest run's button replaces the old one. */
   setTimeout(function(){
     var g0=root.querySelector('.mst-gear');
     if(!g0||inDesigner()||inPreview()||!document.getElementById('mapview'))return;
-    var old=document.getElementById('msb-pill');if(old)old.remove();
-    var b=document.createElement('button');b.id='msb-pill';b.type='button';b.title='Change the map’s background';
+    var old=document.getElementById('msb-pill'), oldRow=document.getElementById('msb-pillrow');if(old)old.remove();if(oldRow)oldRow.remove();
+    var b=document.createElement('button');b.id='msb-pill';b.type='button';b.title='Change the map\u2019s background';
     b.innerHTML=GEAR+'<span>Background</span>';
-    b.style.cssText='position:fixed;z-index:100001;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 7px;border:1px solid #C9D0DA;border-radius:8px;'+
-      'background:#fff;color:#1F2233;font:600 12px/1.2 Roboto,"Segoe UI",Arial,sans-serif;box-shadow:0 2px 8px rgba(15,23,42,.18);cursor:pointer;white-space:nowrap';
+    b.style.cssText='display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;border:1px solid #C9D0DA;border-radius:8px;'+
+      'background:#fff;color:#1F2233;font:600 12px/1.2 Roboto,"Segoe UI",Arial,sans-serif;box-shadow:0 1px 4px rgba(15,23,42,.15);cursor:pointer;white-space:nowrap;'+
+      'vertical-align:middle;text-transform:none;letter-spacing:0;margin:0';
     var sv=b.querySelector('svg');if(sv){sv.style.width='16px';sv.style.height='16px';sv.style.flex='0 0 auto';}
     b.addEventListener('mousedown',function(e){e.stopPropagation();});
     b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var g=root.querySelector('.mst-gear');if(g)g.click();});
-    document.body.appendChild(b);
-    var tm=0;
-    function place(){
-      var mv=document.getElementById('mapview');
-      if(!mv||!b.parentNode||!document.documentElement.contains(root)){clearInterval(tm);if(b.parentNode&&!document.documentElement.contains(root))b.remove();return;}
-      var r=mv.getBoundingClientRect(), w=b.offsetWidth;
-      if(r.left>=w+16){b.style.left=Math.round(r.left-w-8)+'px';b.style.top=Math.round(Math.max(r.top,4))+'px';}
-      else{b.style.left=Math.round(r.left+8)+'px';b.style.top=Math.round(Math.max(r.top+8,4))+'px';}
-      b.style.display=(r.bottom<20||r.top>innerHeight-20)?'none':'flex';
+    var tc=document.getElementById('mapview').closest('.tab-container');
+    if(tc){var row=document.createElement('div');row.id='msb-pillrow';row.style.cssText='display:block;padding:6px 4px 4px;line-height:0';row.appendChild(b);tc.insertBefore(row,tc.firstChild);}
+    else{
+      b.style.position='absolute';b.style.zIndex='100001';document.body.appendChild(b);
+      var tm=0;
+      var place=function(){
+        var mv=document.getElementById('mapview');
+        if(!mv||!b.parentNode||!document.documentElement.contains(root)){clearInterval(tm);if(b.parentNode&&!document.documentElement.contains(root))b.remove();return;}
+        var r=mv.getBoundingClientRect(), sx=window.pageXOffset, sy=window.pageYOffset, w=b.offsetWidth, h=b.offsetHeight, x, y;
+        if(r.top+sy>=h+12){x=r.left+sx;y=r.top+sy-h-6;}
+        else if(r.left+sx>=w+16){x=r.left+sx-w-8;y=r.top+sy;}
+        else{x=r.left+sx+8;y=r.top+sy+8;}
+        b.style.left=Math.round(x)+'px';b.style.top=Math.round(y)+'px';
+      };
+      place();tm=setInterval(place,500);
     }
-    place();tm=setInterval(place,300);
+    /* the button goes with its object: removed when the object is no longer on the map */
+    var gone=setInterval(function(){if(!b.parentNode){clearInterval(gone);return;}if(!document.documentElement.contains(root)&&document.getElementById('msb-pill')===b){setTimeout(function(){if(!document.documentElement.contains(root)&&b.parentNode&&!document.querySelector('.msb .mst-gear')){var rw=document.getElementById('msb-pillrow');if(rw&&rw.contains(b))rw.remove();else b.remove();}},3000);clearInterval(gone);}},1000);
   },0);
   /* 2.17.0: the bar opens by the Background button (above): this replaces the shared topRect of common/bar.js in this object only
      (the later declaration wins); with an element given, or without the button, it is the same as the shared one */
