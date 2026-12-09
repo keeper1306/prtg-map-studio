@@ -276,7 +276,7 @@ try{
         {t:'graph',d:'Least free disk space (bars, lowest first)',need:'g',w:480,h:280,cfg:{kind:'bars',bsrc:'sensors',sname:'Disk',blab:'sensor',bcolor:'limits',bmax:5,bord:'low',showTitle:true,title:'Least free disk space'}},
         {t:'tile',d:'Days until the certificate expires, red under 14',need:'s',find:[/ssl certificate|certificate/i],w:260,h:170,cfg:{kind:'stat',tgt:'14',tgtGood:'high',tgtNear:'16',showTitle:true,title:'Certificate'}},
         {t:'tile',d:'Free disk space, red under 10 %',need:'s',find:[/disk free|free disk/i,/\bdisk\b|free space|volume/i],w:260,h:170,cfg:{kind:'stat',tgt:'10',tgtGood:'high',tgtNear:'5',showTitle:true,title:'Free disk space'}}]},
-      {g:'Monitoring goals',k:'site',n:'Inventory & topology',sc:'Sites, groups, racks and how they hang together',tmpl:'MSP customer overview',
+      {g:'Monitoring goals',k:'site',n:'Inventory & topology',sc:'Sites, groups, racks and how they hang together',tmpl:'Network topology',
        kw:'inventory topology site group hierarchy tree customer location dependency map directory',
        ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
         {t:'sunburst',d:'Every group and device in one picture',need:'g',w:420,h:440,cfg:{showTitle:true,title:'Status of all groups and devices'}},

@@ -497,7 +497,7 @@ async function waitForServer() {
       return { noSide, first, todo, head, testMaps, names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
     });
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
-      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)' && tp.n === 7 && tp.rows === 1 &&
+      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
     check('1.29.1: Layouts panel: templates come first, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
@@ -921,6 +921,20 @@ async function waitForServer() {
     check('2.8.0: the seven new templates put all their objects on the canvas in their look, counts and lists on Root, the Purdue level boxes in their own colour',
       Object.values(u28).every((x) => x.ok && x.n === x.want && x.looks && x.looks.indexOf(',') < 0 && x.root) && u28['Executive SLA scorecard'].looks === 'Executive dark' &&
       u28['Purdue levels (OT)'].keep === Array(6).fill('#24324A').join(), u28);
+
+    /* 2.15.0: the Network topology template: 13 device pictures in four tiers (on Root until a device is chosen), the tier boxes, the
+       title and a Link style */
+    const u215 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      const ok = DASHAPI.applyTemplate('Network topology'); await wait(150);
+      const L = DASHAPI.objectLayout(), its = L.map((o) => { DASHAPI.select(o.id); return DASHAPI.selected(); }), ic = its.filter((s) => s.p.tpl === 'icon');
+      DASHAPI.deselect();
+      return { ok, n: L.length, icons: ic.length, dev: ic.every((s) => s.p.cfg.style === 'device' && s.p.cfg.dp && s.p.cfg.text === 'name' && /(a device)/.test(s.p.slot) && String((s.p.target || {}).id) === '0'),
+        dps: ic.map((s) => s.p.cfg.dp).join(), links: its.filter((s) => s.p.tpl === 'links').length, shapes: its.filter((s) => s.p.tpl === 'shape').length };
+    });
+    check('2.15.0: the Network topology template puts 13 device pictures (on Root), 4 tier boxes, its title and a Link style on the canvas',
+      u215.ok && u215.n === 19 && u215.icons === 13 && u215.dev && u215.links === 1 && u215.shapes === 4 && /^cloud-internet,router,firewall,switch-fabric/.test(u215.dps), u215);
 
     /* 2.9.1: a new Graph and a new Gauge start on a remote probe's System Health; a Tile keeps the first sensor found */
     const u291 = await page.evaluate(async () => {

@@ -2056,7 +2056,18 @@ try{
       {t:'text',cell:[0,0,24,2],cfg:{kind:'plain',txt:'Purdue levels',sub:'The plant network from the enterprise down to the process',size:26}}]
       .concat([['Level 4/5','Enterprise'],['Level 3.5','Industrial DMZ'],['Level 3','Site operations'],['Level 2','Supervisory: SCADA, HMI'],['Level 1','Control: PLCs, RTUs'],['Level 0','Process: sensors, drives']].map(function(l,i){return [
         {t:'shape',cell:[0,2+i*2,5,2],cfg:{kind:'round',txt:l[0]+'\n'+l[1]},keep:{fill:'#24324A',tcolor:'#F1F5F9'}},
-        {t:'status',cell:[5,2+i*2,19,2],label:l[0]+' devices (the group of '+l[1].split(':')[0].toLowerCase()+')',cfg:{show:'devices',order:'worst',showTitle:false}}];}).reduce(function(a,b){return a.concat(b);},[]))}
+        {t:'status',cell:[5,2+i*2,19,2],label:l[0]+' devices (the group of '+l[1].split(':')[0].toLowerCase()+')',cfg:{show:'devices',order:'worst',showTitle:false}}];}).reduce(function(a,b){return a.concat(b);},[]))},
+    /* 2.15.0: device pictures (2.14.0) in tiers; the lines between them are PRTG's own, drawn in its Map Designer, and the Link style
+       (invisible on the map, top right) styles them */
+    {name:'Network topology',about:'Devices in tiers, joined by PRTG’s own lines',look:'Dashboard dark',slots:[
+      {t:'text',cell:[0,0,20,2],cfg:{kind:'plain',txt:'Network topology',sub:'Draw the lines between the devices in PRTG’s Map Designer',size:26}},
+      {t:'links',cell:[22,0,2,2],cfg:{}}]
+      .concat([['Internet and edge',2],['Core',5],['Distribution',8],['Access and sites',11]].map(function(l){return {t:'shape',cell:[0,l[1],4,2],cfg:{kind:'round',txt:l[0]},keep:{fill:'#24324A',tcolor:'#F1F5F9'}};}))
+      .concat([['Internet','cloud-internet',6,2],['Edge router','router',12,2],['Firewall','firewall',18,2],
+        ['Core switch A','switch-fabric',8,5],['Core switch B','switch-fabric',16,5],
+        ['Distribution 1','switch',5,8],['Distribution 2','switch',12,8],['Distribution 3','switch',19,8],
+        ['Access switch','switch-compact',4,11],['Wireless','access-point',8,11],['Servers','rack3',12,11],['Branch office','building',16,11],['Campus','buildings3',20,11]]
+        .map(function(d){return {t:'icon',cell:[d[2],d[3],4,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'}};}))}
   ];
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
