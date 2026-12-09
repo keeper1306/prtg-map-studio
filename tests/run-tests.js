@@ -973,6 +973,33 @@ async function waitForServer() {
     check('2.15.0: the Network topology template puts 13 device pictures (on Root), 4 tier boxes, its title and a Link style on the canvas',
       u215.ok && u215.n === 19 && u215.icons === 13 && u215.dev && u215.links === 1 && u215.shapes === 4 && /^cloud-internet,router,firewall,switch-fabric/.test(u215.dps), u215);
 
+    /* 2.23.4: the map background published goes under PRTG's lines (PRTG stacks every item above #mapsvg): a page built as PRTG 26.4
+       builds View Map (#mapview, white, with #mapsvg, then the items, absolute, z-index 1) with the published background and one green
+       item, drawn on top of Map Studio's page; the colours are read from a screenshot (the test browser's hit order is not reliable here) */
+    const u234 = await page.evaluate(async () => {
+      const bg = DASHAPI.pushItems().find((r) => r.name === 'Background');
+      if (!bg) return { bg: false };
+      const f = document.createElement('iframe'); f.id = 'bgtest'; f.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px;border:0;z-index:2147483647';
+      f.srcdoc = '<!doctype html><body style="margin:0"><div id="mapview" style="position:relative;width:600px;height:400px;background:#fff">' +
+        '<svg id="mapsvg" width="600" height="400"><line x1="0" y1="200" x2="600" y2="200" stroke="#f00" stroke-width="20"/></svg>' +
+        '<div class="map_object" style="position:absolute;left:0;top:0;width:600px;height:400px;z-index:1">' + bg.html + '</div>' +
+        '<div class="map_object" style="position:absolute;left:250px;top:150px;width:100px;height:100px;z-index:1;background:#0f0"></div></div></body>';
+      document.body.appendChild(f); await new Promise((ok) => setTimeout(ok, 400));
+      return { bg: true, styled: /^<style>#mapview\{isolation:isolate\}/.test(bg.html), canvas: !!document.querySelector('#dcanvas .msmapbg') };
+    });
+    if (u234.bg) {
+      const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 400 } })).toString('base64');
+      u234.px = await page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const k = img.width / 600, at = (x, y) => Array.from(g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data.slice(0, 3)).join(',');
+        document.getElementById('bgtest').remove();
+        return { line: at(100, 200), item: at(300, 200), back: at(100, 50) };
+      }, shot);
+    }
+    check('2.23.4: the published map background lies under PRTG’s lines and under every other item (not on Map Studio’s canvas)',
+      u234.bg && u234.styled && !u234.canvas && u234.px && u234.px.line === '255,0,0' && u234.px.item === '0,255,0' && u234.px.back !== '255,255,255', u234);
+
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
     const u218 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

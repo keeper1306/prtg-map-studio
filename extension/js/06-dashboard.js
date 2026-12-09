@@ -2967,6 +2967,11 @@ try{
   }
   function bgHTML(it){return '<span style="display:block;width:'+it.w+'px;height:'+it.h+'px;background:'+bgCss(it.p.bg||{mode:'color'})+';"></span>';}
   function bgItem(){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='frame'&&x.p&&x.p.mapBg)return x;}return null;}
+  /* 2.23.4: on the PRTG map the background is an item, and PRTG stacks every item above its lines (#mapsvg, in #mapview), so a
+     background over the whole map hid every line. Its HTML Before carries a marker and this rule: #mapview becomes its own stacking
+     layer and the item holding the marker goes to z-index -1, so it is drawn above the map's own colour, under the lines and under
+     every other item. Measured on the lab PRTG 26.4 (classic View Map and the Map Designer, map 7316). Only in what is published */
+  var BGLAYER='<style>#mapview{isolation:isolate}.map_object:has(.msmapbg){z-index:-1 !important}</style><span class=\'msmapbg\' style=\'display:none\'></span>';
   function bgFix(){   /* the background always covers the whole canvas and stays at the very back */
     var b=bgItem(), m=null;if(!b)return;
     b.x=0;b.y=0;b.w=D.w;b.h=D.h;b.parent=null;b.rot=0;
@@ -4779,6 +4784,7 @@ try{
         });
         var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||''):h),fonts:links};
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
+        if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
         if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
