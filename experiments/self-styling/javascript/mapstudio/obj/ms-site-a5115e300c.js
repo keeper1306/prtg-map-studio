@@ -77,7 +77,19 @@ window.__MSK["site"]=function(ITEMID,ED){
     S.subs.forEach(function(s){try{s.f();}catch(e){}});
   }
   /* the sites: one call for the whole server, shared for 25 s */
+  /* 2.20.3: on Map Studio's canvas the object sits in a sealed frame (about:srcdoc) with no PRTG session: Map Studio fetches the list
+     for it (pm-hist, as the Graph's history) */
+  function onCanvas(){return location.protocol==='about:';}
+  function canvasList(c,cb,err){
+    var id='s'+Math.random().toString(36).slice(2), p=c.src==='probes'?{content:'probes',columns:'objid,name,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens',filter_parentid:'0',count:'*'}:
+      {content:'groups',columns:'objid,group,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens',count:'*'}, tm;
+    function on(e){var d=e.data;if(!d||d.type!=='pm-hist-r'||d.id!==id)return;window.removeEventListener('message',on);clearTimeout(tm);if(d.ok&&d.json)cb(d.json);else err('Map Studio could not read them from PRTG');}
+    window.addEventListener('message',on);
+    try{window.top.postMessage({type:'pm-hist',id:id,path:'/api/table.json',params:p},'*');}catch(e){}
+    tm=setTimeout(function(){window.removeEventListener('message',on);err('no answer from Map Studio');},20000);
+  }
   function siteList(c,cb,err){
+    if(onCanvas()){canvasList(c,cb,err);return;}
     var S=siteStore(), u=c.src==='probes'?'/api/table.json?content=probes&columns=objid,name,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens&filter_parentid=0&count=*':
       '/api/table.json?content=groups&columns=objid,group,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens&count=*', e=S.cache[u], now=Date.now(), p;
     if(e&&e.body){try{cb(JSON.parse(e.body));}catch(x){}}
@@ -151,7 +163,7 @@ window.__MSK["site"]=function(ITEMID,ED){
           '<span style="overflow:hidden;text-overflow:ellipsis">'+esc(x.name)+'</span>'+
           (c.alarms&&x.down?'<b style="flex:none;font-weight:500;font-size:.8em;padding:0 .45em;border-radius:8px;background:#E30613;color:#FFFFFF">'+x.down+'</b>':'')+'</button>';
       }
-      if(live&&!list.length)h+='<span style="opacity:.75">'+(SITEERR?esc((isPublic()?'PRTG does not give the list of sites to a public link':'The sites could not be read from PRTG')+' ('+SITEERR+').'):'Reading the sites\u2026')+'</span>';
+      if(live&&!list.length)h+='<span style="opacity:.75">'+(SITEERR?esc('The sites could not be read ('+SITEERR+').'):'Reading the sites\u2026')+'</span>';
     }
     box.innerHTML=h;
     if(!live)return;

@@ -12,7 +12,7 @@
   var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
   var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false};
-  function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
+  function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
   function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
   function siteCfg(){return eff(clean(R.draft||savedRaw()));}
   /* the JSON comments in the object as PRTG filled them, in their order */
@@ -99,7 +99,7 @@
     Promise.all(urls.map(siteGet)).then(function(b){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
       siteShow(tp,b,sig,name);
-    },function(e){if(seq!==SF.seq||!document.documentElement.contains(root))return;siteNote((isPublic()?'PRTG does not send '+name+'’s data to a public link':'The data of '+name+' could not be read from PRTG')+' ('+String(e&&e.message||e)+'). This shows its own group.');});
+    },function(e){if(seq!==SF.seq||!document.documentElement.contains(root))return;siteNote('The data of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own group.');});
   }
   /* a change in the object's own bar (another kind of count, a tag filter, Follow on or off) builds other calls */
   var kitApply0=kitApply;
@@ -172,7 +172,7 @@
           '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.sensor||'')+'</span>'+
           '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#475569">'+esc(lv)+'</span></a>';
       }).join('')+(n>L.length?'<div style="padding:6px 0;color:#6B7280">and '+(n-L.length)+' more: Open in PRTG</div>':'');
-    }).catch(function(e){var h=box.querySelector('.mss-dh');if(h)h.textContent=(isPublic()?'PRTG does not give this list to a public link':'The sensors could not be read from PRTG')+' ('+String(e&&e.message||e)+').';});
+    }).catch(function(e){var h=box.querySelector('.mss-dh');if(h)h.textContent='The sensors could not be read from PRTG ('+String(e&&e.message||e)+').';});
   }
   function stateOfRaw(v){var n=parseInt(v,10), k;for(k in DRILL)if(DRILL[k].indexOf(n)>-1)return k;return 'unknown';}
   if(siteOk()&&DRILLON){

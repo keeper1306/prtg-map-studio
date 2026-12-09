@@ -3182,7 +3182,7 @@ try{
      1.27.1: also the list of sensors under an object (a Graph's bars), which asks for more columns and every row: before, that request
      was dropped here and the bars never drew on the canvas */
   window.addEventListener('message',function(e){
-    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors)$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas */
+    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors|groups|probes)$/,filter_parentid:/^d{1,9}$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas */
     if(!d||d.type!=='pm-hist'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;
