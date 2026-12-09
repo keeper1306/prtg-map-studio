@@ -14,7 +14,7 @@ known, Map Studio finds them by type and label); /controls/mapview.htm shows the
 Test-only control addresses:
   /__reset?items=<json>&next=<n>   set the items on the map and the next item id
   /__mode?m=<json>                 {"addfail":1} or {"delfail":1} makes that call fail
-  /__state                         the items on the map and every PRTG call made
+  /__state                         the items on the map (each with its lines, 'conns') and every PRTG call made
   /__pic?id=<map>                  the picture saved for that map (404 when none)
 
 Usage: python mock-prtg.py <extension folder> <port>
@@ -191,6 +191,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 store = state['other'].get(q.get('id'), {}) if q.get('id') not in (None, MAIN) else state['items']
                 if sub not in store:
                     return self.send(404, 'no such item')
+                if q.get('addconnection') or q.get('delconnectionto'):   # 2.19.0: a line, kept on the item it starts from (as PRTG)
+                    c = store[sub].setdefault('conns', [])
+                    if q.get('addconnection') and q.get('addconnection') not in c:
+                        c.append(q.get('addconnection'))
+                    if q.get('delconnectionto') in c:
+                        c.remove(q.get('delconnectionto'))
+                    return self.send(200, 'ok')
                 for k in ('left', 'top', 'width', 'height'):
                     store[sub][k] = q.get(k)
                 store[sub]['html'] = q.get('htmlbefore_', '')

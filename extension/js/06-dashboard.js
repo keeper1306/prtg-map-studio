@@ -967,6 +967,7 @@ try{
   canvas.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(a&&canvas.contains(a))e.preventDefault();},true);
   function updateSel(){
     var it=byId(D.sel);
+    lkSoon();
     if(!it){selBox.style.display='none';fbarPlace(null);fenceHandles(null);return;}
     selBox.style.display='block';
     selBox.style.left=it.x+'px';selBox.style.top=it.y+'px';
@@ -989,6 +990,7 @@ try{
       HND[k].style.display=ok?'block':'none';
       HND[k].style.cursor=handleCursor(k,rot)+'-resize';
     });
+    lkH.style.display=(lkOk(it)&&!(Object.keys(MS).length>1))?'block':'none';   /* 2.19.0: the link handle */
     fenceHandles(it);
     fbarPlace(it);
   }
@@ -1004,6 +1006,114 @@ try{
   selBox.appendChild(lnA);selBox.appendChild(lnB);selBox.appendChild(rotH);
   rotH.title='Drag to rotate (Shift snaps to 15\u00B0, double-click to reset)';
   function cvPt(e){var r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/scale,(e.clientY-r.top)/scale];}
+  /* ---------- 2.19.0: PRTG's own lines between objects ----------
+     Each item keeps the ids of the items it has a line to (it.lk), as PRTG keeps them on the item a line starts from. The lines are
+     drawn as PRTG draws them (centre to centre, under the items) in an <svg id="mapsvg">, and the Link style on the canvas restyles
+     them with its own drawing code, as on the map. Publish sends them as PRTG's own lines (07-push.js). */
+  function lkOk(it){
+    if(!it||isLine(it))return false;
+    if(it.type==='prtgobj'&&it.p&&(it.p.tpl==='links'||it.p.tpl==='bg'))return false;   /* invisible on the map */
+    if(it.type==='frame'&&it.p&&(it.p.cellFrame||it.p.layLine||(it.p.group===false&&!it.p.shape)))return false;   /* layout frames and backgrounds */
+    return true;
+  }
+  function lkPairs(){
+    var out=[], seen={};
+    D.items.forEach(function(a){
+      if(!a.lk||!lkOk(a))return;
+      a.lk.forEach(function(bid){
+        var b=byId(bid), k1=a.id+'_'+bid, k2=bid+'_'+a.id;
+        if(!b||!lkOk(b)||b===a||seen[k1]||seen[k2])return;
+        seen[k1]=1;out.push({a:a,b:b});
+      });
+    });
+    return out;
+  }
+  function lkHas(a,b){return !!((a.lk&&a.lk.indexOf(b.id)>=0)||(b.lk&&b.lk.indexOf(a.id)>=0));}
+  function lkAdd(a,b){if(!lkOk(a)||!lkOk(b)||a===b||lkHas(a,b))return false;(a.lk=a.lk||[]).push(b.id);return true;}
+  function lkDel(aid,bid){
+    [byId(aid),byId(bid)].forEach(function(x,i){
+      var o=i?aid:bid;
+      if(x&&x.lk){x.lk=x.lk.filter(function(v){return v!==o;});if(!x.lk.length)delete x.lk;}
+    });
+  }
+  /* a copy keeps only the lines to other copied items (a frame copied with its contents) */
+  function lkRemap(c,map){if(!c.lk)return;c.lk=c.lk.filter(function(v){return map[v]!=null;}).map(function(v){return map[v];});if(!c.lk.length)delete c.lk;}
+  function lkDrop(ids){var s={};ids.forEach(function(i){s[i]=1;});D.items.forEach(function(x){if(x.lk){x.lk=x.lk.filter(function(v){return !s[v];});if(!x.lk.length)delete x.lk;}});}
+  var LKNS='http://www.w3.org/2000/svg', lkSvg=null, lkSel=null, lkRunSig='', lkPend=false;
+  var lkX=el_('button','dlk-x');lkX.type='button';lkX.title='Remove this line (Delete key)';lkX.setAttribute('aria-label','Remove this line');lkX.textContent='×';
+  lkX.addEventListener('mousedown',function(e){e.stopPropagation();e.preventDefault();});
+  lkX.addEventListener('click',function(e){e.stopPropagation();lkRemoveSel();});
+  function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_');lkSel=null;lkDel(+s[0],+s[1]);lkDraw();buildForm();commit();toastDash('Line removed');}
+  function lkCtr(it){return [it.x+it.w/2,it.y+it.h/2];}
+  function lkStyleItem(){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl==='links')return x;}return null;}
+  function lkSoon(){if(lkPend)return;lkPend=true;requestAnimationFrame(function(){lkPend=false;lkDraw();});}
+  function lkDraw(){
+    var P=lkPairs(), ls=lkStyleItem(), i, g, hit;
+    if(!lkSvg||!lkSvg.isConnected){
+      lkSvg=document.createElementNS(LKNS,'svg');lkSvg.id='mapsvg';lkSvg.setAttribute('class','dlk');
+      canvas.insertBefore(lkSvg,canvas.firstChild);
+      lkSvg.addEventListener('mousedown',function(e){
+        var h=e.target.closest&&e.target.closest('.dlk-hit');if(!h||e.button!==0)return;
+        e.stopPropagation();e.preventDefault();
+        select(null);lkSel=h.getAttribute('data-k');lkDraw();
+      });
+    }
+    lkSvg.setAttribute('width',D.w);lkSvg.setAttribute('height',D.h);lkSvg.setAttribute('viewBox','0 0 '+D.w+' '+D.h);
+    [].slice.call(lkSvg.querySelectorAll('line.connectionline,.dlk-hit,.dlk-on')).forEach(function(n){n.parentNode.removeChild(n);});
+    if(lkSel&&!P.some(function(p){return p.a.id+'_'+p.b.id===lkSel;}))lkSel=null;
+    for(i=0;i<P.length;i++){
+      var A=lkCtr(P[i].a), B=lkCtr(P[i].b), k=P[i].a.id+'_'+P[i].b.id, col=(P[i].a.p&&P[i].a.p.target)||(P[i].b.p&&P[i].b.p.target)?'#B8C419':'#9aa4af';
+      g=document.createElementNS(LKNS,'line');
+      g.setAttribute('class','connectionline');g.id='connection_'+k;g.setAttribute('fromsubid',P[i].a.id);g.setAttribute('tosubid',P[i].b.id);
+      g.setAttribute('x1',A[0]);g.setAttribute('y1',A[1]);g.setAttribute('x2',B[0]);g.setAttribute('y2',B[1]);g.setAttribute('stroke',col);g.setAttribute('stroke-width','4');
+      lkSvg.appendChild(g);
+      if(k===lkSel){hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-on');['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});lkSvg.appendChild(hit);}
+      hit=document.createElementNS(LKNS,'line');hit.setAttribute('class','dlk-hit');hit.setAttribute('data-k',k);
+      ['x1','y1','x2','y2'].forEach(function(a){hit.setAttribute(a,g.getAttribute(a));});
+      lkSvg.appendChild(hit);
+    }
+    /* the Link style's own drawing: the same code as on the PRTG map, run once per change of its settings */
+    var sig=ls?JSON.stringify((ls.p&&ls.p.cfg)||{}):'';
+    lkSvg.classList.toggle('styled',!!ls);
+    if(ls&&window.OBJAPI&&OBJAPI.linkRun){if(sig!==lkRunSig||!window.__mls){lkRunSig=sig;OBJAPI.linkRun((ls.p&&ls.p.cfg)||{});}else if(window.__mls.redraw)window.__mls.redraw();}
+    else if(lkRunSig||window.__mls){lkRunSig='';if(window.__mls&&window.__mls.stop)window.__mls.stop();window.__mls=null;}
+    if(lkSel){var q=lkSel.split('_'), a=byId(+q[0]), b=byId(+q[1]), m=[(lkCtr(a)[0]+lkCtr(b)[0])/2,(lkCtr(a)[1]+lkCtr(b)[1])/2];
+      lkX.style.left=m[0]+'px';lkX.style.top=m[1]+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);}
+    else if(lkX.parentNode)lkX.parentNode.removeChild(lkX);
+  }
+  /* the link handle on the selected object: drag it onto another object to join the two with a line */
+  var lkH=el_('div','dh dlkh');selBox.appendChild(lkH);
+  lkH.title='Drag onto another object to join them with a line (published as PRTG’s own line)';
+  lkH.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+  var lkDrag=null;
+  function lkTarget(e,src){
+    var ns=document.elementsFromPoint?document.elementsFromPoint(e.clientX,e.clientY):[], i, n, it;
+    for(i=0;i<ns.length;i++){n=ns[i].closest?ns[i].closest('.ditem'):null;if(!n)continue;it=byId(parseInt(n.getAttribute('data-id'),10));if(it&&it!==src&&lkOk(it))return it;}
+    return null;
+  }
+  lkH.addEventListener('mousedown',function(e){
+    if(e.button!==0)return;var it=byId(D.sel);if(!lkOk(it))return;
+    e.stopPropagation();e.preventDefault();lkDraw();
+    var L=document.createElementNS(LKNS,'line'), c=lkCtr(it);L.setAttribute('class','dlk-rub');L.setAttribute('x1',c[0]);L.setAttribute('y1',c[1]);L.setAttribute('x2',c[0]);L.setAttribute('y2',c[1]);
+    lkSvg.appendChild(L);lkDrag={it:it,L:L,to:null};document.body.classList.add('dlk-dragging');
+  });
+  document.addEventListener('mousemove',function(e){
+    if(!lkDrag)return;
+    var p=cvPt(e), t=lkTarget(e,lkDrag.it), q=t?lkCtr(t):p;
+    lkDrag.L.setAttribute('x2',q[0]);lkDrag.L.setAttribute('y2',q[1]);
+    if(lkDrag.to!==t){var o=lkDrag.to&&nodeOf(lkDrag.to.id);if(o)o.classList.remove('dlk-tgt');lkDrag.to=t;o=t&&nodeOf(t.id);if(o)o.classList.add('dlk-tgt');}
+  });
+  document.addEventListener('mouseup',function(e){
+    if(!lkDrag)return;
+    var d=lkDrag, t=lkTarget(e,d.it), o=d.to&&nodeOf(d.to.id);lkDrag=null;
+    if(o)o.classList.remove('dlk-tgt');document.body.classList.remove('dlk-dragging');
+    if(d.L.parentNode)d.L.parentNode.removeChild(d.L);
+    if(!t){lkDraw();return;}
+    if(lkAdd(d.it,t)){lkDraw();buildForm();commit();toastDash('Line added: it is published as PRTG’s own line');}
+    else{lkDraw();toastDash('These two are already joined');}
+  });
+  DASHAPI.links=function(){return lkPairs().map(function(p){return {a:p.a.id,b:p.b.id};});};
+  document.addEventListener('dashrender',lkSoon);
   /* the points of a selected fence or line: drag one to move it, double-click one to remove it; the numbers pick the side that breaks */
   var fptBox=el_('div','dfpts');selBox.appendChild(fptBox);
   function fenceHandles(it){
@@ -2059,8 +2169,10 @@ try{
         {t:'status',cell:[5,2+i*2,19,2],label:l[0]+' devices (the group of '+l[1].split(':')[0].toLowerCase()+')',cfg:{show:'devices',order:'worst',showTitle:false}}];}).reduce(function(a,b){return a.concat(b);},[]))},
     /* 2.15.0: device pictures (2.14.0) in tiers; the lines between them are PRTG's own, drawn in its Map Designer, and the Link style
        (invisible on the map, top right) styles them */
-    {name:'Network topology',about:'Devices in tiers, joined by PRTG’s own lines',look:'Dashboard dark',slots:[
-      {t:'text',cell:[0,0,20,2],cfg:{kind:'plain',txt:'Network topology',sub:'Draw the lines between the devices in PRTG’s Map Designer',size:26}},
+    /* 2.19.0: the lines come with it (links: pairs of slot numbers) and are published as PRTG's own lines */
+    {name:'Network topology',about:'Devices in tiers, joined by PRTG’s own lines',look:'Dashboard dark',
+     links:[[6,7],[7,8],[8,9],[8,10],[9,10],[9,11],[9,12],[10,12],[10,13],[11,14],[11,15],[12,16],[13,17],[13,18]],slots:[
+      {t:'text',cell:[0,0,20,2],cfg:{kind:'plain',txt:'Network topology',sub:'From the internet down to the sites',size:26}},
       {t:'links',cell:[22,0,2,2],cfg:{}}]
       .concat([['Internet and edge',2],['Core',5],['Distribution',8],['Access and sites',11]].map(function(l){return {t:'shape',cell:[0,l[1],4,2],cfg:{kind:'round',txt:l[0]},keep:{fill:'#24324A',tcolor:'#F1F5F9'}};}))
       .concat([['Internet','cloud-internet',6,2],['Edge router','router',12,2],['Firewall','firewall',18,2],
@@ -2090,7 +2202,7 @@ try{
     if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
     D.items=[];D.sel=null;
     D.layout={id:-1,gap:16,margin:24,custom:tmplLayout(T)};
-    var cells=layCells(), made=0, miss=[], kept=[];
+    var cells=layCells(), made=0, miss=[], kept=[], sid=[];
     T.slots.forEach(function(s,i){
       var before=D.nextId, it;
       addItem(s.t==='mapdir'?'mapdir':'tpl:'+s.t);   /* 2.18.0: the Map directory is Map Studio's own object, not one with a template file */
@@ -2101,9 +2213,10 @@ try{
       /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
          one that needs a sensor keeps the stand-in sensor any new object gets */
       if(s.label&&!/\(a sensor\)/.test(s.label)&&(tplOf(s.t)||{kinds:[]}).kinds.indexOf('g')>=0){it.p.target={id:0,name:'Root'};it.p.targetDefault=true;}
-      layPut(it,cells[i],i);made++;
+      layPut(it,cells[i],i);made++;sid[i]=it.id;
       if(s.keep)kept.push([it,s.keep]);
     });
+    (T.links||[]).forEach(function(q){var a=byId(sid[q[0]]), b=byId(sid[q[1]]);if(a&&b)lkAdd(a,b);});   /* 2.19.0: the template's lines, published as PRTG's own */
     var ML=mapLookOf(T.look);
     lookAll(T.look);D.layLook=T.look;
     /* the template’s own colours on top of its look (the grey process stages); another look for the whole map replaces them */
@@ -2987,7 +3100,7 @@ try{
   document.addEventListener('exchanged',function(){try{buildList();}catch(e){}});
 
   /* ---------- selection and form ---------- */
-  function select(id){D.sel=id;updateSel();buildForm();buildList();}
+  function select(id){lkSel=null;D.sel=id;updateSel();buildForm();buildList();}
   function famOpts(){return Array.prototype.map.call(el.fam.options,function(o){return [o.value,o.textContent];});}
   var WEIGHTS=[['400','Regular'],['500','Medium'],['600','Semibold'],['700','Bold']];
 
@@ -3592,6 +3705,7 @@ try{
     var map={};
     var clones=src.map(function(o){var c=clone(o);c.id=D.nextId++;map[o.id]=c.id;return c;});
     clones.forEach(function(c,i){
+      lkRemap(c,map);
       if(i>0&&c.parent!=null&&map[c.parent]!=null)c.parent=map[c.parent];
       c.x+=20;c.y+=20;
       c.ord=layerOf(c)*100000+(++D.ordSeq);
@@ -3614,6 +3728,7 @@ try{
     CLIP.n++;off=CFG.dashboard.pasteOffset*CLIP.n;
     var clones=CLIP.items.map(function(o){var c=clone(o);c.id=D.nextId++;map[o.id]=c.id;return c;});
     clones.forEach(function(c,i){
+      lkRemap(c,map);
       if(i===0)c.parent=host?host.id:(isBg?null:(byId(root.parent)?root.parent:null));
       else c.parent=(map[c.parent]!=null)?map[c.parent]:null;
       c.x+=off;c.y+=off;
@@ -3633,6 +3748,7 @@ try{
       if(x.p.gb&&rmSet[x.p.gb.id])delete x.p.gb;
     });
     D.items=D.items.filter(function(x){return rm.indexOf(x.id)<0;});
+    lkDrop(rm);   /* 2.19.0: its lines go with it */
     D.sel=null;renderAll();buildForm();commit();
   }
 
@@ -4044,6 +4160,8 @@ try{
     var k=(e.key||'').toLowerCase();
     if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();doUndo();return;}
     if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();doRedo();return;}
+    if(lkSel&&(k==='delete'||k==='backspace')){e.preventDefault();lkRemoveSel();return;}
+    if(lkSel&&k==='escape'){lkSel=null;lkDraw();return;}
     var it=byId(D.sel);
     if((e.ctrlKey||e.metaKey)&&!e.altKey&&k==='v'){e.preventDefault();pasteItem();return;}
     if(!it)return;

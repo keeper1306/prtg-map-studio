@@ -9885,6 +9885,8 @@ try{
     }
   };
   OBJAPI.lookOf=function(n){return lookOf(n);};   /* 1.29.0: a look's colours, for "Look for the whole map" (the map directory keeps them) */
+  /* 2.19.0: the Link style's drawing on Map Studio's canvas, the same code as on the PRTG map (its lines are drawn in #mapsvg there) */
+  OBJAPI.linkRun=function(c){var L=blankLK(), k;c=c||{};for(k in c)if(Object.prototype.hasOwnProperty.call(c,k))L[k]=c[k];mlsRuntime(lkCfg(L));};
   OBJAPI.mapLooks=function(){
     var B={};OBJAPI.bannerLooks().forEach(function(x){B[x[0]]=x[1];});
     var base=LOOKORDER.filter(function(n){return n!=='PRTG default';}).map(function(n){

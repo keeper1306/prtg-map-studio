@@ -948,6 +948,53 @@ async function waitForServer() {
     check('2.18.0: the All maps template puts a title and a Map directory as cards with a sketch and a status dot on each card',
       u218.ok && u218.frame && u218.cards && u218.sketches >= 2 && u218.dots === u218.sketches && u218.md === 1 && u218.cfg, u218);
 
+    /* 2.19.0: lines between objects: the Network topology template brings its lines, drawn in the Link style's look; a line made by
+       dragging the link handle from one object onto another is published as PRTG's own line (addconnection on the item it starts
+       from), removed again with delconnectionto, and Undo puts it back */
+    const u219t = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      DASHAPI.applyTemplate('Network topology'); await wait(400);
+      const svg = document.querySelector('#dcanvas svg#mapsvg');
+      return { pairs: DASHAPI.links().length, lines: svg ? svg.querySelectorAll('line.connectionline').length : 0, styled: !!(svg && svg.classList.contains('styled')),
+        drawn: svg ? svg.querySelectorAll('g.mls-g path').length : 0 };
+    });
+    check('2.19.0: the Network topology template brings 14 lines, drawn on the canvas in the Link style’s look', u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14, u219t);
+    await start();
+    const lkIds = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      DASHAPI.add('tpl:graph'); await wait(300); const a = DASHAPI.selected().id;
+      DASHAPI.add('tpl:graph'); await wait(300); const b = DASHAPI.selected().id;
+      return { a, b };
+    });
+    const nodeBox = (id) => page.evaluate((id) => { const r = document.querySelector('#dcanvas .ditem[data-id="' + id + '"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, id);
+    let nb = await nodeBox(lkIds.b);
+    await page.mouse.move(nb.x, nb.y); await page.mouse.down(); await page.mouse.move(nb.x + 260, nb.y + 220, { steps: 6 }); await page.mouse.up();
+    await page.evaluate((id) => DASHAPI.select(id), lkIds.a);
+    const hb = await page.evaluate(() => { const r = document.querySelector('#dselbox .dlkh').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, shown: r.width > 0 }; });
+    nb = await nodeBox(lkIds.b);
+    await page.mouse.move(hb.x, hb.y); await page.mouse.down(); await page.mouse.move(nb.x, nb.y, { steps: 8 }); await page.mouse.up();
+    const lkCanvas = await page.evaluate(() => ({ pairs: DASHAPI.links(), lines: document.querySelectorAll('#dcanvas svg#mapsvg line.connectionline').length }));
+    await page.evaluate(() => PUSHAPI.review());
+    const lkReview = await page.evaluate(() => (document.querySelector('#pushlist .plines') || {}).textContent || '');
+    r = await push(); s = await state();
+    const lkConns = () => Object.keys(s.items).reduce((a, k) => a.concat((s.items[k].conns || []).map((t) => k + '>' + t)), []);
+    const subs = Object.keys(s.items).sort(), pushed1 = { msg: r.msg, conns: lkConns() };
+    /* remove the line on the canvas (click it, then the x) and publish again: only that line goes */
+    await page.evaluate(() => DASHAPI.deselect());
+    const lkHit = await page.evaluate(() => { const l = document.querySelector('#dcanvas svg#mapsvg .dlk-hit'), r = l.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.click(lkHit.x, lkHit.y);
+    const xShown = await page.evaluate(() => !!document.querySelector('#dcanvas .dlk-x'));
+    await page.click('#dcanvas .dlk-x');
+    r = await push(); s = await state();
+    const pushed2 = { msg: r.msg, conns: lkConns(), pairs: await page.evaluate(() => DASHAPI.links().length) };
+    const lkUn = await undo(); s = await state();
+    const undone = { msg: lkUn, conns: lkConns() };
+    check('2.19.0: a line dragged from the link handle onto another object is published as PRTG’s own line, removed again on its own, and Undo puts it back',
+      hb.shown && lkCanvas.pairs.length === 1 && lkCanvas.lines === 1 && /1 line to draw/.test(lkReview) && /drew 1 line/.test(pushed1.msg) && pushed1.conns.length === 1 && subs.length === 2 &&
+      xShown && /removed 1 line/.test(pushed2.msg) && pushed2.conns.length === 0 && pushed2.pairs === 0 && /put back 1 line/.test(undone.msg) && undone.conns.length === 1 && undone.conns[0] === pushed1.conns[0],
+      { hb, lkCanvas, lkReview, pushed1, pushed2, undone });
+
     /* 2.9.1: a new Graph and a new Gauge start on a remote probe's System Health; a Tile keeps the first sensor found */
     const u291 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), out = {};

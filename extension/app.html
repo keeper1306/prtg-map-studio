@@ -1209,6 +1209,19 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 #dselbox .drot:hover{background:var(--bg-eaf6fd)}
 #dselbox .drot.dn{top:calc(100% + var(--rh,30px))}
 #dselbox .drot.dn:before{top:auto;bottom:100%}
+/* 2.19.0: PRTG's own lines between objects, drawn under the items as PRTG draws them; the handle that makes one */
+#dcanvas svg.dlk{position:absolute;left:0;top:0;z-index:0;overflow:visible;pointer-events:none}
+#dcanvas svg.dlk line.connectionline{stroke-linecap:round}
+#dcanvas svg.dlk.styled line.connectionline{visibility:hidden}
+#dcanvas svg.dlk .dlk-hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+#dcanvas svg.dlk .dlk-on{stroke:var(--bd-cyan2);stroke-width:12;stroke-opacity:.35;stroke-linecap:round}
+#dcanvas svg.dlk .dlk-rub{stroke:var(--bd-cyan2);stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round}
+#dcanvas .ditem.dlk-tgt{outline:3px solid var(--bd-cyan2);outline-offset:2px}
+#dcanvas .dlk-x{position:absolute;z-index:99990;width:26px;height:26px;margin:0;padding:0;border:2px solid var(--bd-ffffff);border-radius:50%;background:var(--bg-e30613);color:var(--fg-ffffff);font:700 17px/1 Arial,sans-serif;cursor:pointer;transform:translate(-50%,-50%) scale(var(--ps,1));box-shadow:0 1px 4px var(--sh-0f172a-35)}
+#dselbox .dlkh{display:none;left:calc(100% + var(--hs)*1.9);top:50%;width:calc(var(--hs)*1.7);height:calc(var(--hs)*1.7);border-color:var(--bd-cyan2);background:var(--bg-cyan2);cursor:crosshair}
+#dselbox .dlkh svg{width:100%;height:100%;display:block;fill:none;stroke:var(--fg-ffffff);stroke-width:2.4;stroke-linecap:round}
+#dselbox .dlkh:hover{background:var(--bg-cyan2);filter:brightness(1.1)}
+body.dlk-dragging,body.dlk-dragging *{cursor:crosshair !important}
 #dselbox[data-rot]:after{content:attr(data-rot);position:absolute;left:50%;top:calc(100% + 10px*var(--ps,1));transform:translateX(-50%) rotate(var(--rd,0deg));background:var(--bg-050f34);color:var(--fg-ffffff);font:600 calc(12px*var(--ps,1))/1 Arial,sans-serif;padding:calc(4px*var(--ps,1)) calc(7px*var(--ps,1));border-radius:calc(4px*var(--ps,1))}
 .addgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .addgrid .btn{padding:8px 6px;font-size:11px}
