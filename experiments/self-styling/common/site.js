@@ -137,6 +137,16 @@
     if(tp&&tp[0]&&tp[0].urls[0])tp[0].urls[0].replace(/[?&](filter_tags=[^&]*)/g,function(x,f){out.push(f);});
     return out;
   }
+  /* 2.21.1: a click anywhere outside the sensor list, or Esc, closes it (owner's request). The handler is made in the top page's own
+     realm, so it keeps working after PRTG replaced the map's page; it listens on the top page and on this page (the map may sit in
+     its own frame, whose clicks the top page does not see) */
+  function drillOut(){
+    try{
+      if(!TOPW.__mssDrillOut)TOPW.__mssDrillOut=new TOPW.Function('e',"var b=document.getElementById('mss-drill');if(!b)return;"+
+        "if(e.type==='keydown'){if(e.key==='Escape')b.remove();return;}if(!b.contains(e.target))b.remove();");
+      [TOPDOC,document].forEach(function(d){if(d.__mssOut)return;d.__mssOut=1;d.addEventListener('mousedown',TOPW.__mssDrillOut,true);d.addEventListener('keydown',TOPW.__mssDrillOut,true);});
+    }catch(e){}
+  }
   function drillOpen(st,at){
     var id=SF.on||root.getAttribute('objectid')||'', name=SF.on?SITE.name:'', D=TOPDOC, old=D.getElementById('mss-drill'), box, r, q, url;
     if(!/^-?\d+$/.test(id))return;
@@ -152,6 +162,9 @@
       '<span title="Close" onclick="var b=document.getElementById(\'mss-drill\');if(b)b.remove();" style="cursor:pointer;font-size:18px;line-height:1;color:#6B7280;padding:0 2px">×</span></div>'+
       '<div class="mss-dl" style="overflow:auto;padding:2px 12px 8px"></div>';
     D.body.appendChild(box);
+    /* 2.21.1: a click anywhere outside the list, or Esc, closes it (owner's request). Made in the top page's own realm, so it keeps
+       working after PRTG replaced the map's page */
+    drillOut();
     r=topRect(at);
     var bw=box.offsetWidth, vw=D.documentElement.clientWidth, vh=D.documentElement.clientHeight, x=Math.min(Math.max(8,r.left),vw-bw-8), y=r.bottom+6;
     if(y+box.offsetHeight>vh-8)y=Math.max(8,r.top-box.offsetHeight-6);
@@ -181,7 +194,7 @@
       if(root.classList.contains('mst-open'))return;   /* while its bar is open, a click picks a colour */
       e.preventDefault();e.stopPropagation();drillOpen(st,e.target.closest('.stile')||e.target);
     });
-    root.classList.add('mss-drillable');
+    root.classList.add('mss-drillable');drillOut();
     if(!document.getElementById('mss-drill-css')){
       var dcs=document.createElement('style');dcs.id='mss-drill-css';
       dcs.textContent='.mss-drillable .stile,.mss-drillable path[class*="c-"]{cursor:pointer}.mss-drillable .stile:hover{filter:brightness(1.06)}';
