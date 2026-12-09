@@ -3,7 +3,38 @@
   var ISTY=[['led','LED'],['dot','Dot'],['glow','Glow dot'],['orb','Soft orb'],['ring','Ring'],['pulse','Pulse'],['badge','Badge'],['glyph','Line icon'],
     ['tile','Tile'],['shield','Shield'],['square','Square'],['diamond','Diamond'],['hexagon','Hexagon'],['corner','Corner tab'],['rbar','Rounded bar'],
     ['sign','Warning sign'],['bars','Signal bars'],['server','Server'],['beacon','Beacon'],['flag','Flag'],['traffic','Traffic light'],
-    ['tlout','Outlined traffic light'],['tlh','Horizontal traffic light'],['ledstrip','LED strip'],['sbar','Status bar'],['heart','Heartbeat'],['pill','Status pill']];
+    ['tlout','Outlined traffic light'],['tlh','Horizontal traffic light'],['ledstrip','LED strip'],['sbar','Status bar'],['heart','Heartbeat'],['pill','Status pill'],
+    ['device','Device picture']];
+  /* 2.14.0: the Device picture style's own choices: a drawing from the pack (search, groups), its kind, light or dark, and how the
+     status shows (a badge in the corner in the status colour, a glow round the drawing, or both) */
+  function dpPicker(U,pop){
+    var w=U.pf(pop,'Picture'), top=el('div'), q=el('input','ps'), g=el('select','ps'), grid=el('div'), none=el('div','pl','No picture matches.');
+    top.style.cssText='display:flex;gap:6px;margin-bottom:6px';q.type='search';q.placeholder='Search, e.g. switch, PLC, SQL';q.style.flex='1 1 auto';
+    g.style.flex='0 0 auto';g.style.width='auto';
+    [['','All groups']].concat(EXP.DPGROUPS.map(function(n,i){return [String(i),n];})).forEach(function(o){var op=el('option');op.value=o[0];op.textContent=o[1];g.appendChild(op);});
+    top.appendChild(q);top.appendChild(g);w.appendChild(top);
+    grid.style.cssText='display:grid;grid-template-columns:repeat(6,58px);gap:4px;max-height:252px;overflow-y:auto;padding:2px';
+    w.appendChild(grid);w.appendChild(none);
+    var btns=EXP.DEVPICS.map(function(p){
+      var b=el('button','shot');b.type='button';b.title=p[1];b.setAttribute('data-v',p[0]);
+      b.style.cssText='width:58px;height:58px;padding:3px;display:flex;align-items:center;justify-content:center';
+      b.innerHTML='<svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true">'+EXP.dpArt({dp:p[0],dpv:'two-tone'},false)+'</svg>';
+      b.__k=(p[0]+' '+p[1]+' '+EXP.DPGROUPS[p[2]]+' '+p[3]).toLowerCase();b.__g=String(p[2]);
+      b.addEventListener('click',function(){U.d.dp=p[0];U.change();U.sync();});
+      grid.appendChild(b);return b;
+    });
+    function filter(){
+      var t=q.value.toLowerCase().split(/\s+/).filter(Boolean), gv=g.value, n=0;
+      btns.forEach(function(b){var ok=(!gv||b.__g===gv)&&t.every(function(x){return b.__k.indexOf(x)>=0;});b.style.display=ok?'':'none';if(ok)n++;});
+      none.style.display=n?'none':'';
+    }
+    q.addEventListener('input',filter);g.addEventListener('change',filter);filter();
+    U.syncs.push(function(){var v=String(U.E().dp||'');btns.forEach(function(b){b.classList.toggle('on',b.getAttribute('data-v')===v);});});
+    U.pfSeg(pop,'Drawing',[['two-tone','Two-tone'],['outline','Outline']],'dpv');
+    U.pfSeg(pop,'Light or dark',[['auto','From the look'],['light','Light'],['dark','Dark']],'dpt');
+    U.pfSeg(pop,'Status',[['badge','Badge'],['glow','Glow'],['both','Both']],'dpb');
+    return w;
+  }
   /* a picture of a style: Map Studio's own file for it, drawn in three states with its own CSS (as Map Studio's gallery does) */
   function iconPic(id){
     var m=modelOf(eff(mix(U0.d,{style:id,text:'none',card:false})));
@@ -24,6 +55,8 @@
     U0=U;
     U.menu(U.r1,'Icon',function(pop){
       pfPics(U,pop,'Style',ISTY,iconPic,'style');
+      var dpw=el('div');pop.appendChild(dpw);dpPicker(U,dpw);
+      showWhen(U,dpw,function(e){return e.style==='device';});
       U.pfSelect(pop,'Text next to it',[['none','Icon only'],['name','Icon and object name'],['word','Icon and status word'],['both','Icon, name and status word']],'text');
       U.pfCheck(pop,'Animate','animate');
       U.pfCheck(pop,'A card behind it (then Looks set the card)','card');
