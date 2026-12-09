@@ -37,7 +37,7 @@
   /* ---------- the shared choice, on the top page ---------- */
   function siteStore(){var w;try{w=window.top;w.document.body.appendChild;}catch(e){w=window;}var S=w.__mssite||(w.__mssite={id:'',name:'',subs:[],cache:{}});if(!S.cache)S.cache={};if(!S.subs)S.subs=[];S.__w=w;return S;}
   function siteKey(){return 'mss-site.'+MAP;}
-  function siteLive(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&!isPublic();}
+  function siteLive(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner();}   /* 2.20.1: on public links too (owner's request); PRTG may refuse the data there */
   /* the site this tab chose on this map, kept over PRTG's reloads (and over a reload of the whole page) */
   function siteRestore(S){
     if(S.map===MAP)return;
@@ -52,7 +52,7 @@
     S.subs.forEach(function(s){try{s.f();}catch(e){}});
   }
   /* the sites: one call for the whole server, shared for 25 s */
-  function siteList(c,cb){
+  function siteList(c,cb,err){
     var S=siteStore(), u=c.src==='probes'?'/api/table.json?content=probes&columns=objid,name,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens&filter_parentid=0&count=*':
       '/api/table.json?content=groups&columns=objid,group,parentid,status_raw,downsens,partialdownsens,warnsens,totalsens&count=*', e=S.cache[u], now=Date.now(), p;
     if(e&&e.body){try{cb(JSON.parse(e.body));}catch(x){}}
@@ -60,7 +60,7 @@
     p=S.__w.fetch(u,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){if(!r.ok)throw new Error('PRTG answered '+r.status);return r.text();});
     S.cache[u]={t:now,p:p,body:e&&e.body};
     p.then(function(b){var x=S.cache[u];if(x&&x.p===p)x.body=b;if(document.documentElement.contains(root)){try{cb(JSON.parse(b));}catch(err){}}},
-      function(){var x=S.cache[u];if(x&&x.p===p){x.p=null;x.t=0;}});
+      function(er){var x=S.cache[u];if(x&&x.p===p){x.p=null;x.t=0;}if(err&&!(x&&x.body)&&document.documentElement.contains(root))err(String(er&&er.message||er));});
   }
   function words(s){return String(s||'').toLowerCase().split(',').map(function(w){return w.replace(/^\s+|\s+$/g,'');}).filter(Boolean);}
   function sitesOf(j,c){
@@ -87,13 +87,12 @@
   }
 
   /* ---------- drawing ---------- */
-  var LAST=null, SITES=null, SUBBED=false;
+  var LAST=null, SITES=null, SUBBED=false, SITEERR='';
   function sample(){return [{id:'s1',name:'Site 1',st:'up',down:0},{id:'s2',name:'Site 2',st:'down',down:3},{id:'s3',name:'Site 3',st:'warning',down:0}];}
   function apply(d){
     var c=eff(clean(d)), box=root.querySelector('.msi-b'), live=siteLive(), S=siteStore(), st;
     LAST=d;
     if(!box)return;
-    if(isPublic()){box.style.display='none';return;}
     st=box.style;
     st.background=rgbaOf(c.fill,c.fillA/100);st.border=c.bw>0?c.bw+'px solid '+c.bcolor:'0';st.borderRadius=Math.min(c.radius,20)+'px';
     st.boxShadow=shadowCss(c.shadow,c.fill);st.color=c.text;st.fontSize=c.size+'px';
@@ -101,7 +100,7 @@
       siteRestore(S);
       if(!SUBBED){SUBBED=true;S.subs=S.subs.filter(function(s){try{return s.r.isConnected;}catch(e){return false;}});S.subs.push({r:root,f:function(){draw(eff(clean(LAST)),SITES||[]);}});
         if(S.id)setTimeout(function(){S.subs.forEach(function(s){if(s.r!==root){try{s.f();}catch(e){}}});},0);}
-      siteList(c,function(j){SITES=sitesOf(j,eff(clean(LAST)));draw(eff(clean(LAST)),SITES);});
+      siteList(c,function(j){SITEERR='';SITES=sitesOf(j,eff(clean(LAST)));draw(eff(clean(LAST)),SITES);},function(m){SITEERR=m;draw(eff(clean(LAST)),SITES||[]);});
       draw(c,SITES||[]);
     }
     else draw(c,sample());
@@ -127,7 +126,7 @@
           '<span style="overflow:hidden;text-overflow:ellipsis">'+esc(x.name)+'</span>'+
           (c.alarms&&x.down?'<b style="flex:none;font-weight:500;font-size:.8em;padding:0 .45em;border-radius:8px;background:#E30613;color:#FFFFFF">'+x.down+'</b>':'')+'</button>';
       }
-      if(live&&!list.length)h+='<span style="opacity:.75">Reading the sites…</span>';
+      if(live&&!list.length)h+='<span style="opacity:.75">'+(SITEERR?esc((isPublic()?'PRTG does not give the list of sites to a public link':'The sites could not be read from PRTG')+' ('+SITEERR+').'):'Reading the sites…')+'</span>';
     }
     box.innerHTML=h;
     if(!live)return;
