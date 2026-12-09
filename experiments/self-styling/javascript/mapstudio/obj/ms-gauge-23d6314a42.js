@@ -626,6 +626,15 @@ window.__MSK["gauge"]=function(ITEMID,ED){
       var lim={wl:null,wh:null,el:null,eh:null};
       if(C.limits==='channel'&&info.limitmode){lim.wl=num(info.limitminwarning);lim.wh=num(info.limitmaxwarning);lim.el=num(info.limitminerror);lim.eh=num(info.limitmaxerror);}
       else if(C.limits==='manual'){if(C.dir==='below'){lim.wl=C.warn;lim.el=C.err;}else{lim.wh=C.warn;lim.eh=C.err;}}
+      /* 2.13.0: a link speed (Mbit/s) shows a traffic value as its share of the link: 0 to 100 %, yellow from 70 % and red from 90 %
+         unless the gauge has its own limits (the channel's limits are in bytes, so they are not used) */
+      if(C.cap>0){
+        var mm=String(txt||'').replace(/,/g,'').match(/([\d.]+)\s*([kMGT]?)bit\/s/i), mb=mm?+mm[1]*({'':1e-6,k:1e-3,m:1,g:1e3,t:1e6}[mm[2].toLowerCase()]):null;
+        val=(mb===null)?null:100*mb/C.cap;min=0;max=100;ranged=true;
+        txt=(val===null)?'':((val< 10?Math.round(val*10)/10:Math.round(val))+' %');
+        if(C.limits!=='manual'||C.dir==='below')lim={wl:null,wh:70,el:null,eh:90};
+        it.sub='of '+(C.cap>=1000?(Math.round(C.cap/100)/10)+' Gbit/s':(Math.round(C.cap*10)/10)+' Mbit/s');
+      }
       var K=C.colors, hasVal=(val!==null);
       var pausedSt=(status===7||status===8||status===9||status===11||status===12), unknownSt=(status===0||status===1||status===2||status===6);
       var color=C.accent;
@@ -785,12 +794,13 @@ window.__MSK["gauge"]=function(ITEMID,ED){
       if(window.console&&console.warn)console.warn('ring gauge:',err);
     }
   }
+  function gCap(v){var mm=String(v==null?'':v).replace(/,/g,'.').match(/^\s*([\d.]+)\s*([kMGT]?)/i);if(!mm||!(+mm[1]>0))return 0;return +mm[1]*({'':1,k:1e-3,m:1,g:1e3,t:1e6}[mm[2].toLowerCase()]);}
   function ringConfig(G,L){
     var track=blend(L.card?L.cardBg:'#FFFFFF',L.text,0.16);
     return {kind:G.kind||'sensor-primary',small:!!G.small,channel:G.channel,channelName:String(G.channelName||'').replace(/["<>\\]/g,''),rangeMode:G.rangeMode,
       min:Number(G.min)||0,max:(Number(G.max)===0&&Number(G.min)===0)?100:Number(G.max),limits:G.limits,dir:G.dir,warn:Number(G.warn)||0,err:Number(G.err)||0,
       shape:G.shape,thick:Math.max(4,Math.min(40,Number(G.thick)||14)),style:G.style,colorMode:G.colorMode,needle:!!G.needle,showMinMax:!!G.showMinMax,glow:!!G.glow,
-      label:G.label,labelText:String(G.labelText||'').replace(/["<>\\]/g,''),
+      label:G.label,labelText:String(G.labelText||'').replace(/["<>\\]/g,''),cap:gCap(G.cap),
       colors:{up:L.c.up,warning:L.c.warning,down:L.c.down,unusual:L.c.unusual,paused:L.c.paused,unknown:L.c.unknown},
       accent:L.accent,track:track,needleColor:L.text,tickColor:(L.muted||L.headColor||L.text)};
   }
@@ -1025,7 +1035,7 @@ function hex(v){
    }
    };
   var BASECLS=["map_object","map_table","pgau_bandwidth_gauge"];
-  var SPEC={"engine":["enum",["prtg","ring"]],"nstyle":["enum",["neon","flat","cyber","amb","clean",""]],"style":["enum",["progress","zones","threshold","gradient","led","solid","speedo"]],"nbg":["enum",["look","dark","light"]],"nscale":["enum",["off","outside","inside"]],"nline":["enum",["off","full","value"]],"npal":["enum",["prtg","cnp"],null,"prtg"],"fit":["bool"],"kind":["enum",["sensor-primary","sensor-all"]],"shape":["enum",["ring","half"]],"thick":["int",4,40],"needle":["bool"],"showMinMax":["bool"],"glow":["bool"],"colorMode":["enum",["status","accent"]]};
+  var SPEC={"engine":["enum",["prtg","ring"]],"nstyle":["enum",["neon","flat","cyber","amb","clean",""]],"style":["enum",["progress","zones","threshold","gradient","led","solid","speedo"]],"nbg":["enum",["look","dark","light"]],"nscale":["enum",["off","outside","inside"]],"nline":["enum",["off","full","value"]],"npal":["enum",["prtg","cnp"],null,"prtg"],"fit":["bool"],"kind":["enum",["sensor-primary","sensor-all"]],"shape":["enum",["ring","half"]],"thick":["int",4,40],"needle":["bool"],"showMinMax":["bool"],"glow":["bool"],"colorMode":["enum",["status","accent"]],"cap":["text",20],"channelName":["text",60]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Minimal dark","Wall display","Brand navy","Dashboard light","Dashboard dark","PRTG default"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -1250,6 +1260,8 @@ function hex(v){
   function modelTweak(m){
     /* PRTG's dial reads "all channels" (data-mapview) only when PRTG draws it, so on the dial the gauge shows the main channel */
     if(m.engine==='prtg')m.kind='sensor-primary';
+    m.channel=String(m.channelName||'').trim()?'name':'primary';   /* 2.13.0 */
+    if(String(m.cap||'').trim()&&m.engine==='prtg'){m.engine='ring';m.kind='sensor-primary';if(!m.style)m.style='progress';}   /* a percentage needs the ring */
     if(m.engine==='ring')m.nstyle='';
   }
   function markupApply(m){
@@ -2133,6 +2145,11 @@ function hex(v){
       U.pfCheck(ring,'Minimum and maximum','showMinMax');
       U.pfCheck(ring,'Glow','glow');
       U.pfSelect(ring,'Colour',[['status','By status'],['accent','Accent']],'colorMode');
+      /* 2.13.0: a traffic sensor as a share of its link (PRTG does not give an interface's speed, so it is typed in) */
+      var lk=el('div');pop.appendChild(lk);
+      pfText(U,lk,'Channel (blank = the main channel)','channelName','Traffic In',60);
+      pfText(U,lk,'Link speed: show the traffic as % of it (1 Gbit/s, or 100 for Mbit/s)','cap','1 Gbit/s',20);
+      U.note(lk,'With a link speed the gauge uses one of the ring faces: yellow from 70 %, red from 90 %.');
       U.syncs.push(function(){
         var e=E(), isRing=(e.engine==='ring');
         dial.style.display=isRing?'none':'';ring.style.display=isRing?'':'none';

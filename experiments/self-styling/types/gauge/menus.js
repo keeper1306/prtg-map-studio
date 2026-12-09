@@ -33,6 +33,11 @@
       U.pfCheck(ring,'Minimum and maximum','showMinMax');
       U.pfCheck(ring,'Glow','glow');
       U.pfSelect(ring,'Colour',[['status','By status'],['accent','Accent']],'colorMode');
+      /* 2.13.0: a traffic sensor as a share of its link (PRTG does not give an interface's speed, so it is typed in) */
+      var lk=el('div');pop.appendChild(lk);
+      pfText(U,lk,'Channel (blank = the main channel)','channelName','Traffic In',60);
+      pfText(U,lk,'Link speed: show the traffic as % of it (1 Gbit/s, or 100 for Mbit/s)','cap','1 Gbit/s',20);
+      U.note(lk,'With a link speed the gauge uses one of the ring faces: yellow from 70 %, red from 90 %.');
       U.syncs.push(function(){
         var e=E(), isRing=(e.engine==='ring');
         dial.style.display=isRing?'none':'';ring.style.display=isRing?'':'none';

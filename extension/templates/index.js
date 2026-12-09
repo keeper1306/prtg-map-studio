@@ -4,7 +4,7 @@ window.MSTPL=[
   {"t":"mapdir","file":"map-studio-map-directory.htm","cat":"Map Studio","name":"Map Studio Map directory - links to every map","title":"Map directory","code":"obj/ms-mapdir-a9afd827e7.js","kinds":[],"w":0,"h":0,"own":true},
   {"t":"bg","file":"map-studio-object-bg.htm","cat":"Map Studio","name":"Map Studio Background - change the map's background with its gear","title":"Background","code":"obj/ms-bg-341df36cb2.js","kinds":[],"w":48,"h":48},
   {"t":"donut","file":"map-studio-object-donut.htm","cat":"Map Studio","name":"Map Studio Donut - style it with its gear","title":"Donut","code":"obj/ms-donut-f8f9001c7d.js","kinds":["d","g","p","s"],"w":340,"h":220},
-  {"t":"gauge","file":"map-studio-object-gauge.htm","cat":"Map Studio","name":"Map Studio Gauge - style it with its gear","title":"Gauge","code":"obj/ms-gauge-dfa49d4ff6.js","kinds":["s"],"w":0,"h":0},
+  {"t":"gauge","file":"map-studio-object-gauge.htm","cat":"Map Studio","name":"Map Studio Gauge - style it with its gear","title":"Gauge","code":"obj/ms-gauge-23d6314a42.js","kinds":["s"],"w":0,"h":0},
   {"t":"geomap","file":"map-studio-object-geomap.htm","cat":"Map Studio","name":"Map Studio Geo map - style it with its gear","title":"Geo map","code":"obj/ms-geomap-e64ab8b7eb.js","kinds":["d","g","p"],"w":0,"h":0},
   {"t":"gif","file":"map-studio-object-gif.htm","cat":"Map Studio","name":"Map Studio Image/GIF - style it with its gear","title":"Image/GIF","code":"obj/ms-gif-3defff5f7c.js","kinds":[],"w":240,"h":180},
   {"t":"graph","file":"map-studio-object-graph.htm","cat":"Map Studio","name":"Map Studio Graph - style it with its gear","title":"Graph","code":"obj/ms-graph-205224d553.js","kinds":["s","d","g","p"],"w":520,"h":300},

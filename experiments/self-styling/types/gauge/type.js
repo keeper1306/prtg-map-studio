@@ -23,7 +23,9 @@ module.exports={
     needle:['bool'],
     showMinMax:['bool'],
     glow:['bool'],
-    colorMode:['enum',['status','accent']]
+    colorMode:['enum',['status','accent']],
+    cap:['text',20],
+    channelName:['text',60]
   },
   fileTweak:function(file){
     /* the ring faces' drawing area, after PRTG's dial, with the same channel data */

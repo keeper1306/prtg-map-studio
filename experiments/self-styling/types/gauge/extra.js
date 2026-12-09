@@ -3,6 +3,8 @@
   function modelTweak(m){
     /* PRTG's dial reads "all channels" (data-mapview) only when PRTG draws it, so on the dial the gauge shows the main channel */
     if(m.engine==='prtg')m.kind='sensor-primary';
+    m.channel=String(m.channelName||'').trim()?'name':'primary';   /* 2.13.0 */
+    if(String(m.cap||'').trim()&&m.engine==='prtg'){m.engine='ring';m.kind='sensor-primary';if(!m.style)m.style='progress';}   /* a percentage needs the ring */
     if(m.engine==='ring')m.nstyle='';
   }
   function markupApply(m){
