@@ -218,36 +218,73 @@ try{
     function al(t){var o={},k;for(k in ALARMS)o[k]=Array.isArray(ALARMS[k])?ALARMS[k].slice():ALARMS[k];o.title=t;return o;}
     function bars(t,n){return {kind:'bars',bsrc:'sensors',sname:n,blab:'sensor',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:t};}
     /* need: s = a sensor (find: which sensor under a picked device), g = what is under a device, group or probe, any = the pick itself */
+    /* 2.12.0: the topics of the owner's dashboard guide (a spreadsheet, 2026-12-08): browse by Devices or by Monitoring goals;
+       each topic has words a search finds it by (device kinds, sensor types, what is measured) */
+    var TRAF=/traffic|bandwidth/i, RESP=/http|web|url|ping|response|dns|ssl|smtp|imap|pop3|sql|query/i;
     var W=[
-      {k:'switch',n:'Switch or router',tmpl:'WAN site map',ic:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01"/>',s:[
+      {g:'Devices',k:'net',n:'Network & Security',sc:'Routers, switches, wireless, firewalls and VoIP',tmpl:'WAN site map',
+       kw:'router switch firewall wireless wlan access point ap controller vpn tunnel voip sip qos jitter snmp traffic uplink port wan',
+       ic:'<rect x="3" y="8" width="18" height="8" rx="2"/><path d="M6.5 12h.01M9.5 12h.01M12.5 12h.01M15.5 12h.01"/>',s:[
         {t:'icon',d:'Status of the device, with its name',need:'any',w:240,h:56,cfg:{text:'both'}},
-        {t:'graph',d:'Busiest ports (bars, by traffic)',need:'g',w:480,h:280,cfg:bars('Busiest ports','Traffic')},
-        {t:'table',d:'Its sensors, worst first',need:'g',w:620,h:340,cfg:{showTitle:true,title:'Sensors'}}]},
-      {k:'traffic',n:'Network traffic',tmpl:'Traffic analysis',ic:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',s:[
-        {t:'donut',d:'Top talkers of a flow sensor (top 10 and Other)',need:'s',find:FLOW,w:380,h:260,cfg:{top:1,showTitle:true,title:'Top talkers'}},
-        {t:'table',d:'Top connections of a flow sensor',need:'s',find:FLOW,w:620,h:340,cfg:{top:'t2',showTitle:true,title:'Top connections'}},
-        {t:'graph',d:'Traffic of a link, live',need:'s',find:[/traffic|bandwidth/i,FLOW],w:520,h:280,cfg:{kind:'sensor',period:0,showTitle:true,title:'Traffic'}}]},
-      {k:'server',n:'Server or VM',tmpl:'Server and virtualization',ic:'<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',s:[
+        {t:'tile',d:'Uplink traffic in and out (type the link speed for a percentage)',need:'s',find:TRAF,w:360,h:170,cfg:{kind:'interface',showTitle:true,title:'Uplink traffic'}},
+        {t:'graph',d:'Busiest ports (bars, by traffic)',need:'g',w:480,h:280,cfg:bars('Busiest ports','Traffic')}]},
+      {g:'Devices',k:'server',n:'Compute & Storage',sc:'Servers, Windows, Linux, hypervisors, storage and backup',tmpl:'Server and virtualization',
+       kw:'server windows linux unix vm virtual hypervisor vmware esxi hyper-v proxmox storage nas san raid backup veeam replication disk cpu memory wmi hardware',
+       ic:'<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',s:[
         {t:'gauge',d:'CPU load (gauge)',need:'s',find:[/cpu (load|usage)/i,/\bcpu\b|processor/i],w:260,h:230,cfg:{showTitle:true,title:'CPU load'}},
         {t:'gauge',d:'Memory (gauge)',need:'s',find:[/physical memory/i,/memory|\bram\b/i],w:260,h:230,cfg:{showTitle:true,title:'Memory'}},
         {t:'tile',d:'Free disk space, red under 10 %',need:'s',find:[/disk free|free disk/i,/\bdisk\b|free space|volume/i],w:260,h:170,cfg:{kind:'stat',tgt:'10',tgtGood:'high',tgtNear:'5',showTitle:true,title:'Free disk space'}}]},
-      {k:'web',n:'Website or service',tmpl:'Executive SLA scorecard',ic:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',s:[
-        {t:'tile',d:'Response time, yellow near 500 ms, red over it',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:260,h:170,cfg:{kind:'stat',tgt:'500',tgtGood:'low',tgtNear:'200',showTitle:true,title:'Response time'}},
-        {t:'graph',d:'Response time, last 2 days',need:'s',find:/http|web|url|ping|response|dns|ssl/i,w:520,h:280,cfg:{kind:'sensor',period:1,showTitle:true,title:'Response time, 2 days'}},
+      {g:'Devices',k:'web',n:'Applications & Data',sc:'Websites, databases, services, cloud and mail',tmpl:'Executive SLA scorecard',
+       kw:'website web http https ssl tls certificate dns database sql oracle mysql postgres service application cloud aws azure mail smtp imap pop3 exchange dicom hl7',
+       ic:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',s:[
+        {t:'tile',d:'Response time, yellow near 500 ms, red over it',need:'s',find:RESP,w:260,h:170,cfg:{kind:'stat',tgt:'500',tgtGood:'low',tgtNear:'200',showTitle:true,title:'Response time'}},
+        {t:'graph',d:'Response time, last 2 days',need:'s',find:RESP,w:520,h:280,cfg:{kind:'sensor',period:1,showTitle:true,title:'Response time, 2 days'}},
         {t:'icon',d:'Up or down, with its name',need:'any',w:240,h:56,cfg:{text:'both'}}]},
-      {k:'room',n:'Room or rack',tmpl:'Data center environment',ic:'<path d="M12 4v10.5"/><circle cx="12" cy="17" r="3"/><path d="M9.5 4h5"/>',s:[
-        {t:'tile',d:'Temperature, red over 27 °C',need:'s',find:/temp/i,w:260,h:170,cfg:{kind:'stat',tgt:'27',tgtGood:'low',tgtNear:'2',showTitle:true,title:'Temperature'}},
-        {t:'tile',d:'Humidity, red over 60 %',need:'s',find:/humid/i,w:260,h:170,cfg:{kind:'stat',tgt:'60',tgtGood:'low',tgtNear:'5',showTitle:true,title:'Humidity'}},
-        {t:'status',d:'Every device as a tile, in its state',need:'g',w:480,h:240,cfg:{show:'devices',order:'name',showTitle:true,title:'Racks'}}]},
-      {k:'ot',n:'Machine or plant (OT)',tmpl:'Process overview (OT)',ic:'<path d="M3 20V10l5 3v-3l5 3v-3l5 3V5h3v15z"/>',s:[
+      {g:'Devices',k:'ot',n:'Industrial & Facilities',sc:'OT, IoT, cameras, UPS, rooms and racks',tmpl:'Process overview (OT)',
+       kw:'ot industrial plant machine plc scada modbus opc mqtt iot iiot camera ups power battery temperature humidity room rack environment facilities',
+       ic:'<path d="M3 20V10l5 3v-3l5 3v-3l5 3V5h3v15z"/>',s:[
         {t:'ind',d:'A machine symbol (pump) in its state',need:'s',find:/./,w:280,h:230,cfg:{kind:'equip',eq:'pump',showTitle:true,title:'Pump'}},
-        {t:'ind',d:'A process value (level, flow, pressure)',need:'s',find:/level|flow|pressure|modbus|opc|mqtt|value|temp/i,w:280,h:200,cfg:{kind:'pv',showTitle:true,title:'Process value'}},
-        {t:'table',d:'Active alarms',need:'g',w:620,h:320,cfg:al('Active alarms')}]},
-      {k:'site',n:'A whole site or group',tmpl:'MSP customer overview',ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
+        {t:'tile',d:'Temperature, red over 27 °C',need:'s',find:/temp/i,w:260,h:170,cfg:{kind:'stat',tgt:'27',tgtGood:'low',tgtNear:'2',showTitle:true,title:'Temperature'}},
+        {t:'status',d:'Every device as a tile, in its state',need:'g',w:480,h:240,cfg:{show:'devices',order:'name',showTitle:true,title:'Devices'}}]},
+      {g:'Devices',k:'enduser',n:'End-user Devices',sc:'Printers',tmpl:'',
+       kw:'printer toner paper supplies queue print',
+       ic:'<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 14h10v6H7z"/>',s:[
+        {t:'icon',d:'Status of the printer, with its name',need:'any',w:240,h:56,cfg:{text:'both'}},
+        {t:'tile',d:'Supplies (toner, paper) as chips',need:'s',find:[/toner|supply|supplies|paper|cartridge/i,/printer/i],w:420,h:170,cfg:{kind:'chipsfit',showTitle:true,title:'Supplies'}},
+        {t:'table',d:'Its sensors, worst first',need:'g',w:620,h:300,cfg:{showTitle:true,title:'Printers'}}]},
+      {g:'Monitoring goals',k:'avail',n:'Availability',sc:'Is it up? Works for every kind of device',tmpl:'NOC wallboard',
+       kw:'availability up down reachability ping uptime status sla online',
+       ic:'<circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.3 2.3 4.7-5"/>',s:[
+        {t:'status',d:'Every device as a tile, in its state',need:'g',w:480,h:240,cfg:{show:'devices',order:'worst',showTitle:true,title:'Availability'}},
         {t:'status',d:'Sensors by status (counts)',need:'g',w:480,h:180,cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:true,title:'Sensors by status'}},
+        {t:'icon',d:'Up or down, with its name',need:'any',w:240,h:56,cfg:{text:'both'}}]},
+      {g:'Monitoring goals',k:'traffic',n:'Traffic & flow',sc:'Interfaces, VPN, NetFlow, IPFIX and sFlow',tmpl:'Traffic analysis',
+       kw:'traffic bandwidth flow netflow ipfix sflow jflow sniffer interface link vpn top talkers qos throughput',
+       ic:'<path d="M4 9h13l-3-3M20 15H7l3 3"/>',s:[
+        {t:'graph',d:'Traffic of a link, in and out',need:'s',find:[TRAF,FLOW],w:520,h:280,cfg:{kind:'sensor',period:0,showTitle:true,title:'Traffic'}},
+        {t:'tile',d:'In and out now (type the link speed for a percentage)',need:'s',find:TRAF,w:360,h:170,cfg:{kind:'interface',showTitle:true,title:'Link'}},
+        {t:'donut',d:'Top talkers of a flow sensor (top 10 and Other)',need:'s',find:FLOW,w:380,h:260,cfg:{top:1,showTitle:true,title:'Top talkers'}}]},
+      {g:'Monitoring goals',k:'perf',n:'Performance',sc:'What is slower, hotter or busier than it should be',tmpl:'Server and virtualization',
+       kw:'performance cpu load memory latency response time slow busy hot top busiest',
+       ic:'<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-5"/>',s:[
+        {t:'graph',d:'Busiest CPUs (bars)',need:'g',w:480,h:280,cfg:bars('Busiest CPUs','CPU')},
+        {t:'gauge',d:'CPU load (gauge)',need:'s',find:[/cpu (load|usage)/i,/\bcpu\b|processor/i],w:260,h:230,cfg:{showTitle:true,title:'CPU load'}},
+        {t:'graph',d:'Response time, last 2 days',need:'s',find:RESP,w:520,h:280,cfg:{kind:'sensor',period:1,showTitle:true,title:'Response time, 2 days'}}]},
+      {g:'Monitoring goals',k:'cap',n:'Capacity & deadlines',sc:'Free space, certificates, licenses and backup age',tmpl:'',
+       kw:'capacity free space disk storage headroom certificate ssl expiry expire days left license backup age deadline',
+       ic:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',s:[
+        {t:'graph',d:'Least free disk space (bars, lowest first)',need:'g',w:480,h:280,cfg:{kind:'bars',bsrc:'sensors',sname:'Disk',blab:'sensor',bcolor:'limits',bmax:5,bord:'low',showTitle:true,title:'Least free disk space'}},
+        {t:'tile',d:'Days until the certificate expires, red under 14',need:'s',find:[/ssl certificate|certificate/i],w:260,h:170,cfg:{kind:'stat',tgt:'14',tgtGood:'high',tgtNear:'16',showTitle:true,title:'Certificate'}},
+        {t:'tile',d:'Free disk space, red under 10 %',need:'s',find:[/disk free|free disk/i,/\bdisk\b|free space|volume/i],w:260,h:170,cfg:{kind:'stat',tgt:'10',tgtGood:'high',tgtNear:'5',showTitle:true,title:'Free disk space'}}]},
+      {g:'Monitoring goals',k:'site',n:'Inventory & topology',sc:'Sites, groups, racks and how they hang together',tmpl:'MSP customer overview',
+       kw:'inventory topology site group hierarchy tree customer location dependency map directory',
+       ic:'<rect x="9" y="3.5" width="6" height="5" rx="1"/><rect x="3" y="15.5" width="6" height="5" rx="1"/><rect x="15" y="15.5" width="6" height="5" rx="1"/><path d="M12 8.5v3.5M6 15.5V12h12v3.5"/>',s:[
         {t:'sunburst',d:'Every group and device in one picture',need:'g',w:420,h:440,cfg:{showTitle:true,title:'Status of all groups and devices'}},
+        {t:'status',d:'Every device as a tile, in its state',need:'g',w:480,h:240,cfg:{show:'devices',order:'name',showTitle:true,title:'Devices'}},
         {t:'donut',d:'Sensor states (donut)',need:'g',w:380,h:240,cfg:{mode:'all',showTitle:true,title:'Sensor states'}}]},
-      {k:'alarms',n:'Only alarms',tmpl:'NOC wallboard',ic:'<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/>',s:[
+      {g:'Monitoring goals',k:'alarms',n:'Alarms & incidents',sc:'What needs action now, in the picked group or all of PRTG',tmpl:'NOC wallboard',
+       kw:'alarm alarms incident warning down error acknowledged noc problems',
+       ic:'<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5h.01"/>',s:[
         {t:'table',d:'Unacknowledged alarms, oldest first',need:'g',w:680,h:360,cfg:al('Unacknowledged alarms, oldest first')},
         {t:'status',d:'Down, warning and unusual (counts)',need:'g',w:420,h:160,cfg:{tiles:['down','warning','unusual'],cap:'of',showTitle:true,title:'Alarms'}},
         {t:'donut',d:'Alarms by state (donut)',need:'g',w:380,h:240,cfg:{mode:'alarms',showTitle:true,title:'Alarms by state'}}]}
@@ -255,11 +292,11 @@ try{
     function tplT(t){return (window.MSTPL||[]).filter(function(T){return T.t===t;})[0]||null;}
     var KIND={sensor:'s',device:'d',group:'g',probe:'p'};
     function sv(p){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+p+'</svg>';}
-    var box=document.createElement('section');box.id='wantbox';box.setAttribute('aria-label','What do you want to show?');
-    box.innerHTML='<button type="button" class="wb-h" aria-expanded="true"><span>What do you want to show?</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>'+
-      '<div class="wb-body"><div class="wb-grid" role="list"></div><div class="wb-sug" hidden></div></div>';
+    var box=document.createElement('section');box.id='wantbox';box.setAttribute('aria-label','Choose what to monitor');
+    box.innerHTML='<button type="button" class="wb-h" aria-expanded="true"><span>Choose what to monitor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>'+
+      '<div class="wb-body"><input type="search" class="wb-q" placeholder="Search: router, SQL, certificate, toner ..." aria-label="Search the topics"><div class="wb-grid"></div><div class="wb-none" hidden>No topic matches. Try a device kind or a sensor type.</div><div class="wb-sug" hidden></div></div>';
     pane.insertBefore(box,build);
-    var head=box.querySelector('.wb-h'), body=box.querySelector('.wb-body'), grid=box.querySelector('.wb-grid'), sug=box.querySelector('.wb-sug'), cur=null, busy=false;
+    var head=box.querySelector('.wb-h'), body=box.querySelector('.wb-body'), grid=box.querySelector('.wb-grid'), qin=box.querySelector('.wb-q'), none=box.querySelector('.wb-none'), sug=box.querySelector('.wb-sug'), cur=null, busy=false;
     function fold(on,save){box.classList.toggle('folded',on);head.setAttribute('aria-expanded',on?'false':'true');body.hidden=on;if(save)try{localStorage.setItem(FKEY,on?'1':'0');}catch(e){}}
     var f0=false;try{f0=localStorage.getItem(FKEY)==='1';}catch(e){}
     fold(f0,false);
@@ -267,8 +304,10 @@ try{
     /* a tile below is used: the panel makes room (the tiles stay pinned under the header, and what a tile opens is under them) */
     var ag=build.querySelector('.addgrid');
     if(ag)ag.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('.btn')&&!box.classList.contains('folded'))fold(true,false);},true);
+    var lastG=null;
     W.forEach(function(w){
-      var b=document.createElement('button');b.type='button';b.className='wb-c';b.setAttribute('role','listitem');b.setAttribute('data-want',w.k);
+      if(w.g!==lastG){lastG=w.g;var gh=document.createElement('div');gh.className='wb-g';gh.setAttribute('data-g',w.g);gh.textContent=w.g;grid.appendChild(gh);}
+      var b=document.createElement('button');b.type='button';b.className='wb-c';b.setAttribute('data-want',w.k);b.setAttribute('data-g',w.g);b.title=w.sc;
       b.innerHTML=sv(w.ic)+'<span></span>';b.querySelector('span').textContent=w.n;
       b.addEventListener('click',function(){
         cur=(cur===w)?null:w;
@@ -276,6 +315,17 @@ try{
         draw();
       });
       grid.appendChild(b);
+    });
+    /* the search: every word typed must be found in the topic's name, scope or its words */
+    qin.addEventListener('input',function(){
+      var ws=qin.value.toLowerCase().split(/\s+/).filter(Boolean), shown={}, n=0;
+      W.forEach(function(w){
+        var hay=(w.n+' '+w.sc+' '+w.kw).toLowerCase(), ok=ws.every(function(x){return hay.indexOf(x)>=0;}), b=grid.querySelector('.wb-c[data-want="'+w.k+'"]');
+        b.hidden=!ok;if(ok){shown[w.g]=1;n++;}
+      });
+      [].forEach.call(grid.querySelectorAll('.wb-g'),function(h){h.hidden=!shown[h.getAttribute('data-g')];});
+      none.hidden=n>0;
+      if(n===1&&ws.length){var one=W.filter(function(w){return !grid.querySelector('.wb-c[data-want="'+w.k+'"]').hidden;})[0];if(cur!==one){cur=one;draw();}}
     });
     function picked(){try{return window.PUSHAPI&&PUSHAPI.treePicked?PUSHAPI.treePicked():null;}catch(e){return null;}}
     function whereText(){
@@ -286,6 +336,7 @@ try{
       [].forEach.call(grid.children,function(b){b.classList.toggle('on',!!cur&&b.getAttribute('data-want')===cur.k);b.setAttribute('aria-pressed',cur&&b.getAttribute('data-want')===cur.k?'true':'false');});
       sug.hidden=!cur;sug.innerHTML='';
       if(!cur)return;
+      var sc=document.createElement('div');sc.className='wb-sc';sc.textContent=cur.n+': '+cur.sc;sug.appendChild(sc);
       var h=document.createElement('div');h.className='wb-where';h.textContent=whereText();sug.appendChild(h);
       cur.s.forEach(function(s){
         var T=tplT(s.t), r=document.createElement('div'), ad=document.createElement('button');
@@ -302,9 +353,10 @@ try{
       var row=document.createElement('div');row.className='wb-foot';
       var all=document.createElement('button');all.type='button';all.className='btn sm';all.textContent='Add all '+cur.s.length;
       all.addEventListener('click',function(){addSome(cur.s);});
-      var tl=document.createElement('button');tl.type='button';tl.className='wb-tmpl';tl.textContent='Or start from the template “'+cur.tmpl+'” →';
-      tl.addEventListener('click',function(){if(DASHAPI.applyTemplate&&DASHAPI.applyTemplate(cur.tmpl))fold(true,true);});
-      row.appendChild(all);row.appendChild(tl);sug.appendChild(row);
+      row.appendChild(all);
+      if(cur.tmpl){var tl=document.createElement('button');tl.type='button';tl.className='wb-tmpl';tl.textContent='Or start from the template “'+cur.tmpl+'” →';
+        tl.addEventListener('click',function(){if(DASHAPI.applyTemplate&&DASHAPI.applyTemplate(cur.tmpl))fold(true,true);});row.appendChild(tl);}
+      sug.appendChild(row);
     }
     document.addEventListener('treepick',function(){var h=sug.querySelector('.wb-where');if(h&&cur)h.textContent=whereText();});
     /* where one suggestion goes: the pick itself, the first entry above it of a kind the object takes, or a sensor found under it */

@@ -873,7 +873,14 @@ async function waitForServer() {
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
       DASHAPI.clear && DASHAPI.clear();
       const box = document.getElementById('wantbox'), open0 = !box.classList.contains('folded'), n0 = DASHAPI.objectLayout().length;
-      const choices = [].map.call(box.querySelectorAll('.wb-c'), (b) => b.textContent).join('|');
+      const choices = [].map.call(box.querySelectorAll('.wb-c'), (b) => b.textContent).join('|'), groups = box.querySelectorAll('.wb-g').length;
+      const q = box.querySelector('.wb-q'), vis = () => [].filter.call(box.querySelectorAll('.wb-c'), (b) => !b.hidden);
+      q.value = 'certificate ssl'; q.dispatchEvent(new Event('input'));
+      const q1 = vis().length === 2 ? 'two' : (vis()[0] && vis()[0].getAttribute('data-want'));
+      q.value = 'sql'; q.dispatchEvent(new Event('input')); const q1b = vis().map((b) => b.getAttribute('data-want')).join();
+      q.value = ''; q.dispatchEvent(new Event('input')); const q0 = vis().length;
+      box.querySelector('.wb-c[data-want="web"]').click(); if (box.querySelector('.wb-c.on')) box.querySelector('.wb-c.on').click();
+      const card = /Choose what to monitor/.test(document.querySelector('#dempty [data-go="want"]').textContent);
       PUSHAPI.treePicked = () => ({ id: 2100, name: 'web01', type: 'device', up: [{ id: 50, name: 'Servers', type: 'group' }, { id: 0, name: 'Root', type: 'group' }] });
       PUSHAPI.sensorsUnder = (id) => Promise.resolve(id === 2100 ? [{ id: 9001, name: 'CPU Load on web01', sname: 'CPU Load', type: 'WMI CPU Load' }, { id: 9002, name: 'Memory on web01', sname: 'Memory', type: 'WMI Memory' }] : []);
       box.querySelector('.wb-c[data-want="server"]').click();
@@ -888,10 +895,10 @@ async function waitForServer() {
       const folded = box.classList.contains('folded');
       document.getElementById('dempty').hidden = false;
       document.querySelector('#dempty [data-go="want"]').click();
-      return { open0, choices, where, rows, its, sel: !!sel, overlap, nodes: r.length, folded, reopened: !box.classList.contains('folded') };
+      return { open0, choices, groups, q1: q1b, q0, q1x: q1, card, where, rows, its, sel: !!sel, overlap, nodes: r.length, folded, reopened: !box.classList.contains('folded') };
     });
     check('2.7.0: What do you want to show? sets up the suggested objects on the picked device’s sensors (stand-in when none matches), on free spots, folds after Add, and the start card opens it again',
-      u27.open0 && u27.choices.split('|').length === 8 && /web01/.test(u27.where) && u27.rows === 3 && u27.its.length === 3 &&
+      u27.open0 && u27.choices.split('|').length === 11 && u27.q1 === 'web' && u27.q0 === 11 && u27.groups === 2 && u27.card && /web01/.test(u27.where) && u27.rows === 3 && u27.its.length === 3 &&
       u27.its[0].t === 'gauge' && String(u27.its[0].tg) === '9001' && u27.its[1].t === 'gauge' && String(u27.its[1].tg) === '9002' && u27.its[2].t === 'tile' && (u27.its[2].dflt || String(u27.its[2].tg) === '0') && u27.its[0].slot === 'CPU load (a sensor)' &&
       u27.its[0].title === 'CPU load' && /a sensor/.test(u27.its[2].slot) && !u27.sel && u27.nodes === 3 && !u27.overlap && u27.folded && u27.reopened, u27);
 
