@@ -254,7 +254,14 @@ try{
   function storeWarn(){return S.storeFail?' Warning: this browser could not save its record of what was done (its storage for this extension may be full). The next push may add these items again instead of updating them, and Undo may not know about this one.':'';}
   function entryAdded(e){return e.added||e.subids||[];}       /* pushes made by earlier versions only recorded what they added */
   function entryCount(e){return entryAdded(e).length+(e.updated||[]).length+(e.removed||[]).length+(e.lkAdded||[]).length+(e.lkRemoved||[]).length;}
-  function undoCount(e){return entryAdded(e).length+(e.updated||[]).filter(function(u){return u.before;}).length+(e.lkAdded||[]).length+(e.lkRemoved||[]).length;}   /* what Undo can reverse: deleted items cannot be brought back */
+  function undoCount(e){return entryAdded(e).length+(e.updated||[]).filter(function(u){return u.before;}).length+(e.lkAdded||[]).length+(e.lkRemoved||[]).length+(e.removed||[]).filter(function(r){return r.back;}).length;}   /* what Undo can reverse: since 2.23.3 a replaced or deleted item comes back when its record says how (back) */
+  /* 2.23.3: what Undo needs to put an item back after a publish replaced or deleted it: its file and target, everything sent to it,
+     and its lines (by the canvas ids of their two ends). Items published before Map Studio kept their file and target cannot. */
+  function backOf(rec,id){
+    var r=rec.items[id];
+    if(!r||!r.obj||!r.sent)return null;
+    return {id:id,name:r.name,type:r.type,obj:r.obj,sent:r.sent,links:(rec.links||[]).filter(function(h){return (String(h.a)===String(id)||String(h.b)===String(id))&&lkValid(rec,h);}).map(function(h){return {a:h.a,b:h.b};})};
+  }
   function mapId(){return $('pushmap').value;}
   function mapName(){var o=$('pushmap').options[$('pushmap').selectedIndex];return o?o.textContent:'';}
   function lastPush(){var h=loadHist(),i;for(i=h.length-1;i>=0;i--){if(sameTarget(h[i])&&undoCount(h[i]))return h[i];}return null;}
@@ -1024,10 +1031,10 @@ try{
         addOne(it).then(function(){counts.added++;k++;setTimeout(next,CFG.push.pauseMs);},fail);
       }else if(w.kind==='replace'){
         /* the new item is added first and the old one deleted only once that worked, so a failed add never leaves the map without the item */
-        var oldSub=it.subid;
+        var oldSub=it.subid, back=backOf(rec,it.id);   /* 2.23.3: read before addOne writes the new copy's record */
         addOne(it).then(function(){
           return http('GET','/api/deletesubobject.htm',{id:id,subid:oldSub}).then(function(){
-            entry.removed.push({id:it.id,subid:oldSub,name:it.name});
+            entry.removed.push({id:it.id,subid:oldSub,name:it.name,back:back,replaced:true});
           },function(err){
             var e2=new Error('The new \u201C'+it.name+'\u201D was added, but PRTG did not delete the old one (item '+oldSub+'): '+String(err&&err.message||err).replace(/\.$/,'')+'. If it is still on the map, delete it in PRTG.');
             e2.status=err&&err.status;e2.oldLeft=true;throw e2;
@@ -1039,35 +1046,39 @@ try{
           rec.items[it.id].sent=fullSet(it);rec.items[it.id].name=it.name;putRec(rec);counts.updated++;k++;next();
         },fail);
       }else{
+        var back2=backOf(rec,w.r.id);
         http('GET','/api/deletesubobject.htm',{id:id,subid:w.r.subid}).then(function(){
-          delete rec.items[w.r.id];putRec(rec);entry.removed.push({id:w.r.id,subid:w.r.subid,name:w.r.name});counts.removed++;k++;next();
+          delete rec.items[w.r.id];putRec(rec);entry.removed.push({id:w.r.id,subid:w.r.subid,name:w.r.name,back:back2});counts.removed++;k++;next();
         },fail);
       }
     })();
   }
-  /* undo: updates go back to what was there before, added items are deleted. Items a push deleted cannot be brought back. */
+  /* undo: updates go back to what was there before, added items are deleted, and (2.23.3) items the push replaced or deleted are
+     added again with their file, target, settings and lines. Older pushes did not keep that: their deleted items cannot come back. */
   function undo(){
     var lp=lastPush();if(!lp)return;
     var id=mapId(), rec=getRec(), ups=(lp.updated||[]).filter(function(u){return u.before;}).slice().reverse(), adds=entryAdded(lp).slice().reverse();
     var reverted=0, removed=0, failedUps=[], failedAdds=[], broke=false;
+    var backs=(lp.removed||[]).filter(function(r){return r.back;}).slice().reverse(), restored=0, failedBacks=[], lkMiss=0;
     var lkA=(lp.lkAdded||[]).slice(), lkR=(lp.lkRemoved||[]).slice(), lkDone=0, lkGone=0, failedLk=null;   /* 2.19.0: the lines first, while their items are still there */
     S.busy=true;S.storeFail=false;goOff();$('pushlist').hidden=true;S.reviewed=null;S.cls=null;result('undo','busy','Putting the map back\u2026');updateButtons();resultShow();
     function finish(){
       var h=loadHist(), k=-1, i;
       for(i=0;i<h.length;i++){if(h[i].at===lp.at&&h[i].srv===lp.srv&&String(h[i].map)===String(lp.map)){k=i;break;}}
-      var left=failedUps.length+failedAdds.length+(failedLk?failedLk.a.length+failedLk.r.length:0);
+      var left=failedUps.length+failedAdds.length+(failedLk?failedLk.a.length+failedLk.r.length:0)+failedBacks.length;
       if(k>-1){
-        if(left){h[k].updated=failedUps;if(h[k].added)h[k].added=failedAdds;else h[k].subids=failedAdds;h[k].removed=[];h[k].lkAdded=failedLk?failedLk.a:[];h[k].lkRemoved=failedLk?failedLk.r:[];}
+        if(left){h[k].updated=failedUps;if(h[k].added)h[k].added=failedAdds;else h[k].subids=failedAdds;h[k].removed=failedBacks;h[k].lkAdded=failedLk?failedLk.a:[];h[k].lkRemoved=failedLk?failedLk.r:[];}
         else h.splice(k,1);
         saveHist(h);
       }
       S.busy=false;
       var msg;
-      if(left)msg='Undone '+(reverted+removed+lkDone)+' of '+(reverted+removed+lkDone+left)+'. '+left+' could not be undone; try again.';
+      var lost=(lp.removed||[]).filter(function(r){return !r.back;}).length;
+      if(left)msg='Undone '+(reverted+removed+lkDone+restored)+' of '+(reverted+removed+lkDone+restored+left)+'. '+left+' could not be undone; try again.';
       else if(addsOnly(lp))msg='Removed '+removed+(removed===1?' item':' items')+' from \u201C'+mapName()+'\u201D.';
       else{
-        var parts=[];if(reverted)parts.push('reverted '+reverted+(reverted===1?' update':' updates'));if(removed)parts.push('removed '+removed+(removed===1?' added item':' added items'));if(lkGone)parts.push('removed '+lkGone+(lkGone===1?' line':' lines'));if(lkDone-lkGone)parts.push('put back '+(lkDone-lkGone)+((lkDone-lkGone)===1?' line':' lines'));
-        msg='Undone: '+parts.join(', ')+'.'+((lp.removed||[]).length?' '+(lp.removed.length)+(lp.removed.length===1?' item that push deleted was':' items that push deleted were')+' not restored.':'');
+        var parts=[];if(reverted)parts.push('reverted '+reverted+(reverted===1?' update':' updates'));if(removed)parts.push('removed '+removed+(removed===1?' added item':' added items'));if(restored)parts.push('put back '+restored+(restored===1?' replaced or deleted item':' replaced or deleted items'));if(lkGone)parts.push('removed '+lkGone+(lkGone===1?' line':' lines'));if(lkDone-lkGone)parts.push('put back '+(lkDone-lkGone)+((lkDone-lkGone)===1?' line':' lines'));
+        msg='Undone: '+parts.join(', ')+'.'+(lost?' '+lost+(lost===1?' item that push deleted was':' items that push deleted were')+' not restored (published before Map Studio 2.23.3 kept what it needs).':'')+(lkMiss?' '+lkMiss+(lkMiss===1?' line':' lines')+' of the items put back could not be drawn again: draw '+(lkMiss===1?'it':'them')+' in PRTG\u2019s Map Designer.':'');
       }
       try{DASHAPI.markDraft();}catch(e){}   /* what is on the canvas is no longer what is on the map */
       say(msg+storeWarn(),(left||S.storeFail)?'err':'ok');result('undo',left?'err':(S.storeFail?'warn':'ok'),msg+storeWarn());updateButtons();resultShow();
@@ -1099,8 +1110,35 @@ try{
         },function(){failedAdds=adds.slice();finish();});
         return;
       }
+      /* 2.23.3: the items the push replaced or deleted, added again as they were (after their new copies are gone) */
+      if(backs.length){
+        restoreOne(backs[0].back).then(function(){restored++;backs.shift();next();},function(){failedBacks=backs.slice().reverse();finish();});
+        return;
+      }
       finish();
     })();
+    function restoreOne(bk){
+      var v=bk.sent, sub, had=rec.items[bk.id];
+      /* an earlier Undo that stopped after the add (no settings yet): finish that item, never add a second copy */
+      var add=(had&&had.subid&&!had.sent)?Promise.resolve('<div subid="'+had.subid+'"></div>'):
+        http('POST','/api/addobjecttomap.htm',{objectid:bk.obj.target,top:v.top,left:v.left,id:id,width:v.width,height:v.height,mapobject_:bk.obj.value,noautoposition:1,result:'html'});
+      return add.then(function(resp){
+        sub=itemId(resp);
+        if(!sub)throw new Error('PRTG added an item but did not say which one.');
+        rec.items[bk.id]={subid:sub,name:bk.name,type:bk.type,sent:null,obj:bk.obj};putRec(rec);
+        return editCall(id,sub,v);
+      }).then(function(){
+        rec.items[bk.id].sent=v;putRec(rec);
+        /* its lines, where both ends are on the map (the other end may come back next: its own lines list has this one too) */
+        return (bk.links||[]).reduce(function(p,l){return p.then(function(){
+          var h={a:l.a,b:l.b,sa:lkSub(rec,l.a),sb:lkSub(rec,l.b)};
+          if(!h.sa||!h.sb||(rec.links||[]).some(function(x){return lkValid(rec,x)&&lkSame(x,h);}))return;
+          return http('POST','/api/editmapobject.htm',{id:id,subid:h.sa,addconnection:h.sb}).then(function(){
+            rec.links=(rec.links||[]).concat([h]);putRec(rec);
+          },function(){lkMiss++;});
+        });},Promise.resolve());
+      });
+    }
   }
   function forget(){
     if(!S.forgetArm){

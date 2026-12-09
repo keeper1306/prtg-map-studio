@@ -88,7 +88,44 @@ async function waitForServer() {
     check('replace adds before it deletes', JSON.stringify(calls(s.log)) === JSON.stringify(['addobjecttomap[b.htm]', 'editmapobject(10)', 'deletesubobject(5)']), calls(s.log));
     check('replace leaves only the new item', JSON.stringify(Object.keys(s.items)) === '["10"]', s.items);
     const undoMsg = await undo(); const s2 = await state();
-    check('Undo after replace removes the new item', Object.keys(s2.items).length === 0 && /removed 1 added item/.test(undoMsg), { undoMsg, items: s2.items });
+    /* 2.23.3: and puts the old one back, with its own file, target, place and code (before, the map was left without it) */
+    const rback = Object.values(s2.items)[0] || {}, it0 = info.it;
+    check('Undo after replace removes the new item and puts the old one back (2.23.3)', Object.keys(s2.items).length === 1 && !s2.items['10'] &&
+      rback.file === 'a.htm' && rback.target === '3001' && rback.left === String(it0.left) && rback.top === String(it0.top) && rback.width === String(it0.width) &&
+      /removed 1 added item/.test(undoMsg) && /put back 1 replaced or deleted item/.test(undoMsg), { undoMsg, items: s2.items });
+    const u2 = await page.evaluate(() => ({ undo: !document.getElementById('pushundo').disabled, rec: Object.values(JSON.parse(localStorage.getItem('prtgMapTool.sync') || '{}'))[0] }));
+    check('after that Undo, the old item is remembered again and nothing is left to undo', !u2.undo && u2.rec && Object.values(u2.rec.items).some((r) => r.subid === Object.keys(s2.items)[0] && r.sent && r.obj.value === 'a.htm'), u2);
+
+    /* 2.23.3: a replaced item with a line to another item: Undo draws the line again from the item put back */
+    await start(); info = await addGauge('b.htm');
+    {
+      const it = info.it, items = {}, sent = { left: it.left, top: it.top, width: it.width, height: it.height, z: 0, html: it.html || '' };
+      items[info.id] = { subid: '5', name: 'Gauge', type: it.type, sent, obj: { value: 'a.htm', target: 3001 } };
+      items.other = { subid: '6', name: 'Other', type: it.type, sent: Object.assign({}, sent, { left: it.left + 300 }), obj: { value: 'a.htm', target: 3002 } };
+      await page.evaluate(([k, items]) => { const o = {}; o[k] = { at: Date.now(), items, links: [{ a: Object.keys(items)[0], b: 'other', sa: '5', sb: '6' }] }; localStorage.setItem('prtgMapTool.sync', JSON.stringify(o)); }, [BASE + '|2001|' + info.uid, items]);
+      const onMap = { 5: { file: 'a.htm', target: '3001', left: String(it.left), top: String(it.top), width: String(it.width), height: String(it.height), conns: ['6'] },
+        6: { file: 'a.htm', target: '3002', left: String(it.left + 300), top: String(it.top), width: String(it.width), height: String(it.height) } };
+      await mock('/__reset?next=10&items=' + encodeURIComponent(JSON.stringify(onMap)));
+    }
+    r = await push(); s = await state();
+    const lmsg = await undo(); const s3 = await state();
+    const backSub = Object.keys(s3.items).find((k) => k !== '6'), backIt = s3.items[backSub] || {};
+    check('Undo after replace draws the old item’s line again (2.23.3)', Object.keys(s3.items).length === 2 && backIt.file === 'a.htm' && JSON.stringify(backIt.conns || []) === '["6"]' && /put back 1 replaced/.test(lmsg), { lmsg, items: s3.items, push: r.msg });
+
+    /* 2.23.3: an item the push deleted (Remove ticked) comes back with Undo */
+    await start(); info = await addGauge('b.htm');
+    {
+      const it = info.it, items = {};
+      items.gone = { subid: '5', name: 'Old gauge', type: it.type, sent: { left: 40, top: 50, width: 200, height: 150, z: 0, html: '<b>x</b>' }, obj: { value: 'a.htm', target: 3005 } };
+      await page.evaluate(([k, items]) => { const o = {}; o[k] = { at: Date.now(), items }; localStorage.setItem('prtgMapTool.sync', JSON.stringify(o)); }, [BASE + '|2001|' + info.uid, items]);
+      await mock('/__reset?next=10&items=' + encodeURIComponent(JSON.stringify({ 5: { file: 'a.htm', target: '3005', left: '40', top: '50', width: '200', height: '150' } })));
+    }
+    await page.evaluate(() => { PUSHAPI.review(); const e = document.getElementById('pushremove'); e.checked = true; e.dispatchEvent(new Event('change')); PUSHAPI.push(); });
+    await page.waitForFunction(() => !PUSHAPI.state.busy, null, { timeout: 20000 });
+    r = await page.evaluate(() => ({ msg: document.getElementById('pushstatus').textContent })); s = await state();
+    const dmsg = await undo(); const s4 = await state();
+    const gone = Object.values(s4.items).find((x) => x.target === '3005') || {};
+    check('Undo puts back an item the push deleted (2.23.3)', !s.items['5'] && Object.keys(s4.items).length === 1 && gone.file === 'a.htm' && gone.left === '40' && gone.top === '50' && /<b>x<\/b>/.test(gone.html || '') && /put back 1 replaced or deleted item/.test(dmsg), { push: r.msg, dmsg, after: s.items, items: s4.items });
 
     await start(); info = await addGauge('b.htm'); await pretendPushedAs(info, 'a.htm', '5');
     await mock('/__mode?m=' + encodeURIComponent('{"addfail":1}'));
