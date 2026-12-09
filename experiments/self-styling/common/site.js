@@ -1,0 +1,182 @@
+  /* ---------- 2.19.0: following the Site picker, and the sensors behind a number ----------
+     The Site picker object (types/site) keeps the chosen site (a PRTG group or probe) on the top page (window.top.__mssite). An
+     object that follows it (its "Follow the site picker" choice, on by default) asks PRTG for the same data it shows today, for the
+     site instead of its own target: Map Studio's own file is built again for the settings in force, every <#table ...> tag in its
+     JSON comments becomes the same /api/table.json call with id= the site (measured on 26.4: the same answer PRTG puts in the tag),
+     and the comments are swapped before the drawing code runs again. The answers are kept on the top page for 25 s, so the objects
+     asking the same share one call, and PRTG's reload of the map (every 30 to 60 s) draws from them at once.
+     Only in View Map for someone signed in: PRTG's Map Designer and its hover preview keep each object's own target, and a public
+     link gets no data from PRTG's API (401, measured), so the picker is not shown there.
+     A click on a number (Status counts) or a slice (Donut) lists the sensors behind it, with links into PRTG. */
+  var TOPW;try{TOPW=window.top;TOPW.document.body.appendChild;}catch(e){TOPW=window;}
+  var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
+  if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
+  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false};
+  function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&!isPublic()&&!!TOPW.fetch;}
+  function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
+  function siteCfg(){return eff(clean(R.draft||savedRaw()));}
+  /* the JSON comments in the object as PRTG filled them, in their order */
+  function siteComments(){
+    var out=[];
+    (function w(n){for(var c=n.firstChild;c;c=c.nextSibling){if(c.nodeType===8){if(/^\s*\{/.test(c.nodeValue||''))out.push(c);}else if(c.nodeType===1&&!/^(SCRIPT|STYLE)$/.test(c.nodeName))w(c);}})(root);
+    return out;
+  }
+  /* Map Studio's own file for the settings in force: its JSON comments, each with its <#table ...> tags as API calls */
+  function siteTemplates(c,id){
+    var t, out=[], re=/<!--([\s\S]*?)-->/g, m;
+    try{t=flexAppend(BUILD(modelOf(c)));}catch(e){return null;}
+    t=t.replace(/<script>[\s\S]*?<\/script>/g,'').replace(/<@(\w+)>/g,'@@$1@@');   /* <@objectid>, and the item's tag filter <@tagfilterstring> (left out below) */
+    while((m=re.exec(t))){
+      if(!/^\s*\{/.test(m[1]))continue;
+      var parts=[], urls=[], last=0, tr=/<#table([^>]*)>/g, x;
+      while((x=tr.exec(m[1]))){parts.push(m[1].slice(last,x.index));urls.push(siteUrl(x[1],id));last=x.index+x[0].length;}
+      parts.push(m[1].slice(last));
+      out.push({parts:parts,urls:urls});
+    }
+    return out;
+  }
+  function siteAttrs(a){var o=[], re=/([\w]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g, x;while((x=re.exec(a)))o.push([x[1],x[2]!=null?x[2]:x[3]]);return o;}
+  function siteUrl(a,id){
+    var q=[];
+    siteAttrs(a).forEach(function(p){
+      if(p[0]==='output'||p[0]==='tableid'||/@@\w+@@/.test(p[0]==='id'?'':p[1]))return;
+      q.push(encodeURIComponent(p[0])+'='+encodeURIComponent(p[0]==='id'?id:p[1]));
+    });
+    return '/api/table.json?'+q.join('&');
+  }
+  /* one call per address for every object on the page, made by the top page (an old map page's calls stop when PRTG removes it) */
+  function siteGet(u){
+    var c=SITE.cache[u], now=Date.now(), p;
+    if(c&&c.p&&now-c.t<25000)return c.p;
+    p=TOPW.fetch(u,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){if(!r.ok)throw new Error('PRTG answered '+r.status);return r.text();});
+    SITE.cache[u]={t:now,p:p,body:c&&c.body};
+    p.then(function(b){var e=SITE.cache[u];if(e&&e.p===p)e.body=b;},function(){var e=SITE.cache[u];if(e&&e.p===p){e.p=null;e.t=0;}});
+    return p;
+  }
+  function siteRedraw(){KL.jobs=null;SF.busy=true;try{apply(R.draft||savedRaw());}finally{SF.busy=false;}}
+  function siteTitle(name){
+    var t=root.querySelector('.gtitle b');if(!t)return;
+    if(SF.title==null)SF.title=(t.__orig!=null?t.__orig:t.innerHTML);
+    t.__orig=(name==null)?SF.title:esc(name);
+  }
+  function siteRestore(){
+    if(!SF.on)return;
+    var cs=siteComments();
+    if(SF.orig&&cs.length===SF.orig.length)cs.forEach(function(c,i){c.nodeValue=SF.orig[i];});
+    SF.on='';SF.sig='';siteTitle(null);siteRedraw();
+  }
+  function siteShow(tp,bodies,sig,name){
+    var cs=siteComments(), k=0;
+    if(cs.length!==tp.length)return;
+    if(!SF.orig)SF.orig=cs.map(function(c){return c.nodeValue;});
+    cs.forEach(function(c,i){
+      var s=tp[i].parts[0];
+      tp[i].urls.forEach(function(u,j){s+=bodies[k++]+tp[i].parts[j+1];});
+      c.nodeValue=s;
+    });
+    SF.on=SITE.id;SF.sig=sig;siteTitle(name);siteRedraw();
+  }
+  function siteRun(){
+    if(!siteOk()||!document.documentElement.contains(root))return;
+    var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq, tp, urls=[], sig, have, fresh;
+    if(!id||c.site===false){siteRestore();return;}
+    tp=siteTemplates(c,id);if(!tp)return;
+    tp.forEach(function(x){urls=urls.concat(x.urls);});
+    if(!urls.length)return;
+    sig=id+'|'+urls.join('|');
+    have=urls.map(function(u){var e=SITE.cache[u];return e&&e.body;});
+    fresh=urls.every(function(u){var e=SITE.cache[u];return e&&e.body&&Date.now()-e.t<25000;});
+    if(have.every(Boolean)&&(SF.sig!==sig||!fresh))siteShow(tp,have,sig,name);
+    if(fresh&&SF.sig===sig)return;
+    Promise.all(urls.map(siteGet)).then(function(b){
+      if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
+      siteShow(tp,b,sig,name);
+    },function(e){if(window.console)console.warn('Map Studio: the site’s data could not be read:',e);});
+  }
+  /* a change in the object's own bar (another kind of count, a tag filter, Follow on or off) builds other calls */
+  var kitApply0=kitApply;
+  kitApply=function(m){
+    kitApply0(m);
+    if(SF.busy||!siteOk())return;
+    var c=siteCfg();
+    if(SF.on&&(c.site===false||!siteId())){setTimeout(siteRestore,0);return;}
+    if(siteId()&&c.site!==false){var tp=siteTemplates(c,siteId()), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+u.join('|')!==SF.sig)setTimeout(siteRun,0);}
+  };
+  if(siteOk()){
+    SITE.subs=SITE.subs.filter(function(s){try{return s.r.isConnected;}catch(e){return false;}});
+    SITE.subs.push({r:root,f:siteRun});
+  }
+
+  /* ---------- the sensors behind a number or a slice ---------- */
+  var DRILL={up:[3],warning:[4],down:[5,14],ack:[13],unusual:[10],paused:[7,8,9,11,12],unknown:[1,2,6]};
+  var DRILLWORD={up:'up',warning:'warning',down:'down',ack:'down (acknowledged)',unusual:'unusual',paused:'paused',unknown:'unknown',total:'sensors'};
+  var DRILLCOL={up:'#B8C419',warning:'#F5C500',down:'#E30613',ack:'#E30613',unusual:'#F59C00',paused:'#477EC0',unknown:'#878787',total:'#878787'};
+  function drillState(t){
+    var s=t.closest&&t.closest('.stile'), p, l;
+    if(s&&root.contains(s)){
+      l=((s.querySelector('.sl')||{}).textContent||'').toLowerCase().replace(/^\s+/,'');
+      if(/^up/.test(l))return 'up';if(/^warn/.test(l))return 'warning';if(/^down \(ack|^ack/.test(l))return 'ack';if(/^down/.test(l))return 'down';
+      if(/^paus/.test(l))return 'paused';if(/^unus/.test(l))return 'unusual';if(/^unkn/.test(l))return 'unknown';if(/^total/.test(l))return 'total';
+      return null;
+    }
+    p=t.closest&&t.closest('path');
+    if(p&&root.contains(p)){var m=/(?:^|\s)c-(up|warning|down|ack|unusual|paused|unknown)(?:\s|$)/.exec(p.getAttribute('class')||'');return m?m[1]:null;}
+    return null;
+  }
+  /* the same filters as the object's own count (its tags) */
+  function drillTags(){
+    var tp=siteTemplates(siteCfg(),'0'), out=[];
+    if(tp&&tp[0]&&tp[0].urls[0])tp[0].urls[0].replace(/[?&](filter_tags=[^&]*)/g,function(x,f){out.push(f);});
+    return out;
+  }
+  function drillOpen(st,at){
+    var id=SF.on||root.getAttribute('objectid')||'', name=SF.on?SITE.name:'', D=TOPDOC, old=D.getElementById('mss-drill'), box, r, q, url;
+    if(!/^-?\d+$/.test(id))return;
+    if(old)old.remove();
+    q='content=sensors&columns=objid,device,sensor,status,status_raw,lastvalue,message&count=100&sortby=device&id='+id+
+      (DRILL[st]?DRILL[st].map(function(n){return '&filter_status='+n;}).join(''):'')+drillTags().map(function(f){return '&'+f;}).join('');
+    box=D.createElement('div');box.id='mss-drill';
+    box.style.cssText='position:fixed;z-index:2147483000;width:460px;max-width:calc(100vw - 16px);max-height:380px;display:flex;flex-direction:column;'+
+      'background:#FFFFFF;color:#1F2937;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.25);font:13px/1.35 Roboto,"Segoe UI",Arial,sans-serif;';
+    box.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #E5E7EB">'+
+      '<span style="width:10px;height:10px;border-radius:50%;background:'+DRILLCOL[st]+'"></span><b class="mss-dh" style="font-weight:500;flex:1">Reading the sensors…</b>'+
+      '<a class="mss-da" target="_top" style="color:#0369A1;text-decoration:none;font-size:12px;display:none">Open in PRTG ↗</a>'+
+      '<span title="Close" onclick="var b=document.getElementById(\'mss-drill\');if(b)b.remove();" style="cursor:pointer;font-size:18px;line-height:1;color:#6B7280;padding:0 2px">×</span></div>'+
+      '<div class="mss-dl" style="overflow:auto;padding:2px 12px 8px"></div>';
+    D.body.appendChild(box);
+    r=topRect(at);
+    var bw=box.offsetWidth, vw=D.documentElement.clientWidth, vh=D.documentElement.clientHeight, x=Math.min(Math.max(8,r.left),vw-bw-8), y=r.bottom+6;
+    if(y+box.offsetHeight>vh-8)y=Math.max(8,r.top-box.offsetHeight-6);
+    box.style.left=x+'px';box.style.top=y+'px';
+    url='/sensors.htm?id='+id+(DRILL[st]?DRILL[st].map(function(n){return '&filter_status='+n;}).join(''):'');
+    TOPW.fetch('/api/table.json?'+q,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(res){if(!res.ok)throw new Error('PRTG answered '+res.status);return res.json();}).then(function(j){
+      var L=(j&&j.sensors)||[], n=(j&&j.treesize)||L.length, h=box.querySelector('.mss-dh'), a=box.querySelector('.mss-da'), list=box.querySelector('.mss-dl');
+      if(!h)return;
+      h.textContent=n+' '+(n===1&&st==='total'?'sensor':DRILLWORD[st])+(name?' in '+name:'');
+      a.href=url;a.style.display='';
+      if(!L.length){list.innerHTML='<div style="padding:10px 0;color:#6B7280">No sensors in this state right now.</div>';return;}
+      list.innerHTML=L.map(function(s){
+        var k=stateOfRaw(s.status_raw), lv=String(s.lastvalue||'').replace(/<[^>]*>/g,'').replace(/^\s+|\s+$/g,''), ms=String(s.message_raw||'').replace(/<[^>]*>/g,'').replace(/^\s+|\s+$/g,'');
+        if(!lv||lv==='-')lv=ms;   /* a down sensor usually has no value: PRTG's message says why */
+        return '<a href="/sensor.htm?id='+esc(s.objid)+'" target="_top" title="'+esc(ms)+'" style="display:grid;grid-template-columns:10px minmax(0,1fr) minmax(0,1.2fr) minmax(0,.8fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid #F1F5F9;color:inherit;text-decoration:none">'+
+          '<span style="width:8px;height:8px;border-radius:50%;background:'+DRILLCOL[k]+'"></span>'+
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569">'+esc(s.device||'')+'</span>'+
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s.sensor||'')+'</span>'+
+          '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;color:#475569">'+esc(lv)+'</span></a>';
+      }).join('')+(n>L.length?'<div style="padding:6px 0;color:#6B7280">and '+(n-L.length)+' more: Open in PRTG</div>':'');
+    }).catch(function(){var h=box.querySelector('.mss-dh');if(h)h.textContent='The sensors could not be read from PRTG.';});
+  }
+  function stateOfRaw(v){var n=parseInt(v,10), k;for(k in DRILL)if(DRILL[k].indexOf(n)>-1)return k;return 'unknown';}
+  if(siteOk()&&DRILLON){
+    root.addEventListener('click',function(e){
+      var st=drillState(e.target);if(!st||e.target.closest('.mst-gear'))return;
+      if(root.classList.contains('mst-open'))return;   /* while its bar is open, a click picks a colour */
+      e.preventDefault();e.stopPropagation();drillOpen(st,e.target.closest('.stile')||e.target);
+    });
+    root.classList.add('mss-drillable');
+    if(!document.getElementById('mss-drill-css')){
+      var dcs=document.createElement('style');dcs.id='mss-drill-css';
+      dcs.textContent='.mss-drillable .stile,.mss-drillable path[class*="c-"]{cursor:pointer}.mss-drillable .stile:hover{filter:brightness(1.06)}';
+      document.head.appendChild(dcs);
+    }
+  }

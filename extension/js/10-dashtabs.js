@@ -85,11 +85,11 @@ try{
   (function(){
     var grid=document.querySelector('#dashpanel .addgrid');
     if(!grid||!(window.MSTPL&&MSTPL.length))return;
-    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','panel','icon','ind','geomap','links','text','shape','gif'];
+    var ORDER=['table','graph','gauge','donut','sunburst','status','tile','panel','icon','ind','geomap','links','text','shape','gif','site'];
     var h=document.createElement('div');h.className='addsub';h.textContent='Double-click one to add it, or drag it onto the canvas. Click it on the canvas to change it with its bar.';grid.insertBefore(h,grid.firstChild);
     MSTPL.filter(function(T){return !T.own&&T.t!=='bg';}).sort(function(a,b){return ORDER.indexOf(a.t)-ORDER.indexOf(b.t);}).forEach(function(T){
       var b=document.createElement('button');b.className='btn ghost';b.type='button';b.setAttribute('data-add','tpl:'+T.t);
-      b.setAttribute('data-tip',(T.t==='panel'?'One sensor at a glance: its status, value, graphs and its top talkers or channels.':T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':(T.t==='gif'?'An animated GIF or a picture, from a web address or a small file kept in the map.':'How the links between objects look.'))))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
+      b.setAttribute('data-tip',(T.t==='panel'?'One sensor at a glance: its status, value, graphs and its top talkers or channels.':T.kinds.length?'A '+T.title.toLowerCase()+' that shows live data from PRTG.':(T.t==='text'?'Words, a button with a link, or a banner.':(T.t==='shape'?'A box, arrow, flowchart shape, callout or line.':(T.t==='gif'?'An animated GIF or a picture, from a web address or a small file kept in the map.':T.t==='site'?'A row of buttons, one per PRTG group or probe: choose a site in View Map and Status counts, Donut and Sunburst show that site. A click on a number lists the sensors behind it.':'How the links between objects look.'))))+' Click it on the canvas to change it with its bar, the one its gear opens on the map. Double-click to add it, or drag it onto the canvas.');
       b.textContent=T.title;grid.appendChild(b);
     });
     ['fence','fline','mapdir'].forEach(function(k){var b=grid.querySelector('[data-add="'+k+'"]');if(b)grid.appendChild(b);});
@@ -97,7 +97,7 @@ try{
     /* 1.30.0: the tiles under three headings (nothing hidden): what shows PRTG's data, words and drawings, and what works on the whole map.
        A tile in the two right columns opens its tip to the left (tipr), so it never sticks out of the panel */
     var GROUPS=[['Live data',['tpl:table','tpl:graph','tpl:gauge','tpl:donut','tpl:sunburst','tpl:status','tpl:tile','tpl:panel','tpl:icon','tpl:ind','tpl:geomap','fence','fline']],
-      ['Text and shapes',['tpl:text','tpl:shape','tpl:gif']],['Map tools',['tpl:links','mapdir','#mapbgbtn','#showexisting']]], used=[];
+      ['Text and shapes',['tpl:text','tpl:shape','tpl:gif']],['Map tools',['tpl:links','tpl:site','mapdir','#mapbgbtn','#showexisting']]], used=[];
     GROUPS.forEach(function(G){
       var bs=G[1].map(function(k){return k.charAt(0)==='#'?document.getElementById(k.slice(1)):grid.querySelector('[data-add="'+k+'"]');}).filter(function(b){return b&&b.parentNode===grid;});
       if(!bs.length)return;
@@ -155,6 +155,7 @@ try{
       'tpl:text':'<path d="M6 6h20v6.5h-2.6l-1-3.5H18.5v15H22V27H10v-3h3.5V9H9.6l-1 3.5H6z" fill="#00AEEF"/>',
       'tpl:shape':'<path d="M4 12.5h13V7l11 9-11 9v-5.5H4z" fill="#8E7CFF"/>',
       'tpl:gif':'<rect x="4" y="6" width="24" height="20" rx="3" fill="#FDF1D6" stroke="#F59C00" stroke-width="1.8"/><circle cx="11" cy="12" r="2.6" fill="#F5C500"/><path d="M5 24.2l7-7 4.5 4.5 3-3 7.5 6.3v.2a1.9 1.9 0 0 1-1.9 1.9H6.9A1.9 1.9 0 0 1 5 24.2z" fill="#B8C419"/><path d="M19 9.5v6.5l5-3.25z" fill="#F59C00"/>',
+      'tpl:site':'<rect x="3" y="10" width="8" height="12" rx="3" fill="#007DB8"/><rect x="12.5" y="10" width="8" height="12" rx="3" fill="#E8F4FB" stroke="#007DB8" stroke-width="1.4"/><rect x="22" y="10" width="7" height="12" rx="3" fill="#E8F4FB" stroke="#007DB8" stroke-width="1.4"/><circle cx="16.5" cy="16" r="1.8" fill="#E30613"/><circle cx="25.5" cy="16" r="1.8" fill="#B8C419"/><circle cx="7" cy="16" r="1.8" fill="#FFFFFF"/>',
       'tpl:links':'<path d="M9 16l14-7.5M9 16l14 7.5" stroke="#00AEEF" stroke-width="2.2"/><circle cx="8" cy="16" r="4.2" fill="#007DB8"/><circle cx="24" cy="8.5" r="3.6" fill="#00AEEF"/><circle cx="24" cy="23.5" r="3.6" fill="#00AEEF"/>',
       'mapdir':'<path d="M4 9a2 2 0 0 1 2-2h6l2.5 3H26a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#F5C500"/><path d="M16 15v2.5M11 20.5V17.5h10v3" fill="none" stroke="#7A5A12" stroke-width="1.6"/><rect x="14" y="12.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="9" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/><rect x="19" y="20.3" width="4" height="3" rx=".6" fill="#7A5A12"/>',
       bg:'<rect x="4" y="6" width="24" height="20" rx="3" fill="#D6ECFA" stroke="#007DB8" stroke-width="1.8"/><circle cx="11" cy="12.5" r="2.6" fill="#F5C500"/><path d="M5 24.2l7.5-7.5 5 5 4-4 5.6 5.6v.8a1.9 1.9 0 0 1-1.9 1.9H6.9A1.9 1.9 0 0 1 5 24.2z" fill="#2E9E5B"/>',
@@ -175,7 +176,7 @@ try{
       'tpl:sunburst':'rings tree hierarchy','tpl:status':'counts summary up down tiles','tpl:tile':'stat value kpi number camera chips interface traffic string bar',
       'tpl:icon':'status dot symbol light','tpl:ind':'ot industrial plc pump motor valve fan conveyor tank silo lamp lamps ups breaker drive process value countdown',
       'tpl:geomap':'map location world country','tpl:panel':'netflow flow ipfix sflow jflow sniffer top talkers connections protocols channels sensor overview card snmp trap syslog','tpl:text':'label words button banner link title heading','tpl:shape':'arrow box line flowchart callout rectangle circle',
-      'tpl:gif':'gif picture image animation animated photo logo','tpl:links':'lines connections links style','fence':'area zone outline','fline':'line path pipe cable',
+      'tpl:gif':'gif picture image animation animated photo logo','tpl:links':'lines connections links style','tpl:site':'site sites location branch customer group probe filter choose select drill down switch','fence':'area zone outline','fline':'line path pipe cable',
       'mapdir':'navigation directory buttons maps menu','bgpick':'background colour color picture wallpaper','existing':'prtg own native objects'};
     var box=document.createElement('div');box.className='addsearch';
     box.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="addq" placeholder="Search the objects" spellcheck="false" aria-label="Search the objects">';

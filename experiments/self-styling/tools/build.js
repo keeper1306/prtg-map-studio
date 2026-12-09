@@ -11,7 +11,8 @@ const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',
 const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true},
   bg:{pfx:'msb.',noun:'background',kitcss:true,pre:bgCode},
   gif:{pfx:'msg.',noun:'picture',kitcss:true,looks:true},
-  panel:{pfx:'msp.',noun:'panel',kitcss:true,looks:true}};
+  panel:{pfx:'msp.',noun:'panel',kitcss:true,looks:true},
+  site:{pfx:'msi.',noun:'site picker',kitcss:true,looks:true}};   /* 2.19.0 */
 /* Map Studio's 13 looks, as the hand-written objects carry them (looks: common/looks.js) */
 const LOOKTXT=()=>'{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.stringify(LOOKS13.looks[n])).join(',\n')+'\n  }';
 /* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
@@ -177,7 +178,9 @@ function buildKit(t){
   const spec=JSON.stringify(T.spec);
   let js=prelude(T.pfx,T.noun)+kitSource(k,T,T.mstype)+
     '  var M0='+JSON.stringify(M0,null,1).replace(/\n\s*/g,'\n   ')+';\n  var BASECLS='+JSON.stringify(BASECLS)+';\n  var SPEC='+spec+';\n  var LOOKNAMES='+JSON.stringify(looks)+';\n'+
-    common('core','kit')+(T.extra?read('types/'+t+'/'+T.extra):'')+common('save','sizer','bar','kitbar')+read('types/'+t+'/menus.js')+common('tail');
+    common('core','kit')+(T.extra?read('types/'+t+'/'+T.extra):'')+common('save','sizer','bar','kitbar')+
+    /* 2.19.0: the types that follow the Site picker (and list the sensors behind a number when T.site is 'drill') */
+    (T.site?'  var DRILLON='+(T.site==='drill')+';\n'+common('site'):'')+read('types/'+t+'/menus.js')+common('tail');
   js=finish(js);
   /* the escaping and the designer-safe spacing must not change what the copied code does: run the finished copy in Node and
      compare what it builds with Map Studio's own file, for the default and for each look */
@@ -229,7 +232,7 @@ function extIndex(){
     let ks=ot?ot[1].split(',').map(k=>KINDS[k.trim()]).filter(Boolean):['s','d','g','p'];
     if(!(ks.length===1&&ks[0]==='s'))ks=['d','g','p','s'].filter(k=>ks.includes(k));
     if(!ot&&src[2]==='graph')ks=['s','d','g','p'];   /* a sensor's history first */
-    if(['links','text','shape','mapdir','bg','gif'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape, Map directory, Background and GIF show no PRTG object */
+    if(['links','text','shape','mapdir','bg','gif','site'].indexOf(src[2])>=0)ks=[];   /* the Link style, Text, Shape, Map directory, Background, GIF and Site picker show no PRTG object */
     out.push({t:src[2],file:f,cat:head[1].trim(),name:head[2].trim(),title:(/^Map Studio (.+?) - /.exec(head[2])||[,src[2]])[1],
       code:'obj/'+src[1],kinds:ks,w:sz?+sz[1]:0,h:sz?+sz[2]:0,own:!/^map-studio-object-/.test(f)||undefined});   /* own: Map Studio's own file, added by its own tile */
   });

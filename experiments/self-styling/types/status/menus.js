@@ -5,6 +5,7 @@
     U.menu(U.r1,'Tiles',function(pop){
       var E=U.E, d=U.d;
       U.pop=pop;
+      U.pfCheck(pop,'Follow the site picker','site');   /* 2.19.0 */
       /* 1.26.0: counts, or one tile per device or group under the object (coloured by its worst sensor) */
       U.pfSeg(pop,'Shows',[['counts','Counts'],['devices','A tile per device'],['groups','A tile per group']],'show');
       var tl=el('div');pop.appendChild(tl);showWhen(U,tl,function(e){return e.show==='devices'||e.show==='groups';});

@@ -1,6 +1,7 @@
   /* the Donut menu, as in Map Studio's floating bar (plus the middle and the gap from its side panel) */
   function typeMenus(U){
     U.menu(U.r1,'Donut',function(pop){
+      U.pfCheck(pop,'Follow the site picker','site');   /* 2.19.0 */
       U.pfSelect(pop,'Shows',[['all','All sensor states'],['alarms','Alarms only']],'mode');
       U.pfSelect(pop,'Legend',[['right','Right of the ring'],['below','Below the ring'],['none','No legend']],'legend');
       U.pfSelect(pop,'In the middle',[['total','Number of sensors'],['percentup','Percent up'],['none','Nothing']],'center');

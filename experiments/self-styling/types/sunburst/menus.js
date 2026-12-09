@@ -1,6 +1,7 @@
   /* the Sunburst menu, as in Map Studio's floating bar (PRTG classic left out: it is PRTG's own drawing, other markup) */
   function typeMenus(U){
     U.menu(U.r1,'Sunburst',function(pop){
+      U.pfCheck(pop,'Follow the site picker','site');   /* 2.19.0 */
       pfPics(U,pop,'Style',[['solid','Solid'],['gaps','Separated'],['glow','Glow'],['pastel','Soft pastel']],EXP.sbFaceSvg,'face');
       U.pfCheck(pop,'Size by number of sensors','sizeSensors');
       U.pfCheck(pop,'Size by priority','sizePriority');

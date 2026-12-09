@@ -2,7 +2,9 @@
 module.exports={
   mstype:'donut', build:'buildDonut', blank:'blankD', pfx:'msdn.', noun:'donut', title:'Donut',
   noLooks:['PRTG default'],   /* as in Map Studio's Looks menu for a ring donut */
+  site:'drill',   /* 2.19.0: follows the Site picker; a click lists the sensors behind a number (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.19.0: Follow the site picker */
     mode:['enum',['all','alarms']],
     legend:['enum',['right','below','none']],
     center:['enum',['total','percentup','none']],

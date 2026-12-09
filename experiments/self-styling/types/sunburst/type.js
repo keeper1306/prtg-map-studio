@@ -5,7 +5,9 @@ module.exports={
   noLooks:['PRTG default'],
   expose:['sbFaceSvg','SBCENTERS'],
   extra:'extra.js',
+  site:true,   /* 2.19.0: follows the Site picker (common/site.js) */
   spec:{
+    site:['bool',null,null,true],   /* 2.19.0: Follow the site picker */
     face:['enum',['solid','gaps','glow','pastel']],
     sizeSensors:['bool'], sizePriority:['bool'], hidePaused:['bool'],
     center:['enum',['total','pctup','name','none']],

@@ -1,0 +1,8 @@
+.msi{min-width:8px;min-height:8px;}
+.msi .msi-b{display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:6px;width:100%;height:100%;box-sizing:border-box;padding:4px 6px;overflow:hidden;color:#1F2937;font:13px Roboto,"Segoe UI",Arial,sans-serif;}
+.msi .msi-l{font-weight:500;margin-right:2px;}
+.msi .msi-x{display:inline-flex;align-items:center;gap:6px;padding:.3em .85em;border-radius:16px;border:1px solid #CBD5E1;background:#FFFFFF;white-space:nowrap;}
+.msi .msi-x.on{background:#1F5FA8;border-color:#1F5FA8;color:#FFFFFF;}
+.msi .msi-x i{width:.65em;height:.65em;border-radius:50%;display:inline-block;}
+.msi .msi-p:focus-visible,.msi .msi-s:focus-visible{outline:2px solid #0EA5E9;outline-offset:1px;}
+.msi .mst-cfg{display:none !important;}
