@@ -51,6 +51,23 @@
         g.appendChild(x);
       });
     },'wide');
+    /* 2.16.0: the world and region maps of the owner's icon pack (BGMAPS, extra.js), made into a picture of the map's size */
+    menu(r1,'Maps',function(pop){
+      var w=pf(pop,'A world or region map as the background'), g=el('div','msb-pt');w.appendChild(g);
+      BGMAPS.forEach(function(m){
+        var x=el('button','','<i></i><span>'+esc(m[1])+'</span>');x.type='button';x.title=m[1];x.setAttribute('data-v',m[0]);
+        var i=x.querySelector('i');i.style.background=m[2]+' url("data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bgMapSvg(m)).replace(/'/g,'%27')+'") center/contain no-repeat';
+        x.addEventListener('click',function(){
+          act('map '+m[0],function(){
+            var f=new File([bgMapSvg(m)],m[0]+'.svg',{type:'image/svg+xml'});
+            return mapForm().then(function(p){var s=mapSize(p);return placedBlob(f,eff(U.d).place,s.w,s.h,m[2]);}).then(function(bl){return setPicture(bl,'map-studio-'+m[0]+'.jpg',m[2]);});
+          });
+        });
+        g.appendChild(x);
+      });
+      U.pfSeg(pop,'Place it',PLACES,'place');
+      U.note(pop,'Fit shows the whole map with its own colour round it; Fill covers the map and cuts what is over. Devices go on top in PRTG’s Map Designer or with Map Studio.');
+    },'wide');
     menu(r1,'Picture',function(pop){
       U.pfSeg(pop,'Place it',PLACES,'place');
       U.note(pop,'Fill covers the map and cuts what is over; Fit shows all of it with the map’s colour round it.');
