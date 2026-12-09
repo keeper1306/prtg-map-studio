@@ -16,6 +16,12 @@
     if(has(PLACES,o.place))c.place=o.place;
     var l=txt(o.last,60);if(l!==undefined)c.last=l.replace(/["]/g,'');
     if(bool(o.publicGear)!==undefined)c.publicGear=o.publicGear;
+    /* 2.17.0: where the picture came from (map:<id> for the Maps menu, file for a picture from this computer) and where Move and
+       zoom put it: its top left in map pixels and its scale in thousandths (1000 = its own size) */
+    var s=txt(o.src,40);if(s!==undefined&&/^(map:[a-z-]+|file)?$/.test(s))c.src=s;
+    if(int(o.px,-20000,20000)!==undefined)c.px=int(o.px,-20000,20000);
+    if(int(o.py,-20000,20000)!==undefined)c.py=int(o.py,-20000,20000);
+    if(int(o.pz,1,100000)!==undefined)c.pz=int(o.pz,1,100000);
     return c;
   }
   function eff(d){return mix(BASE,d||{});}

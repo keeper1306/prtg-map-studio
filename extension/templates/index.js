@@ -2,7 +2,7 @@
 window.MSTPL=[
   {"t":"fence","file":"map-studio-fence.htm","cat":"Industrial","name":"Map Studio Fence - drawn in the Map designer","title":"Fence","code":"obj/ms-fence-02ca02e207.js","kinds":["s"],"w":320,"h":240,"own":true},
   {"t":"mapdir","file":"map-studio-map-directory.htm","cat":"Map Studio","name":"Map Studio Map directory - links to every map","title":"Map directory","code":"obj/ms-mapdir-a9afd827e7.js","kinds":[],"w":0,"h":0,"own":true},
-  {"t":"bg","file":"map-studio-object-bg.htm","cat":"Map Studio","name":"Map Studio Background - change the map's background with its gear","title":"Background","code":"obj/ms-bg-f5d24c1eee.js","kinds":[],"w":48,"h":48},
+  {"t":"bg","file":"map-studio-object-bg.htm","cat":"Map Studio","name":"Map Studio Background - change the map's background with its gear","title":"Background","code":"obj/ms-bg-fc003f9b96.js","kinds":[],"w":48,"h":48},
   {"t":"donut","file":"map-studio-object-donut.htm","cat":"Map Studio","name":"Map Studio Donut - style it with its gear","title":"Donut","code":"obj/ms-donut-f8f9001c7d.js","kinds":["d","g","p","s"],"w":340,"h":220},
   {"t":"gauge","file":"map-studio-object-gauge.htm","cat":"Map Studio","name":"Map Studio Gauge - style it with its gear","title":"Gauge","code":"obj/ms-gauge-23d6314a42.js","kinds":["s"],"w":0,"h":0},
   {"t":"geomap","file":"map-studio-object-geomap.htm","cat":"Map Studio","name":"Map Studio Geo map - style it with its gear","title":"Geo map","code":"obj/ms-geomap-e64ab8b7eb.js","kinds":["d","g","p"],"w":0,"h":0},
