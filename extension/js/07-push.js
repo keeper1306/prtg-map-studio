@@ -1049,7 +1049,7 @@ try{
     var lp=lastPush();if(!lp)return;
     var id=mapId(), rec=getRec(), ups=(lp.updated||[]).filter(function(u){return u.before;}).slice().reverse(), adds=entryAdded(lp).slice().reverse();
     var reverted=0, removed=0, failedUps=[], failedAdds=[], broke=false;
-    var lkA=(lp.lkAdded||[]).slice(), lkR=(lp.lkRemoved||[]).slice(), lkDone=0, failedLk=null;   /* 2.19.0: the lines first, while their items are still there */
+    var lkA=(lp.lkAdded||[]).slice(), lkR=(lp.lkRemoved||[]).slice(), lkDone=0, lkGone=0, failedLk=null;   /* 2.19.0: the lines first, while their items are still there */
     S.busy=true;S.storeFail=false;goOff();$('pushlist').hidden=true;S.reviewed=null;S.cls=null;result('undo','busy','Putting the map back\u2026');updateButtons();resultShow();
     function finish(){
       var h=loadHist(), k=-1, i;
@@ -1065,7 +1065,7 @@ try{
       if(left)msg='Undone '+(reverted+removed+lkDone)+' of '+(reverted+removed+lkDone+left)+'. '+left+' could not be undone; try again.';
       else if(addsOnly(lp))msg='Removed '+removed+(removed===1?' item':' items')+' from \u201C'+mapName()+'\u201D.';
       else{
-        var parts=[];if(reverted)parts.push('reverted '+reverted+(reverted===1?' update':' updates'));if(removed)parts.push('removed '+removed+(removed===1?' added item':' added items'));if(lkDone)parts.push('put back '+lkDone+(lkDone===1?' line':' lines'));
+        var parts=[];if(reverted)parts.push('reverted '+reverted+(reverted===1?' update':' updates'));if(removed)parts.push('removed '+removed+(removed===1?' added item':' added items'));if(lkGone)parts.push('removed '+lkGone+(lkGone===1?' line':' lines'));if(lkDone-lkGone)parts.push('put back '+(lkDone-lkGone)+((lkDone-lkGone)===1?' line':' lines'));
         msg='Undone: '+parts.join(', ')+'.'+((lp.removed||[]).length?' '+(lp.removed.length)+(lp.removed.length===1?' item that push deleted was':' items that push deleted were')+' not restored.':'');
       }
       try{DASHAPI.markDraft();}catch(e){}   /* what is on the canvas is no longer what is on the map */
@@ -1078,7 +1078,7 @@ try{
         http('POST','/api/editmapobject.htm',del?{id:id,subid:h.sa,delconnectionto:h.sb}:{id:id,subid:h.sa,addconnection:h.sb}).then(function(){
           rec.links=(rec.links||[]).filter(function(x){return !(String(x.sa)===String(h.sa)&&String(x.sb)===String(h.sb));});
           if(!del)rec.links.push(h);
-          putRec(rec);lkDone++;if(del)lkA.shift();else lkR.shift();next();
+          putRec(rec);lkDone++;if(del){lkGone++;lkA.shift();}else lkR.shift();next();
         },fail);
         return;
       }

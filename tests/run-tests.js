@@ -990,10 +990,13 @@ async function waitForServer() {
     const pushed2 = { msg: r.msg, conns: lkConns(), pairs: await page.evaluate(() => DASHAPI.links().length) };
     const lkUn = await undo(); s = await state();
     const undone = { msg: lkUn, conns: lkConns() };
+    const lkUn2 = await undo(); s = await state();   /* 2.20.1: undoing the first publish removes its line and its two items, and says so */
+    const undone2 = { msg: lkUn2, items: Object.keys(s.items).length };
     check('2.19.0: a line dragged from the link handle onto another object is published as PRTG’s own line, removed again on its own, and Undo puts it back',
       hb.shown && lkCanvas.pairs.length === 1 && lkCanvas.lines === 1 && /1 line to draw/.test(lkReview) && /drew 1 line/.test(pushed1.msg) && pushed1.conns.length === 1 && subs.length === 2 &&
-      xShown && /removed 1 line/.test(pushed2.msg) && pushed2.conns.length === 0 && pushed2.pairs === 0 && /put back 1 line/.test(undone.msg) && undone.conns.length === 1 && undone.conns[0] === pushed1.conns[0],
-      { hb, lkCanvas, lkReview, pushed1, pushed2, undone });
+      xShown && /removed 1 line/.test(pushed2.msg) && pushed2.conns.length === 0 && pushed2.pairs === 0 && /put back 1 line/.test(undone.msg) && undone.conns.length === 1 && undone.conns[0] === pushed1.conns[0] &&
+      /removed 2 added items/.test(undone2.msg) && /removed 1 line/.test(undone2.msg) && !/put back/.test(undone2.msg) && undone2.items === 0,
+      { hb, lkCanvas, lkReview, pushed1, pushed2, undone, undone2 });
 
     /* 2.9.1: a new Graph and a new Gauge start on a remote probe's System Health; a Tile keeps the first sensor found */
     const u291 = await page.evaluate(async () => {
