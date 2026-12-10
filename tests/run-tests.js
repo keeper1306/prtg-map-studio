@@ -1211,13 +1211,15 @@ async function waitForServer() {
       const T = () => J().find((i) => i.p && i.p.onLine), A = () => J().find((i) => i.id === a), B = () => J().find((i) => i.id === b);
       const ctr = (i) => [i.x + i.w / 2, i.y + i.h / 2];
       let t = T(); out.text = t && t.p.cfg.txt; out.n1 = J().length - n0; out.w = t && t.w;
-      const between = (p, q, r) => p[0] >= Math.min(q[0], r[0]) - 2 && Math.max(q[0], r[0]) + 2 >= p[0] && p[1] >= Math.min(q[1], r[1]) - 2 && Math.max(q[1], r[1]) + 2 >= p[1];
-      out.onLine1 = between(ctr(t), ctr(A()), ctr(B()));
+      const onDrawn = (c) => { const hp = [...document.querySelectorAll('#dcanvas svg.dlkhit .dlk-hit')].find((x) => x.getAttribute('data-k') === a + '_' + b || x.getAttribute('data-k') === b + '_' + a), Lh = hp.getTotalLength(); let best = 1e9;
+        for (let i = 0; i <= 200; i++) { const p = hp.getPointAtLength(Lh * i / 200); best = Math.min(best, Math.hypot(p.x - c[0], p.y - c[1])); }
+        out.curved = /[QC]/.test(hp.getAttribute('d')); return Math.round(best); };
+      out.dist = onDrawn(ctr(t)); out.onLine1 = out.dist <= 3;   /* 2.26.2: on the line as drawn (the template's arcs) */
       out.pub = DASHAPI.pushItems().filter((r) => /Uplink(%20| )10G/.test(r.html || '')).length;
       /* move one end: the text follows */
       const t0 = ctr(t); DASHAPI.select(a); await wait(100); for (let i = 0; i < 6; i++) key('ArrowRight', { shiftKey: true }); await wait(300);
       document.dispatchEvent(new CustomEvent('dashrender')); await wait(300);
-      t = T(); out.followed = Math.abs(ctr(t)[0] - t0[0]) > 10 && between(ctr(t), ctr(A()), ctr(B()));
+      t = T(); out.dist2 = onDrawn(ctr(t)); out.followed = Math.abs(ctr(t)[0] - t0[0]) > 10 && out.dist2 <= 3;
       /* drag the text itself: it stays where it was put, relative to the line */
       DASHAPI.select(t.id); await wait(100); for (let i = 0; i < 3; i++) key('ArrowDown', { shiftKey: true }); await wait(300);
       t = T(); out.off = t.p.onLineOff && t.p.onLineOff.dy;
@@ -1234,7 +1236,7 @@ async function waitForServer() {
     }, u260s);
     check('2.26.0: a text box on a line: double-click a line, type; it sits on the line, follows an end, keeps where it was dragged, is published as a Text, goes with the line, Undo brings it back',
       u260.hit && /Double-click this line to give it a text/.test(u260.tip) && u260.typing && u260.text === 'Uplink 10G' && u260.n1 === 1 && u260.w > 40 &&
-      u260.onLine1 && u260.pub === 1 && u260.followed && Math.abs(u260.off - 30) <= 1 && u260.tBtn && u260.gone && u260.back, u260);
+      u260.onLine1 && u260.curved && u260.dist <= 3 && u260.pub === 1 && u260.followed && Math.abs(u260.off - 30) <= 1 && u260.tBtn && u260.gone && u260.back, u260);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

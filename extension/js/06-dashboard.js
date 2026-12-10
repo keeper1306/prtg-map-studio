@@ -1085,7 +1085,14 @@ try{
   function lblDrop(){D.items=D.items.filter(function(x){return !isLineText(x)||!!lblEnds(x);});}
   /* the middle of the part of the line not covered by its two objects (PRTG draws it centre to centre, under them) */
   function lblMid(a,b){
-    var A=lkCtr(a), B=lkCtr(b), dx=B[0]-A[0], dy=B[1]-A[1];
+    var A=lkCtr(a), B=lkCtr(b), dx=B[0]-A[0], dy=B[1]-A[1], hp=lkHit&&(lkHit.querySelector('.dlk-hit[data-k="'+a.id+'_'+b.id+'"]')||lkHit.querySelector('.dlk-hit[data-k="'+b.id+'_'+a.id+'"]'));
+    /* 2.26.2: on the line as the Link style draws it (an arc, a curve ...), which the map draws with the same code */
+    function inR(r,p){return p.x>=r.x&&r.x+r.w>=p.x&&p.y>=r.y&&r.y+r.h>=p.y;}
+    if(hp&&hp.getTotalLength)try{
+      var L=hp.getTotalLength(), N=100, i, p, lo=-1, hi=-1;
+      for(i=0;N>=i;i++){p=hp.getPointAtLength(L*i/N);if(!inR(a,p)&&!inR(b,p)){if(lo<0)lo=i;hi=i;}}
+      if(lo>=0){p=hp.getPointAtLength(L*(lo+hi)/2/N);return [p.x,p.y];}
+    }catch(e){}
     function out(r,t,st){var k, x, y;for(k=0;k<100;k++){x=A[0]+dx*t;y=A[1]+dy*t;if(!(x>=r.x&&r.x+r.w>=x&&y>=r.y&&r.y+r.h>=y))return t;t+=st;}return t;}
     var ta=out(a,0,0.01), tb=out(b,1,-0.01), t=(tb>ta)?(ta+tb)/2:0.5;
     return [A[0]+dx*t,A[1]+dy*t];
@@ -1245,6 +1252,7 @@ try{
       h=document.createElementNS(NS,'path');h.setAttribute('class','dlk-hit');h.setAttribute('data-k',L.k);h.setAttribute('d',d);
       t=document.createElementNS(NS,'title');t.textContent=tip;h.appendChild(t);lkHit.appendChild(h);
     });
+    lblSync();   /* 2.26.2: the texts follow the line as now drawn */
     lkBtns();
   }
   /* 2.26.1: the selected line's red × and T sit just above the middle of the line as drawn (an arc too), not on it: on it, the second
