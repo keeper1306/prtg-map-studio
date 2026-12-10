@@ -2388,8 +2388,11 @@ try{
   }
   function tmplApply(T){
     if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
+    var before0=committed, depth0=undoStack.length;   /* 2.26.3: the whole replacement is one Undo step (it was one per object) */
     D.items=[];D.sel=null;
     D.layout={id:-1,gap:16,margin:24,custom:tmplLayout(T)};
+    ADDQUIET=true;
+    try{
     var cells=layCells(), made=0, miss=[], kept=[], sid=[];
     T.slots.forEach(function(s,i){
       var before=D.nextId, it;
@@ -2404,6 +2407,7 @@ try{
       layPut(it,cells[i],i);made++;sid[i]=it.id;
       if(s.keep)kept.push([it,s.keep]);
     });
+    }finally{ADDQUIET=false;}
     (T.links||[]).forEach(function(q){var a=byId(sid[q[0]]), b=byId(sid[q[1]]);if(a&&b)lkAdd(a,b);});   /* 2.19.0: the template's lines, published as PRTG's own */
     var ML=mapLookOf(T.look);
     lookAll(T.look);D.layLook=T.look;
@@ -2411,6 +2415,7 @@ try{
     kept.forEach(function(x){var c=JSON.parse(JSON.stringify(gearCfg(x[0])||{})), k;for(k in x[1])c[k]=x[1][k];gearSet(x[0],c);});
     if(ML)bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
     D.sel=null;renderAll();buildForm();commit();
+    undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
     try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
     toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
   }
@@ -3925,6 +3930,7 @@ try{
   }
 
   /* ---------- add, duplicate, delete ---------- */
+  var ADDQUIET=false;   /* 2.26.3: a template adds its objects without drawing and recording each one */
   function addItem(type,extra){
     var sel=byId(D.sel), host=null;
     if(sel)host=isGroupFrame(sel)?sel:(sel.parent!=null?byId(sel.parent):null);
@@ -3975,7 +3981,7 @@ try{
       }
     }
     if(extra&&extra.at)layAfterAdd(it,extra.at);
-    D.sel=it.id;renderAll();buildForm();commit();
+    D.sel=it.id;if(ADDQUIET)return;renderAll();buildForm();commit();
   }
   function dup(it){
     var src=[it].concat(descendants(it.id).sort(function(a,b){return D.items.indexOf(a)-D.items.indexOf(b);}));

@@ -1237,6 +1237,20 @@ async function waitForServer() {
     check('2.26.0: a text box on a line: double-click a line, type; it sits on the line, follows an end, keeps where it was dragged, is published as a Text, goes with the line, Undo brings it back',
       u260.hit && /Double-click this line to give it a text/.test(u260.tip) && u260.typing && u260.text === 'Uplink 10G' && u260.n1 === 1 && u260.w > 40 &&
       u260.onLine1 && u260.curved && u260.dist <= 3 && u260.pub === 1 && u260.followed && Math.abs(u260.off - 30) <= 1 && u260.tBtn && u260.gone && u260.back, u260);
+    /* 2.26.3: replacing one template with another is one Undo step, as the question says (ChatGPT's check of 2.26.2) */
+    const u263 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), sig = () => JSON.stringify(JSON.parse(DASHAPI.layoutText()).items.map((i) => [i.id, i.x, i.y, i.w, i.h]));
+      window.confirm = () => true;
+      DASHAPI.applyTemplate('NOC wallboard'); await wait(1200);
+      const a = sig(), na = JSON.parse(DASHAPI.layoutText()).items.length;
+      DASHAPI.applyTemplate('Process overview (OT)'); await wait(1200);
+      const b = sig(), nb = JSON.parse(DASHAPI.layoutText()).items.length;
+      document.getElementById('dundo').click(); await wait(600);
+      const back = sig() === a;
+      document.getElementById('dredo').click(); await wait(600);
+      return { na, nb, back, again: sig() === b };
+    });
+    check('2.26.3: replacing a template with another: one Undo brings the first back whole, one Redo the second', u263.na > 3 && u263.nb > u263.na && u263.back && u263.again, u263);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
