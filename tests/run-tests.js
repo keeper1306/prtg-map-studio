@@ -1075,6 +1075,7 @@ async function waitForServer() {
       [].find.call(ask().querySelectorAll('button'), (x) => x.textContent === 'Cancel').click(); await wait(200);
       out.cancel = { ask: !!ask(), lay: lay(), marked: document.querySelectorAll('#dcanvas .ditem.dlyout').length };
       t.click(); await wait(300); [].find.call(ask().querySelectorAll('button'), (x) => x.textContent === 'Apply').click(); await wait(1200);
+      out.toast = document.getElementById('toast').textContent;   /* 2.25.3: counted as the preview counts */
       const ti = J().items.find((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Process overview');
       out.lay1 = lay(); out.n1 = J().items.length; out.banners = J().items.filter((i) => i.type === 'banner').length; out.titleW = ti && ti.w;
       document.getElementById('dundo').click(); await wait(600);
@@ -1088,8 +1089,39 @@ async function waitForServer() {
       u250.lay0 === 'Process overview (OT)' && /^\d+ of \d+ sensors · Assign$/.test(u250.chip) && u250.veil > 0 && u250.assignSel &&
       u250.tmplPanel.tmpl === 1 && !u250.tmplPanel.lists && !u250.tmplPanel.looks && !u250.layPanel.tmpl && u250.layPanel.lists === 1 && !u250.layPanel.looks &&
       u250.pv.cells > 0 && u250.pv.lay === 'Process overview (OT)' && !u250.pvOff.pv && u250.pvOff.lay === 'Process overview (OT)' &&
-      /^\d+ items? fits? · \d+ stay where they are/.test(u250.pv.note) && u250.pv.marked > 0 && /Use it anyway\?ApplyCancel$/.test(u250.ask) && u250.layAsk === 'Process overview (OT)' && !u250.cancel.ask && u250.cancel.lay === 'Process overview (OT)' && u250.cancel.marked === 0 && u250.onAfterUndo === 0 && u250.badge > 0 &&
+      /^(\d+ items?( and the title)?|the title) fits? · \d+ stay where they are/.test(u250.pv.note) && u250.pv.marked > 0 && /Use it anyway\?ApplyCancel$/.test(u250.ask) && u250.layAsk === 'Process overview (OT)' && !u250.cancel.ask && u250.cancel.lay === 'Process overview (OT)' && u250.cancel.marked === 0 && u250.onAfterUndo === 0 && u250.badge > 0 &&
       u250.lay1 === '#26' && u250.n1 === u250.n0 && u250.banners === 0 && u250.titleW > 1000 && u250.lay2 === 'Process overview (OT)' && u250.n2 === u250.n0, u250);
+
+    /* 2.25.3 (ChatGPT's check of 2.25.2): the layout preview and the result after Apply count alike; the canvas chip and Review count
+       stand-ins by one rule (Root is real data), with the canvas names, each one opening its object; a review the canvas no longer
+       matches is marked at once and Publish waits for Review again */
+    const pvN = /^(\d+) items? and the title fits? · (\d+) stay/.exec(u250.pv.note || ''), toN = /^Put (\d+) items? and the title in the cells, (\d+) did not fit$/.exec(u250.toast || '');
+    const u253 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
+      const m = /^(\d+) of (\d+) sensors/.exec($('dsenschip').textContent || ''), open = m ? (+m[2] - +m[1]) : -1;
+      const its = DASHAPI.pushItems().filter((r) => r.object), sb = its.filter((r) => r.object.standin);
+      const out = { open, standin: sb.length, root: its.filter((r) => r.object.targetDefault && !r.object.standin).length, fileNames: sb.filter((r) => /^Map Studio /.test(r.object.label)).length };
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
+      const pt = $('pushto'), nw = pt.querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
+      $('ptname').value = 'Stand-in test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
+      $('pushreview').click();
+      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
+      await wait(200);
+      const names = [].map.call(document.querySelectorAll('#pushnotes .pstand button'), (b) => b.textContent);
+      out.names = names.length; out.namesFile = names.filter((x) => /^Map Studio /.test(x)).length;
+      out.rowsSample = (($('pushlist').textContent.match(/\(sample: no sensor chosen\)/g)) || []).length;
+      out.go0 = $('pushgo').disabled;
+      $('dundo').click(); await wait(800);   /* the canvas changes under the review */
+      out.go1 = $('pushgo').disabled; out.stale = !!document.querySelector('#pushlist .pstale');
+      $('dredo').click(); await wait(800);
+      const b = document.querySelector('#pushnotes .pstand button'); if (b) b.click(); await wait(400);
+      const sel = DASHAPI.selected(); out.assigned = !!sel && sb.some((r) => r.id === sel.id); out.tree = !($('dtree') || { classList: { contains: () => true } }).classList.contains('folded');
+      return out;
+    });
+    check('2.25.3: layout preview and result count alike; chip and Review count stand-ins alike, by canvas name, each opening its object; a changed canvas marks the review out of date',
+      !!pvN && !!toN && pvN[1] === toN[1] && pvN[2] === toN[2] &&
+      u253.open > 0 && u253.open === u253.standin && u253.names === u253.open && u253.rowsSample === u253.open && !u253.namesFile && !u253.fileNames &&
+      u253.go0 === false && u253.go1 === true && u253.stale && u253.assigned, Object.assign({ note: u250.pv.note, toast: u250.toast }, u253));
 
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
     const u218 = await page.evaluate(async () => {

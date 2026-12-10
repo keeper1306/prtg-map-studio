@@ -397,7 +397,7 @@ try{
     var p=plan(), c=classify(p), box=$('pushlist'), mixed=c.hadRec;
     S.cls=c;
     resultClear();
-    box.innerHTML='';box.hidden=false;
+    box.innerHTML='';box.hidden=false;box.classList.remove('stale');
     function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
     if(!p.length&&!c.removed.length){
       box.appendChild(el('p','psum','Nothing to publish. Add items on the canvas first.'));
@@ -417,8 +417,9 @@ try{
     h.innerHTML='<tr><th>Item</th><th>Left</th><th>Top</th><th>Width</th><th>Height</th></tr>';
     function row(it,status,note,cls){
       var r=el('tr',cls), c0=el('td');
-      c0.title=it.name;c0.appendChild(el('span','pn',it.name));
-      if(it.kind==='object'){var tg=it.object.target;c0.appendChild(el('span','pt'+((tg&&(tg.id||tg.name))?'':' warn'),it.object.cat+' \u2192 '+((tg&&tg.name)||(tg&&tg.id?('ID '+tg.id):'no target chosen'))+(it.object.targetDefault?' (sample: no sensor chosen)':'')));}
+      var nm=(it.kind==='object'&&it.object.label)||it.name;   /* 2.25.3: the name the canvas shows (a template's "Inlet flow"), not the file's */
+      c0.title=nm;c0.appendChild(el('span','pn',nm));
+      if(it.kind==='object'){var tg=it.object.target;c0.appendChild(el('span','pt'+((tg&&(tg.id||tg.name))?'':' warn'),it.object.cat+' \u2192 '+((tg&&tg.name)||(tg&&tg.id?('ID '+tg.id):'no target chosen'))+(it.object.standin?' (sample: no sensor chosen)':'')));}
       if(mixed||status==='removed'||status==='missing'){c0.appendChild(el('span','ps '+status,note));}
       r.appendChild(c0);
       [it.left,it.top,it.width,it.height].forEach(function(v){r.appendChild(el('td','',v===undefined?'':v));});
@@ -470,12 +471,23 @@ try{
      sensor's values under its own title, which can look like the real reading. */
   function reviewNotes(p,box){
     var bg=p.some(function(i){return i.kind==='object'&&/map-studio-object-bg\.htm$/i.test(String(i.object.value||''));}),
-        smp=p.filter(function(i){return i.kind==='object'&&i.object.targetDefault;}), msgs=[];
+        smp=p.filter(function(i){return i.kind==='object'&&i.object.standin;}), msgs=[];   /* 2.25.3: the canvas's rule (Root is real data) */
     if(bg)msgs.push('The Background object does not change the map’s background by itself. After publishing, open the map in PRTG, click the Background object’s gear and pick a colour, a pattern or a picture.');
-    if(smp.length)msgs.push((smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' (marked “sample” above): '+smp.map(function(i){return '“'+i.name+'”';}).join(', ')+'. Choose its sensor in the device tree first, or its values will be the stand-in sensor’s.');
-    if(!msgs.length)return;
+    if(!msgs.length&&!smp.length)return;
     var n=document.createElement('div');n.className='note pst warn';n.id='pushnotes';
     msgs.forEach(function(t){var q=document.createElement('p');q.textContent=t;n.appendChild(q);});
+    if(smp.length){
+      /* 2.25.3: each name opens that object on the canvas with the device tree, ready for its sensor */
+      var q=document.createElement('p');q.className='pstand';
+      q.appendChild(document.createTextNode((smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' from a stand-in sensor, marked \u201Csample\u201D above. Click one to choose its sensor; published as it is, it shows the stand-in\u2019s values with a \u201CNo sensor connected\u201D label: '));
+      smp.forEach(function(i,k){
+        var b=document.createElement('button');b.type='button';b.className='linkbtn';b.textContent=i.object.label||i.name;
+        b.addEventListener('click',function(){if(!(window.DASHAPI&&DASHAPI.assign&&DASHAPI.assign(i.id)))review();});
+        if(k)q.appendChild(document.createTextNode(', '));q.appendChild(b);
+      });
+      q.appendChild(document.createTextNode('.'));
+      n.appendChild(q);
+    }
     box.appendChild(n);
   }
   /* 1.15.6: ask PRTG whether each object can show on its target (one small preview request per object and target, cached), and warn
@@ -4131,6 +4143,21 @@ try{
   document.addEventListener('dashselect',pickerSync);
   $('pushconnect').addEventListener('click',connect);
   $('pushreview').addEventListener('click',reviewGo);
+  /* 2.25.3: before, Publish stayed enabled after the canvas changed and only said so when pressed (it never sent the old list).
+     Now the review is marked out of date as soon as the canvas no longer matches it, and Publish waits for Review again. */
+  var staleT=0;
+  function reviewStale(){
+    staleT=0;
+    var box=$('pushlist');
+    if(!S.reviewed||S.busy||box.hidden||!window.DASHAPI||!DASHAPI.pushItems)return;
+    var c=classify(plan()), rm=removeTicked()&&c.removed.length>0;
+    if(sig(c,rm)===S.reviewed)return;
+    S.reviewed=null;goOff();box.classList.add('stale');
+    var p=document.createElement('p');p.className='psum pstale';p.textContent='The canvas changed since this review, so this list may be out of date. Press Review again to see what Publish will do.';
+    box.insertBefore(p,box.firstChild);
+    updateButtons();
+  }
+  document.addEventListener('dashchanged',function(){if(staleT)clearTimeout(staleT);staleT=setTimeout(reviewStale,400);});
   $('pushgo').addEventListener('click',push);
   /* 2.4.3: the scaled copy waits behind its own fold (2.4.4: a fold like More options) */
   $('scfold').addEventListener('toggle',function(){if(this.open){try{scSync();}catch(e){}}});

@@ -921,9 +921,12 @@ try{
     return d;
   }
   /* 2.10.0: an object still on its stand-in (not Root, which counts all of PRTG on purpose) says how to give it its own data */
+  /* 2.25.3: one rule for "still on a stand-in" (canvas veil, toolbar count, Review, the published label): a default target that is a
+     real object. Root (id 0, all of PRTG) is real data the templates choose on purpose, so it is not a stand-in. */
+  function isStandIn(it){var tg=it&&it.p&&it.p.target;return !!it&&it.type==='prtgobj'&&!!it.p.targetDefault&&!!tg&&String(tg.id)!=='0'&&!!DASHAPI.takesData&&DASHAPI.takesData(it.id);}
   function standChip(it,d){
     var tg=it.p&&it.p.target, T, c;
-    if(it.type!=='prtgobj'||!it.p.targetDefault||!tg||String(tg.id)==='0'||!DASHAPI.takesData||!DASHAPI.takesData(it.id))return;
+    if(!isStandIn(it))return;
     T=gearT(it);c=el_('span','dstand');
     /* 2.25.0: the stand-in's readings are veiled, so they are not taken for this object's own */
     c.innerHTML='<b>No '+((T&&T.kinds[0]==='s')?'sensor':'device')+' connected</b><small></small>';
@@ -933,7 +936,13 @@ try{
   }
   /* 2.25.0: the canvas toolbar says how many objects have their own sensor, with Assign taking you to the next one without */
   function sensNeeds(){return D.items.filter(function(it){return it.type==='prtgobj'&&it.p&&(it.p.slot||it.p.targetDefault)&&DASHAPI.takesData&&DASHAPI.takesData(it.id);});}
-  function sensOpen(it){var tg=it.p.target||{};return !!it.p.targetDefault&&String(tg.id)!=='0';}
+  function sensOpen(it){return isStandIn(it);}
+  /* select an object still on a stand-in and open the device tree for its sensor (the toolbar's Assign, and Review's names) */
+  function sensGo(it){
+    try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(e){}
+    select(it.id);try{railClose();}catch(e){}showTree();
+    toastDash('“'+(it.p.slot||it.p.name||'This object')+'”: now click its sensor in the device tree, or drag the sensor onto it');
+  }
   function sensChip(){
     var row=document.querySelector('#dashstage .stage-head .undoredo'), c=document.getElementById('dsenschip'), L=sensNeeds(), open=L.filter(sensOpen);
     if(!row)return;
@@ -941,8 +950,7 @@ try{
       c.addEventListener('click',function(){
         var o=sensNeeds().filter(sensOpen);if(!o.length)return;
         var cur=o.map(function(x){return x.id;}).indexOf(D.sel), nx=o[(cur+1)%o.length];
-        select(nx.id);try{railClose();}catch(e){}showTree();
-        toastDash('“'+(nx.p.slot||nx.p.name||'This object')+'”: now click its sensor in the device tree, or drag the sensor onto it');
+        sensGo(nx);
       });}
     c.hidden=!open.length;
     c.textContent=open.length?((L.length-open.length)+' of '+L.length+' sensors · Assign'):'';
@@ -2550,7 +2558,7 @@ try{
       if(k<cells.length){used[k]=1;layPut(it,cells[k],k);put++;}else skip++;
     });
     renderAll();buildForm();commit();
-    toastDash(put?('Put '+put+(put===1?' item':' items')+' in the cells'+(skip?(', '+skip+' did not fit'):'')):(skip?'Nothing fits the cells. Try a bigger layout or smaller items':'Add some items first, then drop them on the cells'));
+    toastDash((put||(bn&&cells.length))?('Put '+layNum(put,(bn&&cells.length)?1:0)+' in the cells'+(skip?(', '+skip+' did not fit'):'')):(skip?'Nothing fits the cells. Try a bigger layout or smaller items':'Add some items first, then drop them on the cells'));
   }
   function layApply(id,custom,gap,margin){   /* custom: a layout of your own, [name,cols,rows,cells] like LAYOUTS (id is then -1) */
     var old=D.layout;
@@ -2688,13 +2696,17 @@ try{
   /* 2.25.1: what layFill would do with the layout now in D.layout, without moving anything */
   function layPlan(){
     var ids=msIds(), L=(ids.length>=2)?ids.map(byId).filter(Boolean):layItems(), cells=layCells(), used={}, rows=[], flat=[], out=[], put=0, bn=layHasBanner(layT())?layBanner():null;
-    if(bn&&cells.length){used[0]=1;put++;L=L.filter(function(x){return x!==bn;});}
+    var title=0;
+    if(bn&&cells.length){used[0]=1;title=1;L=L.filter(function(x){return x!==bn;});}
     L.sort(function(a,b){return (a.y-b.y)||(a.x-b.x);});
     L.forEach(function(x){var r=rows[rows.length-1];if(r&&Math.abs(x.y-r.y)<=Math.max(r.h*0.6,20)){r.items.push(x);r.h=Math.max(r.h,x.h);}else rows.push({y:x.y,h:x.h,items:[x]});});
     rows.forEach(function(r){r.items.sort(function(a,b){return a.x-b.x;});flat=flat.concat(r.items);});
     flat.forEach(function(it){var k;for(k=0;k<cells.length;k++)if(!used[k]&&layFits(it,cells[k]))break;if(k<cells.length){used[k]=1;put++;}else out.push(it);});
-    return {put:put,skip:out.length,out:out};
+    return {put:put,title:title,skip:out.length,out:out};
   }
+  /* 2.25.3: the preview, the question and the result after Apply count alike: items, and the map's title apart ("2 items and the title") */
+  function layNum(put,title){var n=put+(put===1?' item':' items');return title?(put?n+' and the title':'the title'):n;}
+  function layFitTxt(put,title){return layNum(put,title)+((put+(title?1:0))===1?' fits':' fit');}
   function layOutMarks(list){
     [].forEach.call(canvas.querySelectorAll('.ditem.dlyout'),function(n){n.classList.remove('dlyout');});
     (list||[]).forEach(function(it){var n=nodeOf(it.id);if(n)n.classList.add('dlyout');});
@@ -2703,7 +2715,7 @@ try{
     if(pv){
       if(!LAYPV)LAYPV={layout:D.layout,show:D.layShow};
       var o=LAYPV.layout, p, nb;D.layout={id:pv.id,gap:o?o.gap:20,margin:o?o.margin:20,custom:pv.custom||null};D.layShow=true;
-      p=layPlan();LAYPV.plan=p;LAYPV.note=p.skip?(p.put+(p.put===1?' item fits':' items fit')+' \u00B7 '+p.skip+' stay where they are (marked)'):('All '+p.put+' items fit');
+      p=layPlan();LAYPV.plan=p;LAYPV.note=p.skip?(layFitTxt(p.put,p.title)+' \u00B7 '+p.skip+' stay where they are (marked)'):('All fit: '+layNum(p.put,p.title));
       if(layOv)layOv.classList.add('pv');
       layPaint();   /* it draws the note and marks the items left out, also on every later redraw while the preview lasts */
       return p;
@@ -2720,7 +2732,7 @@ try{
     if(old)old.remove();
     LAYHOLD=false;layPreview(pv);LAYHOLD=true;
     a=el_('div','ly-ask');a.setAttribute('role','alertdialog');tx=el_('p','');
-    tx.textContent='\u201C'+T[0]+'\u201D: '+p.put+(p.put===1?' item fits':' items fit')+' in its cells. The other '+p.skip+' (marked on the canvas) stay where they are. Use it anyway?';
+    tx.textContent='\u201C'+T[0]+'\u201D: '+layFitTxt(p.put,p.title)+' in its cells. The other '+p.skip+' (marked on the canvas) stay where they are. Use it anyway?';
     ok=document.createElement('button');ok.type='button';ok.className='btn sm';ok.textContent='Apply';
     no=document.createElement('button');no.type='button';no.className='btn ghost sm';no.textContent='Cancel';
     function end(){LAYHOLD=false;layPreview(null);a.remove();}
@@ -3943,6 +3955,7 @@ try{
     document.getElementById('dundo').disabled=!undoStack.length;
     document.getElementById('dredo').disabled=!redoStack.length;
     draftSync();
+    try{document.dispatchEvent(new CustomEvent('dashchanged'));}catch(e){}   /* 2.25.3: Publish's review notices it is out of date */
   }
   /* 1.30.0: a short line over the canvas says whether what is on it is only here (a draft) or what was last published */
   function draftSync(){
@@ -4508,6 +4521,7 @@ try{
       renderAll();commit();
       return ids;
     };
+    DASHAPI.assign=function(id){var it=byId(id);if(!isStandIn(it))return false;sensGo(it);return true;};   /* 2.25.3: Review's names */
     DASHAPI.select=function(id){if(!byId(id))return;D.sel=id;updateSel();buildList();buildForm();};
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
     /* 1.22.0: an object changed with its own bar on the canvas (nothing in the side panel), and whether an item shows PRTG data */
@@ -4890,10 +4904,10 @@ try{
           links.push('https://fonts.googleapis.com/css2?family='+k.replace(/ /g,'+')+':wght@'+ws.join(';')+'&display=swap');
         });
         var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,''):h),fonts:links};
-        if(it.type==='prtgobj'&&it.p.targetDefault&&it.p.target&&String(it.p.target.id)!=='0'&&DASHAPI.takesData&&DASHAPI.takesData(it.id))rec.html=STANDTAG+rec.html;
+        if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
-        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
+        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
       }
