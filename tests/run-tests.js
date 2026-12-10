@@ -1190,15 +1190,22 @@ async function waitForServer() {
       u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14 && u219t.stops === '#B8C419' && /Link style in the top right corner/.test(u219t.tip) && u219t.arc && u219t.hitArc === 14, u219t);
     /* 2.26.0: a text box on a line: double-click a line, type, Enter; it sits on the line, follows when an end moves, keeps where it
        was dragged, is published as an ordinary Text, goes with its line, and one Undo brings both back */
-    const u260 = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), J = () => JSON.parse(DASHAPI.layoutText()).items, key = (k, o) => document.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true }, o || {})));
+    /* 2.26.1: with the real mouse (two presses, then the double-click), which the first build missed: its first press redrew the line */
+    const u260s = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), J = () => JSON.parse(DASHAPI.layoutText()).items;
       window.confirm = () => true;
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
       DASHAPI.applyTemplate('Network topology'); await wait(1500);
       const src = J().find((i) => i.lk && i.lk.length), a = src.id, b = src.lk[0], n0 = J().length;
       const h = document.querySelector('#dcanvas svg.dlkhit .dlk-hit[data-k="' + a + '_' + b + '"]');
-      const out = { hit: !!h, tip: h && h.textContent };
-      h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300);
+      h.scrollIntoView({ block: 'center', inline: 'center' }); await wait(200);
+      const p = h.getPointAtLength(h.getTotalLength() / 2), sv = h.ownerSVGElement.getBoundingClientRect(), vb = h.ownerSVGElement.viewBox.baseVal;
+      return { a, b, n0, hit: !!h, tip: h && h.textContent, x: sv.left + p.x * sv.width / vb.width, y: sv.top + p.y * sv.height / vb.height };
+    });
+    await page.mouse.dblclick(u260s.x, u260s.y); await page.waitForTimeout(300);
+    const u260 = await page.evaluate(async (S) => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), J = () => JSON.parse(DASHAPI.layoutText()).items, key = (k, o) => document.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true }, o || {})));
+      const a = S.a, b = S.b, n0 = S.n0, out = { hit: S.hit, tip: S.tip };
       const ta = document.querySelector('textarea.txedit'); out.typing = !!ta;
       ta.value = 'Uplink 10G'; ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(400);
       const T = () => J().find((i) => i.p && i.p.onLine), A = () => J().find((i) => i.id === a), B = () => J().find((i) => i.id === b);
@@ -1224,7 +1231,7 @@ async function waitForServer() {
       document.getElementById('dundo').click(); await wait(600);
       out.back = !!T() && T().p.cfg.txt === 'Uplink 10G';
       return out;
-    });
+    }, u260s);
     check('2.26.0: a text box on a line: double-click a line, type; it sits on the line, follows an end, keeps where it was dragged, is published as a Text, goes with the line, Undo brings it back',
       u260.hit && /Double-click this line to give it a text/.test(u260.tip) && u260.typing && u260.text === 'Uplink 10G' && u260.n1 === 1 && u260.w > 40 &&
       u260.onLine1 && u260.pub === 1 && u260.followed && Math.abs(u260.off - 30) <= 1 && u260.tBtn && u260.gone && u260.back, u260);

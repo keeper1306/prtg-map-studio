@@ -1188,11 +1188,13 @@ try{
       lkHit.addEventListener('mousedown',function(e){
         var h=e.target.closest&&e.target.closest('.dlk-hit');if(!h||e.button!==0)return;
         e.stopPropagation();e.preventDefault();
-        select(null);lkSel=h.getAttribute('data-k');lkDraw();
+        var k=h.getAttribute('data-k');
+        if(k===lkSel&&D.sel==null)return;   /* 2.26.1: already selected: no redraw, so a double-click's two presses land on the same line */
+        select(null);lkSel=k;lkDraw();
       });
       lkHit.addEventListener('dblclick',function(e){   /* 2.26.0: a text on the line */
-        var h=e.target.closest&&e.target.closest('.dlk-hit');if(!h)return;
-        e.stopPropagation();e.preventDefault();lblAdd(h.getAttribute('data-k'));
+        var h=e.target.closest&&e.target.closest('.dlk-hit'), k=h?h.getAttribute('data-k'):lkSel;if(!k)return;
+        e.stopPropagation();e.preventDefault();lblAdd(k);
       });
     }
     [lkSvg,lkHit].forEach(function(s){s.setAttribute('width',D.w);s.setAttribute('height',D.h);s.setAttribute('viewBox','0 0 '+D.w+' '+D.h);});
@@ -1217,14 +1219,10 @@ try{
     lkSvg.classList.toggle('styled',!!ls);
     if(ls&&window.OBJAPI&&OBJAPI.linkRun){if(sig!==lkRunSig||!window.__mls){lkRunSig=sig;OBJAPI.linkRun((ls.p&&ls.p.cfg)||{});}else if(window.__mls.redraw)window.__mls.redraw();}
     else if(lkRunSig||window.__mls){lkRunSig='';if(window.__mls&&window.__mls.stop)window.__mls.stop();window.__mls=null;}
-    if(lkSel){var q=lkSel.split('_'), a=byId(+q[0]), b=byId(+q[1]), m=[(lkCtr(a)[0]+lkCtr(b)[0])/2,(lkCtr(a)[1]+lkCtr(b)[1])/2];
-      lkX.style.left=m[0]+'px';lkX.style.top=m[1]+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);
-      lkT.style.left=(m[0]+30/scale)+'px';lkT.style.top=m[1]+'px';lkT.style.setProperty('--ps',String(1/scale));lkT.title=lblOf(lkSel)?'Change this line\u2019s text (or double-click the line)':'Add a text to this line (or double-click the line)';if(lkT.parentNode!==canvas)canvas.appendChild(lkT);}
-    else{if(lkX.parentNode)lkX.parentNode.removeChild(lkX);if(lkT.parentNode)lkT.parentNode.removeChild(lkT);}
     lkHits();requestAnimationFrame(lkHits);   /* again once the Link style has drawn */
   }
   /* each line's place to hover and click: the path the Link style drew for it (found by its two ends), else the straight line */
-  var lkHit=null, lkLines=[];
+  var lkHit=null, lkLines=[], lkHitSig='';
   function lkHits(){
     if(!lkHit)return;
     var tip=lkTip(), drawn=[], NS=LKNS;
@@ -1232,14 +1230,33 @@ try{
       var d=p.getAttribute('d')||'', a=/^\s*M\s*(-?[\d.]+)[\s,]+(-?[\d.]+)/.exec(d), b=/(-?[\d.]+)[\s,]+(-?[\d.]+)\s*$/.exec(d);
       if(a&&b)drawn.push({d:d,x1:+a[1],y1:+a[2],x2:+b[1],y2:+b[2]});
     });
-    while(lkHit.firstChild)lkHit.removeChild(lkHit.firstChild);
-    lkLines.forEach(function(L){
-      var d='M'+L.a[0]+' '+L.a[1]+'L'+L.b[0]+' '+L.b[1], m, i, h, t;
+    /* 2.26.1: the same lines, look and selection keep their nodes, so the two presses of a double-click land on the same line */
+    var ds=lkLines.map(function(L){
+      var d='M'+L.a[0]+' '+L.a[1]+'L'+L.b[0]+' '+L.b[1], m, i;
       for(i=0;i<drawn.length;i++){m=drawn[i];if(Math.abs(m.x1-L.a[0])<1.5&&Math.abs(m.y1-L.a[1])<1.5&&Math.abs(m.x2-L.b[0])<1.5&&Math.abs(m.y2-L.b[1])<1.5){d=m.d;break;}}
+      return d;
+    }), hs=JSON.stringify([ds,lkLines.map(function(L){return L.k;}),lkSel,tip]);
+    if(hs===lkHitSig&&lkHit.firstChild){lkBtns();return;}
+    lkHitSig=hs;
+    while(lkHit.firstChild)lkHit.removeChild(lkHit.firstChild);
+    lkLines.forEach(function(L,j){
+      var d=ds[j], h, t;
       if(L.k===lkSel){h=document.createElementNS(NS,'path');h.setAttribute('class','dlk-on');h.setAttribute('d',d);lkHit.appendChild(h);}
       h=document.createElementNS(NS,'path');h.setAttribute('class','dlk-hit');h.setAttribute('data-k',L.k);h.setAttribute('d',d);
       t=document.createElementNS(NS,'title');t.textContent=tip;h.appendChild(t);lkHit.appendChild(h);
     });
+    lkBtns();
+  }
+  /* 2.26.1: the selected line's red × and T sit just above the middle of the line as drawn (an arc too), not on it: on it, the second
+     press of a double-click on the line landed on the × */
+  function lkBtns(){
+    if(!lkSel){if(lkX.parentNode)lkX.parentNode.removeChild(lkX);if(lkT.parentNode)lkT.parentNode.removeChild(lkT);return;}
+    var q=lkSel.split('_'), a=byId(+q[0]), b=byId(+q[1]), h=lkHit&&lkHit.querySelector('.dlk-hit[data-k="'+lkSel+'"]'), m, p, o=30/scale;
+    if(!a||!b)return;
+    m=[(lkCtr(a)[0]+lkCtr(b)[0])/2,(lkCtr(a)[1]+lkCtr(b)[1])/2];
+    try{if(h&&h.getTotalLength){p=h.getPointAtLength(h.getTotalLength()/2);m=[p.x,p.y];}}catch(e){}
+    lkX.style.left=(m[0]-15/scale)+'px';lkX.style.top=(m[1]-o)+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);
+    lkT.style.left=(m[0]+15/scale)+'px';lkT.style.top=(m[1]-o)+'px';lkT.style.setProperty('--ps',String(1/scale));lkT.title=lblOf(lkSel)?'Change this line\u2019s text (or double-click the line)':'Add a text to this line (or double-click the line)';if(lkT.parentNode!==canvas)canvas.appendChild(lkT);
   }
   /* the link handle on the selected object: drag it onto another object to join the two with a line */
   var lkH=el_('div','dh dlkh');selBox.appendChild(lkH);
