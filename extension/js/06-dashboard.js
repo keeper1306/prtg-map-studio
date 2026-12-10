@@ -2368,11 +2368,11 @@ try{
         ['Distribution 1','switch',5,8],['Distribution 2','switch',12,8],['Distribution 3','switch',19,8],
         ['Access switch','switch-compact',4,11],['Wireless','access-point',8,11],['Servers','rack3',12,11],['Branch office','building',16,11],['Campus','buildings3',20,11]]
         .map(function(d){return {t:'icon',cell:[d[2]+1,d[3],2,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name',npos:'below'}};}))},   /* 2.27.0: the name under the picture, the object as wide as the picture, so the lines meet the pictures */
-    /* 2.30.0: the owner's Sensor overview mockup: a Group index sidebar, a banner with the chosen site, state cards, donut, sunburst, devices and sensors.
+    /* 2.30.0: the owner's Sensor overview mockup (2.32.0: named Multi-site overview, owner: a name about viewing several sites or groups): a Group index sidebar, a banner with the chosen site, state cards, donut, sunburst, devices and sensors.
        Everything but the device pictures follows the site picked in the sidebar. */
-    {name:'Sensor overview',about:'Pick a site on the left, see its sensors',look:'Dashboard dark',slots:[
+    {name:'Multi-site overview',about:'Pick a site or group on the left, see all of it',look:'Dashboard dark',slots:[
       {t:'site',cell:[0,0,5,14],label:'Sites and groups (picks the site the others show)',cfg:{style:'index',label:'Sites and groups',src:'top'}},
-      {t:'site',cell:[5,0,19,2],label:'Banner: the site being shown',cfg:{style:'banner',label:'Sensor overview'}},
+      {t:'site',cell:[5,0,19,2],label:'Banner: the site being shown',cfg:{style:'banner',label:'Multi-site overview'}},
       {t:'status',cell:[5,2,19,2],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['up','warning','down','paused'],cap:'of',showTitle:false,bstyle:'line'}},
       {t:'donut',cell:[5,4,8,5],label:'Sensor states (a probe or group)',cfg:{showTitle:true,title:'Sensor states'}},
       {t:'sunburst',cell:[13,4,11,5],label:'Sensor hierarchy (a probe or group)',cfg:{showTitle:true,title:'Sensor hierarchy'}},
@@ -2388,7 +2388,7 @@ try{
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   var TPICS={'NOC wallboard':'noc','Network sunburst':'sunburst','Server and virtualization':'servers','Data center environment':'datacenter','Process overview (OT)':'process',
     'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
-    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Sensor overview':'sensorov','All maps':'allmaps'};
+    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
@@ -2872,6 +2872,7 @@ try{
       ['mousedown','click','dblclick','keydown'].forEach(function(ev){pop.addEventListener(ev,function(e){e.stopPropagation();});});}
     pop.innerHTML='';
     if(RAIL&&RAIL.on==='looks'){   /* 1.30.0: the Look button in the canvas toolbar shows only the looks for the whole map */
+      var lkl=el_('div','ly-cur ly-lklines');layLinesInto(lkl,'dlooklines');pop.appendChild(lkl);   /* 2.32.0: the dividing lines first (owner) */
       var lk=el_('div','ly-cur');layLooksInto(lk);pop.appendChild(lk);
       var kn=el_('p','gp-note ly-job');kn.textContent='A look sets the colours of the background, the objects, the title and the lines. Nothing moves.';pop.insertBefore(kn,pop.firstChild);
       others(['tmpl','Templates: a ready-made map'],['layouts','Layouts: arrange what you have']);
@@ -2966,6 +2967,38 @@ try{
     if(!G[1]){var ln=el_('p','gp-note');ln.textContent='Every object on the canvas takes the look too (Geo map and Link style have none); each one can still be changed with its own bar.';box.appendChild(ln);}
     });
   }
+  /* 2.32.0 (owner): the dividing lines in the Layouts panel and at the top of the Look panel too; one piece for both (id: the
+     checkbox's id, so the two panels' controls stay apart) */
+  function layLinesInto(box,id){
+    var lnOn=D.layLines||layLineItems().length>0, noCells=!layCells().length, lr2=document.createElement('label');lr2.className='gp-chk';var lk2=document.createElement('input');lk2.type='checkbox';lk2.checked=lnOn;lk2.id=id||'dlaylines';
+    if(noCells&&!lnOn){lk2.disabled=true;lr2.setAttribute('data-tip','Choose a layout first: the lines go between its cells');lr2.classList.add('dis');}
+    lk2.addEventListener('change',function(){
+      D.layLines=lk2.checked;
+      if(lk2.checked){layLinesSync();renderAll();buildForm();commit();toastDash(layLineItems().length?('Added '+layLineItems().length+' dividing lines'):'This layout has no cells side by side to divide');}
+      else{var n=layLinesOff();renderAll();buildForm();commit();toastDash('Removed '+n+(n===1?' line':' lines'));}
+      layPopBuild();
+    });
+    lr2.appendChild(lk2);lr2.appendChild(document.createTextNode(' Add dividing lines between the cells'));box.appendChild(lr2);
+    if(lnOn){
+      var lrow=document.createElement('div');lrow.className='gp-row';
+      var lc=document.createElement('label');lc.textContent='Line color';var lci=document.createElement('input');lci.type='color';lci.id=(id?id+'col':'dlaylinecol');lci.value=/^#[0-9a-f]{6}$/i.test(D.layLineColor)?D.layLineColor:'#3B82F6';lc.appendChild(lci);
+      var lw=document.createElement('label');lw.textContent='Thickness';var lwi=document.createElement('input');lwi.type='number';lwi.min=1;lwi.max=20;lwi.id=(id?id+'w':'dlaylinew');lwi.value=D.layLineW||3;lw.appendChild(lwi);
+      lci.addEventListener('input',function(){D.layLineColor=lci.value;layLineItems().forEach(function(x){x.p.color=lci.value;});renderAll();});
+      lci.addEventListener('change',function(){commit();});
+      lwi.addEventListener('change',function(){var v=parseInt(lwi.value,10);if(isNaN(v))return;D.layLineW=Math.max(1,Math.min(20,v));D.layLines=true;layLinesSync();renderAll();buildForm();commit();});
+      lrow.appendChild(lc);lrow.appendChild(lw);box.appendChild(lrow);
+      var lmh=el_('div','gp-l');lmh.textContent='Which lines';box.appendChild(lmh);
+      var lmg=el_('div','ly-grid ly-lmodes');
+      [['all','All lines'],['vt','Columns and the top line'],['v','Columns only']].forEach(function(m){
+        var w=el_('div','ly-c'), bt=document.createElement('button'), nm=el_('span','ly-n');
+        bt.type='button';bt.className='ly-t'+((D.layLineMode||'all')===m[0]?' on':'');bt.setAttribute('data-mode',m[0]);bt.setAttribute('aria-label',m[1]);bt.setAttribute('data-tip',m[1]);
+        bt.innerHTML=layModeThumb(m[0]);
+        bt.addEventListener('click',function(){D.layLineMode=m[0];D.layLines=true;layLinesSync();renderAll();buildForm();commit();layPopBuild();});
+        nm.textContent=m[1];w.appendChild(bt);w.appendChild(nm);lmg.appendChild(w);
+      });
+      box.appendChild(lmg);
+    }
+  }
   function layCurRest(box,fr,fk){
     var bw, ba, bb;
     fk.addEventListener('change',function(){
@@ -2982,33 +3015,7 @@ try{
       ls.addEventListener('change',function(){D.layFrameLook=ls.value;D.layLook='';layFramesRestyle(ls.value);renderAll();buildForm();commit();});
       ll.appendChild(ls);lr.appendChild(ll);box.appendChild(lr);
     }
-    var lnOn=D.layLines||layLineItems().length>0, lr2=document.createElement('label');lr2.className='gp-chk';var lk2=document.createElement('input');lk2.type='checkbox';lk2.checked=lnOn;lk2.id='dlaylines';
-    lk2.addEventListener('change',function(){
-      D.layLines=lk2.checked;
-      if(lk2.checked){layLinesSync();renderAll();buildForm();commit();toastDash(layLineItems().length?('Added '+layLineItems().length+' dividing lines'):'This layout has no cells side by side to divide');}
-      else{var n=layLinesOff();renderAll();buildForm();commit();toastDash('Removed '+n+(n===1?' line':' lines'));}
-      layPopBuild();
-    });
-    lr2.appendChild(lk2);lr2.appendChild(document.createTextNode(' Add dividing lines between the cells'));box.appendChild(lr2);
-    if(lnOn){
-      var lrow=document.createElement('div');lrow.className='gp-row';
-      var lc=document.createElement('label');lc.textContent='Line color';var lci=document.createElement('input');lci.type='color';lci.id='dlaylinecol';lci.value=/^#[0-9a-f]{6}$/i.test(D.layLineColor)?D.layLineColor:'#3B82F6';lc.appendChild(lci);
-      var lw=document.createElement('label');lw.textContent='Thickness';var lwi=document.createElement('input');lwi.type='number';lwi.min=1;lwi.max=20;lwi.id='dlaylinew';lwi.value=D.layLineW||3;lw.appendChild(lwi);
-      lci.addEventListener('input',function(){D.layLineColor=lci.value;layLineItems().forEach(function(x){x.p.color=lci.value;});renderAll();});
-      lci.addEventListener('change',function(){commit();});
-      lwi.addEventListener('change',function(){var v=parseInt(lwi.value,10);if(isNaN(v))return;D.layLineW=Math.max(1,Math.min(20,v));D.layLines=true;layLinesSync();renderAll();buildForm();commit();});
-      lrow.appendChild(lc);lrow.appendChild(lw);box.appendChild(lrow);
-      var lmh=el_('div','gp-l');lmh.textContent='Which lines';box.appendChild(lmh);
-      var lmg=el_('div','ly-grid ly-lmodes');
-      [['all','All lines'],['vt','Columns and the top line'],['v','Columns only']].forEach(function(m){
-        var w=el_('div','ly-c'), bt=document.createElement('button'), nm=el_('span','ly-n');
-        bt.type='button';bt.className='ly-t'+((D.layLineMode||'all')===m[0]?' on':'');bt.setAttribute('data-mode',m[0]);bt.setAttribute('aria-label',m[1]);bt.setAttribute('data-tip',m[1]);
-        bt.innerHTML=layModeThumb(m[0]);
-        bt.addEventListener('click',function(){D.layLineMode=m[0];D.layLines=true;layLinesSync();renderAll();buildForm();commit();layPopBuild();});
-        nm.textContent=m[1];w.appendChild(bt);w.appendChild(nm);lmg.appendChild(w);
-      });
-      box.appendChild(lmg);
-    }
+    layLinesInto(box);
     bw=document.createElement('div');bw.className='gp-btns';
     ba=document.createElement('button');ba.type='button';ba.className='btn ghost';ba.textContent='Fill cells with my items';ba.addEventListener('click',function(){layFill();});
     bb=document.createElement('button');bb.type='button';bb.className='btn ghost';bb.textContent='Remove layout';bb.addEventListener('click',function(){layRemove();layPopBuild();});

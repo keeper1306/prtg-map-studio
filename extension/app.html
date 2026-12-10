@@ -1334,6 +1334,8 @@ body:not(.dash) #dfbar{display:none !important}   /* 1.29.1: the canvas bar neve
 #dlaypop .gp-row label{display:flex;flex-direction:column;gap:3px;color:var(--fg-6c7183)}
 #dlaypop input[type=number]{width:100%;font-size:12px;padding:5px 6px;box-sizing:border-box}
 #dlaypop .gp-chk{display:flex;align-items:center;gap:6px;color:var(--fg-ink)}
+#dlaypop .gp-chk.dis{color:var(--ms-disabled);cursor:default}   /* 2.32.0: dividing lines in Look before a layout is chosen */
+#dlaypop .ly-lklines{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd-e3e6ec,#e3e6ec)}
 #dlaypop .gp-note{margin:0;color:var(--fg-8b90a0);font-size:11px;line-height:1.4}
 #dlaypop .gp-btns{display:flex;gap:6px}
 #dlaypop .gp-btns .btn{flex:1;padding:7px 6px;font-size:12px}
@@ -2951,6 +2953,7 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 <div id="drail" role="toolbar" aria-label="Canvas tools" aria-orientation="vertical">
   <button type="button" class="drb" data-rail="tmpl" aria-pressed="false" aria-label="Templates" data-tip="Templates: a ready-made map (replaces the canvas)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11v14"/><path d="M4 7h12v14H4z"/><path d="M7 11h6M7 14h6M7 17h3"/></svg><span>Templates</span></button>
   <button type="button" class="drb" data-rail="layouts" aria-pressed="false" aria-label="Layouts" data-tip="Layouts: divide the map into boxes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4z M13 4h7v4h-7z M13 10h7v10h-7z M4 13h7v7H4z"/></svg><span>Layouts</span></button>
+  <button type="button" class="drb" data-rail="looks" aria-pressed="false" aria-label="Look" data-tip="Look: colours for the whole map and dividing lines (nothing moves)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4c0-4.5-4-8.2-9-8.2z"/><path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01"/></svg><span>Look</span></button>
   <button type="button" class="drb" data-rail="bg" aria-pressed="false" aria-label="Background" data-tip="Background: a colour or pattern behind everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 14l5-5 4 4 3-3 4 4"/></svg><span>Background</span><i class="drnow" aria-hidden="true"></i></button>
   <button type="button" class="drb" data-rail="grid" aria-pressed="false" aria-label="Grid and snapping" data-tip="Grid and snapping"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z M4 10h16 M4 15h16 M10 4v16 M15 4v16"/></svg><span>Grid</span></button>
   <button type="button" class="drb drb-tree" id="dtreebtn" aria-pressed="true" aria-controls="dtree" aria-label="Device tree" data-tip="Device tree: show or hide PRTG's devices beside the canvas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-4h12v4"/></svg><span>Devices</span></button>

@@ -551,7 +551,7 @@ async function waitForServer() {
       return { noSide, first, todo, head, testMaps, names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
     });
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
-      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Sensor overview|All maps' && tp.n === 7 && tp.rows === 1 &&
+      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Multi-site overview|All maps' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
     check('1.29.1/2.25.0: Templates panel: only templates, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
@@ -1264,12 +1264,12 @@ async function waitForServer() {
     const u300 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
       window.confirm = () => true;
-      const ok = DASHAPI.applyTemplate('Sensor overview'); await wait(2500);
+      const ok = DASHAPI.applyTemplate('Multi-site overview'); await wait(2500);
       const it = JSON.parse(DASHAPI.layoutText()).items;
       const cfgs = it.filter((i) => i.p && i.p.tpl).map((i) => i.p.tpl + ':' + ((i.p.cfg && (i.p.cfg.style || i.p.cfg.bstyle)) || ''));
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
-    check('2.30.0: Sensor overview: sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
+    check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
     /* 2.31.2 (ChatGPT's check of a published Sensor overview): a device picture still on Root says "Choose a device", not Root's
        state; the objects that follow the Site picker say "Loading <site>..." until the new site's data is there */
     const u312 = (() => {
@@ -1281,6 +1281,26 @@ async function waitForServer() {
         table: rd('table').indexOf('tLoad(') > -1 };
     })();
     check('2.31.2: device picture on Root says Choose a device; 8 site followers show Loading', u312.choose && u312.follow === 7 && u312.table, u312);
+    /* 2.32.0 (owner): Look has its own button in the right bar, and its panel starts with the dividing lines (greyed until a layout
+       has cells); with a template's layout, ticking it adds the lines */
+    const u320 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const btn = document.querySelector('#drail .drb[data-rail="looks"]');
+      const o = { btn: !!btn };
+      if (btn) { btn.click(); await wait(300); }
+      const box = () => document.querySelector('#dlaypop .ly-lklines #dlooklines');
+      const first = document.querySelector('#dlaypop .ly-cur');
+      o.title = (document.getElementById('drtitle') || {}).textContent;
+      o.top = !!(first && first.classList.contains('ly-lklines'));
+      window.confirm = () => true;
+      DASHAPI.applyTemplate('NOC wallboard'); await wait(1500);
+      if (btn) { if (!document.querySelector('#drpanel.open')) btn.click(); else { btn.click(); await wait(100); btn.click(); } await wait(300); }
+      const b = box(); o.enabled = !!b && !b.disabled;
+      if (b && !b.checked) { b.click(); await wait(500); }
+      o.lines = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.type === 'line' || (i.p && i.p.layLine)).length;
+      return o;
+    });
+    check('2.32.0: Look in the right bar, dividing lines at the top of its panel; they add lines on a template', u320.btn && u320.title === 'Look' && u320.top && u320.enabled && u320.lines > 0, u320);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
