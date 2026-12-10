@@ -17,7 +17,7 @@ const SENS=ST.map((s,i)=>({objid:2000+i,name:'Sensor '+i,sensor:'Sensor '+i,devi
   priority:3,message:'OK',group:'Group',probegroupdevice:'Probe > Group > device-'+i,basetype:'device',totalsens:3,upsens:2,downsens:i%2,warnsens:0,pausedsens:0,
   unusualsens:0,undefinedsens:0,partialdownsens:0,downacksens:0}));
 /* 2.23.2: following the Site picker: the calls made, the map's tag filter, a failing site, a sensor text with HTML in it */
-const SITEQ=[], SITE={fail:'',mtag:'',evil:false,mtfail:false};
+const SITEQ=[], SITE={fail:'',mtag:'',evil:false,mtfail:false,slow:''};
 function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
   if(SITE.evil&&content==='sensors')return JSON.stringify({sensors:SENS.map(s=>Object.assign({},s,{message:'<img src=x onerror="window.top.__pwn=1">bad',lastcheck:'<img src=x onerror="window.top.__pwn=2">12/9/2026 [5 s ago]'}))});
@@ -99,10 +99,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       return r.fulfill({contentType:'text/html',body:`<!doctype html><html><head><meta name="csrf-token" content="TOK123"></head><body style="margin:0;background:#EEF1F5">${svg}${TYPE==='bg'&&mode!=='preview'?'<div id="mapview" style="position:absolute;left:0;top:0;width:1200px;height:700px;background-color:#FFFFFF"></div>':''}${body}
         <script>window.reloadItem=function(h){var m=document.getElementById('map');m.innerHTML=h;[].forEach.call(m.querySelectorAll('script'),function(s){var n=document.createElement('script');if(s.src)n.src=s.src;else n.textContent=s.textContent;s.replaceWith(n);});};</script></body></html>`});
     }
-    if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
+    if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
     if(u.pathname==='/api/table.json'){
       SITEQ.push(u.search);
       if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
+      if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));   /* 2.31.2: a site PRTG is slow to answer */
       if(SITE.list401&&/^(groups|probes)$/.test(u.searchParams.get('content')||''))return r.fulfill({status:401,body:'no'});
       return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
     }
@@ -383,6 +384,20 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const sv=await S();
   check('hover preview: drawn, no gear',sv&&!sv.gear&&errs.length===0,{errs});
   mode='view';
+  /* 2.31.2: the Table follows the site with its own code (types/table/head.js): "Loading <site>..." while the rows are on their way,
+     and none when PRTG's reload of the map builds the table again for the same site */
+  if(TYPE==='table'){
+    reset();await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(900);
+    const tl=()=>frame().evaluate(()=>{const v=document.querySelector('#mapitem_7 .mss-load');return v?v.textContent:'';});
+    SITE.slow='9002';
+    await p.evaluate(()=>{const S=window.__mssite;S.id='9002';S.name='Site two';S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});});
+    await p.waitForTimeout(700);const t1=await tl();await p.waitForTimeout(1800);const t2=await tl();
+    await p.evaluate(()=>document.getElementById('mf').contentWindow.location.reload());await p.waitForTimeout(700);   /* PRTG's reload: the map only, the top page keeps the site */
+    const t3=await tl(), t3s=await p.evaluate(()=>window.__mssite.id);await p.waitForTimeout(1800);
+    SITE.slow='';
+    check('Table: Loading Site two… while its rows are on their way, gone after; none on a reload for the same site ('+t1+'|'+t2+'|'+t3+')',t1==='Loading Site two\u2026'&&t2===''&&t3===''&&t3s==='9002',{t1,t2,t3,t3s});
+    await p.evaluate(()=>{const S=window.__mssite;S.id='';S.name='';S.subs.forEach(s=>{try{s.f();}catch(e){}});});await p.waitForTimeout(500);
+  }
   /* 10 (2.23.2): an object that follows the Site picker. The picker is stood in for by setting the site on the top page and calling
      the followers, as types/site does */
   if(/function siteRun\(/.test(raw+fs.readdirSync(path.join(__dirname,'..','javascript','mapstudio','obj')).filter(f=>f.startsWith('ms-'+TYPE+'-')).map(f=>fs.readFileSync(path.join(__dirname,'..','javascript','mapstudio','obj',f),'utf8')).join(''))){
@@ -396,6 +411,22 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const s1=await look(), q1=SITEQ.filter(q=>/id=9001/.test(q));
     check('site picker: follows the site ('+q1.length+' calls for it), no tag filter sent when the map has none',q1.length>0&&!q1.some(q=>/filter_tags/.test(q))&&!s1.note,{s1,q1});
     if(SITE.evil)check('site picker: another sensor’s texts are written as text (no picture made, nothing run)',s1.pwn===0&&s1.hid.length>0&&s1.hid.every(h=>h.imgs===0)&&s1.hid.some(h=>/5 s ago/.test(h.text)),s1);
+    /* 2.31.2: while a new site's data is on its way, "Loading <site>..." over the site before; gone when the data is there */
+    SITE.slow='9002';
+    await p.evaluate(()=>{const S=window.__mssite;S.id='9002';S.name='Site two';S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});});
+    await p.waitForTimeout(700);
+    const ld1=await frame().evaluate(()=>{const v=document.querySelector('#mapitem_7 .mss-load');return v?v.textContent:'';});
+    await p.waitForTimeout(1800);
+    const ld2=await frame().evaluate(()=>!!document.querySelector('#mapitem_7 .mss-load'));
+    /* PRTG's reload of the map (the map only; the top page keeps the site): no label for the same site, even when PRTG is slow */
+    await p.evaluate(()=>{const S=window.__mssite;Object.keys(S.cache).forEach(k=>{S.cache[k].t=0;S.cache[k].p=null;});document.getElementById('mf').contentWindow.location.reload();});
+    await p.waitForTimeout(700);
+    const ld3=await frame().evaluate(()=>!!document.querySelector('#mapitem_7 .mss-load'));
+    await p.waitForTimeout(1800);
+    SITE.slow='';
+    /* and a site picked after that reload is followed: the old page (still on the picker's list, no window) does nothing (2.31.2) */
+    SITEQ.length=0;await pick('9004','Site four');const ldq=SITEQ.filter(q=>/id=9004/.test(q)).length;
+    check('site picker: Loading Site two… while the new site is on its way, gone when it is there, none after a reload; a site picked after a reload is followed ('+ld1+')',ld1==='Loading Site two\u2026'&&!ld2&&!ld3&&ldq>0,{ld1,ld2,ld3,ldq});
     SITE.mtag='demo';SITEQ.length=0;await pick('9003','Site three');
     const q3=SITEQ.filter(q=>/id=9003/.test(q)&&/filter_tags/.test(q));
     if(/<@tagfilterstring>/.test(raw))check('site picker: the map’s tag filter is kept in the site’s calls',q3.length>0&&q3.every(q=>/filter_tags=%40tag\(demo\)/.test(q)),{q3,all:SITEQ});

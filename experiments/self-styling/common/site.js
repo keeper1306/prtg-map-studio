@@ -14,7 +14,9 @@
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
   var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null,mt:'',lt:0};
   var SENS=(typeof SITESENS!=='undefined'&&SITESENS);   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
-  function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
+  /* 2.31.2: !!document.defaultView: after PRTG's reload of the map the old page is still on the picker's list (its nodes still count as
+     connected in their own document) but has no window; its calls never finish, and the new page waited on them through the shared cache */
+  function siteOk(){return !!document.defaultView&&!(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
   function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
   function siteCfg(){return eff(clean(R.draft||savedRaw()));}
   /* the JSON comments in the object as PRTG filled them, in their order */
@@ -115,6 +117,7 @@
   }
   function siteRestore(){
     siteLoad(null);siteNote('');
+    if(SITE.shown)delete SITE.shown[root.id];
     if(!SF.on)return;
     var cs=siteComments();
     if(SF.orig&&cs.length===SF.orig.length)cs.forEach(function(c,i){c.nodeValue=SF.orig[i];});
@@ -127,7 +130,7 @@
   function siteShow(tp,bodies,sig,name,tgt){
     var cs=siteComments(), txt=siteFill(tp,bodies), np=tp.length-cs.length;
     /* PRTG's own plugins (the Gauge's dial) take their JSON out of the page when they start: the first templates are theirs */
-    siteLoad(null);
+    siteLoad(null);(SITE.shown||(SITE.shown={}))[root.id]=SITE.id;   /* the site this object last had data for, kept over PRTG's reloads */
     if(np<0||(np>0&&!tgt))return;
     if(!SF.orig)SF.orig=cs.map(function(c){return c.nodeValue;});
     cs.forEach(function(c,i){c.nodeValue=txt[np+i];});
@@ -191,7 +194,7 @@
     if(!siteOk()||!document.documentElement.contains(root))return;
     var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq;
     if(!id||c.site===false){siteRestore();return;}
-    if(SF.on!==id)siteLoad(name);
+    if(SF.on!==id&&(SITE.shown||{})[root.id]!==id)siteLoad(name);   /* PRTG's reload of the map: the same site as before, no label */
     siteMapTag().then(function(mt){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
       SF.mt=mt;
