@@ -1270,6 +1270,17 @@ async function waitForServer() {
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
     check('2.30.0: Sensor overview: sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
+    /* 2.31.2 (ChatGPT's check of a published Sensor overview): a device picture still on Root says "Choose a device", not Root's
+       state; the objects that follow the Site picker say "Loading <site>..." until the new site's data is there */
+    const u312 = (() => {
+      const d = path.join(EXT, 'templates', 'obj'), files = fs.readdirSync(d);
+      const rd = (t) => { const f = files.find((x) => x.indexOf('ms-' + t + '-') === 0); return f ? fs.readFileSync(path.join(d, f), 'utf8') : ''; };
+      const ic = rd('icon');
+      return { choose: ic.indexOf('[objectid="0"]') > -1 && ic.indexOf('Choose a device') > -1,
+        follow: ['status', 'donut', 'sunburst', 'tile', 'gauge', 'graph', 'ind'].filter((t) => rd(t).indexOf('siteLoad(') > -1).length,
+        table: rd('table').indexOf('tLoad(') > -1 };
+    })();
+    check('2.31.2: device picture on Root says Choose a device; 8 site followers show Loading', u312.choose && u312.follow === 7 && u312.table, u312);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

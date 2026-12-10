@@ -5719,6 +5719,12 @@ try{
         c.push(r+' .gl{stroke:var(--fg);stroke-width:4;}');
         c.push(r+' .dp-b{stroke:'+(dpDark(I)?'#1F2233':'#FFFFFF')+';stroke-width:2;}');
         if(I.dpb==='glow'||I.dpb==='both')c.push(r+' .dp-art{filter:drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 5px var(--g));}');
+        /* 2.31.2: a device picture still on Root (all of PRTG, where a template starts it) is no device: Root's state would read as
+           this device being down. It shows a grey picture without a status and "Choose a device" instead of the name and the word. */
+        var r0=r+'[objectid="0"]';
+        c.push(r0+' .dp-art{filter:grayscale(1)!important;opacity:.4;}');
+        c.push(r0+' .dp-b,'+r0+' .gl,'+r0+' .pst-n,'+r0+' .pst-w{display:none!important;}');
+        c.push(r0+' .pst-b::after{content:"Choose a device";color:'+muted+';font-size:.86em;font-style:italic;white-space:nowrap;}');
       }
       if(st.id==='tile'){c.push(r+' .gl{stroke:var(--ci);}');c.push(r+' .ic-tile{fill:var(--t);stroke:var(--tb);stroke-width:1.5;}');}
     }

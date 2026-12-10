@@ -12,7 +12,7 @@
   var TOPW;try{TOPW=window.top;TOPW.document.body.appendChild;}catch(e){TOPW=window;}
   var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
-  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null,mt:''};
+  var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null,mt:'',lt:0};
   var SENS=(typeof SITESENS!=='undefined'&&SITESENS);   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
   function siteOk(){return !(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
   function siteId(){return SITE.map===MAP?SITE.id:'';}   /* the picker sets SITE.map: a site chosen on another map is not this map's */
@@ -98,8 +98,23 @@
     if(!n){n=document.createElement('div');n.className='mss-note';n.style.cssText='position:absolute;left:8px;right:8px;bottom:8px;z-index:4;box-sizing:border-box;padding:6px 9px;border-radius:8px;background:#FFF7ED;color:#7C2D12;border:1px solid #FDBA74;font:12px/1.35 Roboto,"Segoe UI",Arial,sans-serif;text-align:left';root.appendChild(n);}
     n.textContent=t;
   }
+  /* 2.31.2 (ChatGPT's check of a published Sensor overview): the Site picker's banner names the new site at once, while this object
+     still shows the site before until PRTG answers. A veil says "Loading <site>..." meanwhile; it shows only after 200 ms (an answer
+     already kept on the top page draws at once, without a flash), and goes with the new data, a failure or Default. */
+  function siteLoad(name){
+    clearTimeout(SF.lt);SF.lt=0;
+    var n=root.querySelector('.mss-load');
+    if(name==null){if(n)n.remove();return;}
+    SF.lt=setTimeout(function(){
+      SF.lt=0;if(!document.documentElement.contains(root))return;
+      var v=root.querySelector('.mss-load');
+      if(!v){v=document.createElement('div');v.className='mss-load';v.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.28);border-radius:inherit;pointer-events:none';
+        var p=document.createElement('span');p.style.cssText='max-width:90%;box-sizing:border-box;padding:5px 12px;border-radius:999px;background:#1F2233;color:#FFFFFF;font:600 12px/1.35 Roboto,"Segoe UI",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.25)';v.appendChild(p);root.appendChild(v);}
+      v.firstChild.textContent='Loading '+(name||'the site')+'\u2026';
+    },200);
+  }
   function siteRestore(){
-    siteNote('');
+    siteLoad(null);siteNote('');
     if(!SF.on)return;
     var cs=siteComments();
     if(SF.orig&&cs.length===SF.orig.length)cs.forEach(function(c,i){c.nodeValue=SF.orig[i];});
@@ -112,6 +127,7 @@
   function siteShow(tp,bodies,sig,name,tgt){
     var cs=siteComments(), txt=siteFill(tp,bodies), np=tp.length-cs.length;
     /* PRTG's own plugins (the Gauge's dial) take their JSON out of the page when they start: the first templates are theirs */
+    siteLoad(null);
     if(np<0||(np>0&&!tgt))return;
     if(!SF.orig)SF.orig=cs.map(function(c){return c.nodeValue;});
     cs.forEach(function(c,i){c.nodeValue=txt[np+i];});
@@ -175,6 +191,7 @@
     if(!siteOk()||!document.documentElement.contains(root))return;
     var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq;
     if(!id||c.site===false){siteRestore();return;}
+    if(SF.on!==id)siteLoad(name);
     siteMapTag().then(function(mt){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
       SF.mt=mt;
@@ -196,10 +213,10 @@
   }
   function siteRun2(c,id,tgt,name,seq){
     var tid=tgt?String(tgt.id):id, tp, urls=[], sig, have, fresh;
-    tp=siteTemplates(c,tid);if(!tp)return;
+    tp=siteTemplates(c,tid);if(!tp){siteLoad(null);return;}
     if(SF.mtMiss){siteFail(seq,'The map\u2019s tag filter could not be read from PRTG. This shows its own data.');return;}
     tp.forEach(function(x){urls=urls.concat(x.urls);});
-    if(!urls.length&&!tgt)return;
+    if(!urls.length&&!tgt){siteLoad(null);return;}
     sig=id+'|'+tid+'|'+urls.join('|');
     have=urls.map(function(u){var e=SITE.cache[u];return e&&e.body;});
     fresh=urls.every(function(u){var e=SITE.cache[u];return e&&e.body&&Date.now()-e.t<25000;});

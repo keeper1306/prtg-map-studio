@@ -104,6 +104,22 @@ window.__MSK["table"]=function(ITEMID,ED){
      Map, signed in; a flow top list and a sensor's channels keep their own). The choice is on the top page (window.top.__mssite) */
   var TSW;try{TSW=window.top;TSW.document.body.appendChild;}catch(e){TSW=window;}
   function tSite(c){var S=TSW.__mssite;return (c.site!==false&&S&&S.id&&S.map===MAP&&!inDesigner()&&!inPreview()&&!(typeof ED==='object'&&ED)&&location.protocol!=='about:')?S:null;}
+  /* 2.31.2: while the rows of a newly chosen site are on their way, "Loading <site>..." over the rows of the site before (after 200 ms,
+     so a quick answer shows no flash). Which site each table last showed is kept on the top page, so PRTG's reload of the map, which
+     builds the table again for the same site, shows no label. */
+  var TLT=0;
+  function tLoad(name){
+    clearTimeout(TLT);TLT=0;
+    var n=root.querySelector('.mss-load');
+    if(name==null){if(n)n.remove();return;}
+    TLT=setTimeout(function(){
+      TLT=0;if(!document.documentElement.contains(root))return;
+      var v=root.querySelector('.mss-load');
+      if(!v){v=document.createElement('div');v.className='mss-load';v.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;justify-content:center;background:rgba(128,128,128,.28);border-radius:inherit;pointer-events:none';
+        var p=document.createElement('span');p.style.cssText='max-width:90%;box-sizing:border-box;padding:5px 12px;border-radius:999px;background:#1F2233;color:#FFFFFF;font:600 12px/1.35 Roboto,"Segoe UI",Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.25)';v.appendChild(p);root.appendChild(v);}
+      v.firstChild.textContent='Loading '+(name||'the site')+'\u2026';
+    },200);
+  }
   function tSiteUrl(url,c){
     var S=tSite(c), u;if(!S)return url;
     u=new URL(url,document.baseURI||location.href);
@@ -291,10 +307,12 @@ window.__MSK["table"]=function(ITEMID,ED){
       }));
     });
     fallbackCss(null);
-    if(!jobs.length)return;
+    if(!jobs.length){tLoad(null);return;}
+    var TS=tSite(c), SM=TSW.__mstTSite||(TSW.__mstTSite={}), sk=TS?String(TS.id):'';
+    if(TS&&SM[root.id]!==sk)tLoad(TS.name);else tLoad(null);
     root.classList.add('mst-busy');
-    Promise.all(jobs).then(function(){if(tok!==dataTok)return;dataOk=true;root.classList.remove('mst-busy');wrapStatus();},
-      function(){if(tok!==dataTok)return;dataOk=false;root.classList.remove('mst-busy');fallbackCss(c);});
+    Promise.all(jobs).then(function(){if(tok!==dataTok)return;dataOk=true;SM[root.id]=sk;tLoad(null);root.classList.remove('mst-busy');wrapStatus();},
+      function(){if(tok!==dataTok)return;dataOk=false;tLoad(null);root.classList.remove('mst-busy');fallbackCss(c);});
   }
   function canvasTop(c){
     /* PRTG's own table script may not run on the canvas, so the table may have no refreshurl: the address is then made from the file's own */
