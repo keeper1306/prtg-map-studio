@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Map Studio for PRTG",
-  "version": "2.25.1",
+  "version": "2.25.2",
   "description": "Design PRTG maps and live map objects, then publish them to your own PRTG server. Not made by or affiliated with Paessler.",
   "icons": {
     "16": "icons/icon16.png",
