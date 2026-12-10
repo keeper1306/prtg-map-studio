@@ -1086,7 +1086,7 @@ async function waitForServer() {
       return out;
     });
     check('2.25.0: template title kept by a layout, layout preview, one Undo; sensors veiled and counted with Assign; Templates/Layouts/Look apart',
-      u250.lay0 === 'Process overview (OT)' && /^\d+ of \d+ sensors · Assign$/.test(u250.chip) && u250.veil > 0 && u250.assignSel &&
+      u250.lay0 === 'Process overview (OT)' && /^\d+ of \d+ objects · Assign$/.test(u250.chip) && u250.veil > 0 && u250.assignSel &&
       u250.tmplPanel.tmpl === 1 && !u250.tmplPanel.lists && !u250.tmplPanel.looks && !u250.layPanel.tmpl && u250.layPanel.lists === 1 && !u250.layPanel.looks &&
       u250.pv.cells > 0 && u250.pv.lay === 'Process overview (OT)' && !u250.pvOff.pv && u250.pvOff.lay === 'Process overview (OT)' &&
       /^(\d+ items?( and the title)?|the title) fits? · \d+ stay where they are/.test(u250.pv.note) && u250.pv.marked > 0 && /Use it anyway\?ApplyCancel$/.test(u250.ask) && u250.layAsk === 'Process overview (OT)' && !u250.cancel.ask && u250.cancel.lay === 'Process overview (OT)' && u250.cancel.marked === 0 && u250.onAfterUndo === 0 && u250.badge > 0 &&
@@ -1098,7 +1098,7 @@ async function waitForServer() {
     const pvN = /^(\d+) items? and the title fits? · (\d+) stay/.exec(u250.pv.note || ''), toN = /^Put (\d+) items? and the title in the cells, (\d+) did not fit$/.exec(u250.toast || '');
     const u253 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
-      const m = /^(\d+) of (\d+) sensors/.exec($('dsenschip').textContent || ''), open = m ? (+m[2] - +m[1]) : -1;
+      const m = /^(\d+) of (\d+) (?:sensors|objects|groups|devices)/.exec($('dsenschip').textContent || ''), open = m ? (+m[2] - +m[1]) : -1;
       const its = DASHAPI.pushItems().filter((r) => r.object), sb = its.filter((r) => r.object.standin);
       const out = { open, standin: sb.length, root: its.filter((r) => r.object.rootDefault).length, fileNames: sb.filter((r) => /^Map Studio /.test(r.object.label)).length };
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
@@ -1288,9 +1288,11 @@ async function waitForServer() {
       DASHAPI.applyTemplate('Multi-site overview'); await wait(2000);
       const it = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl);
       return { tags: it.filter((i) => i.p.tpl === 'icon').map((i) => (i.p.cfg || {}).stag).join(','),
-        card: it.filter((i) => i.p.tpl === 'text').map((i) => (i.p.cfg || {}).kind + ':' + i.w + 'x' + i.h).join(',') };
+        card: it.filter((i) => i.p.tpl === 'text').map((i) => (i.p.cfg || {}).kind + ':' + i.w + 'x' + i.h).join(','),
+        chip: (document.getElementById('dsenschip') || {}).textContent || '', chipTip: (document.getElementById('dsenschip') || {}).title || '' };
     });
     check('2.33.0: Multi-site overview: device pictures tagged switch, firewall, server, accesspoint; Device status is a card', u330.tags === 'switch,firewall,server,accesspoint' && /^banner:/.test(u330.card), u330);
+    check('2.33.4: Multi-site overview: the Assign counter counts objects, not sensors (' + u330.chip + ')', /^\d+ of \d+ objects · Assign$/.test(u330.chip) && /group, device or sensor/.test(u330.chipTip), u330);
     /* 2.32.0 (owner): Look has its own button in the right bar, and its panel starts with the dividing lines (greyed until a layout
        has cells); with a template's layout, ticking it adds the lines */
     const u320 = await page.evaluate(async () => {

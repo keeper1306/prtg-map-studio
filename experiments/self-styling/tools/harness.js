@@ -467,6 +467,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       const tf=await frame().evaluate(([h,t])=>new Promise(ok=>{window.reloadItem(h);requestAnimationFrame(()=>ok((new Function(t))()));}),[render('mapitem_7','7',store.htmlbefore),txt]);
       await p.waitForTimeout(2200);SITE.slow='';
       const tl=await frame().evaluate(new Function(txt)), again=SITEQ.filter(q=>/id=9004/.test(q)).length;
+      /* the same, when another object on the map has already asked again (its answer still on its way): the old data at once too */
+      await p.evaluate(()=>{const S=window.__mssite;Object.keys(S.cache).forEach(k=>{const e=S.cache[k];e.t=Date.now();e.ok=0;e.p=new Promise(()=>{});});});
+      const tf2=await frame().evaluate(([h,t])=>new Promise(ok=>{window.reloadItem(h);requestAnimationFrame(()=>ok((new Function(t))()));}),[render('mapitem_7','7',store.htmlbefore),txt]);
+      check('PRTG\u2019s automatic refresh while another object\u2019s call is on its way: the first painted frame shows the chosen site',tf2===tset||(TYPE==='graph'&&tf2.split('|')[1]===tset.split('|')[1]&&tset.split('|')[1]!=='50'),{tset:tset.slice(0,160),tf2:tf2.slice(0,160)});
+      await p.evaluate(()=>{window.__mssite.cache={};});
       check('PRTG\u2019s automatic refresh: the first painted frame already shows the chosen site (not PRTG\u2019s own data), asked for again behind it ('+again+' calls)',(tf===tset||(TYPE==='graph'&&tf.split('|')[1]===tset.split('|')[1]&&tset.split('|')[1]!=='50'))&&tl===tset&&again>0,{tset:tset.slice(0,160),tf:tf.slice(0,160),tl:tl.slice(0,160),again});
     }
     SITE.mtag='demo';SITEQ.length=0;await pick('9003','Site three');

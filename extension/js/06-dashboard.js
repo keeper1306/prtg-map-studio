@@ -939,11 +939,14 @@ try{
   /* still to choose: a stand-in, or the Root (all of PRTG) a template starts a group object on; only the stand-in shows sample data */
   function isRootDefault(it){var tg=it&&it.p&&it.p.target;return !!it&&it.type==='prtgobj'&&!!it.p.targetDefault&&!!tg&&String(tg.id)==='0'&&!!DASHAPI.takesData&&DASHAPI.takesData(it.id);}
   function sensOpen(it){return isStandIn(it)||isRootDefault(it);}
+  /* 2.33.4 (Codex): what a template's object is waiting for, read from its slot ("Firewall (a device; ...)"): not always a sensor */
+  function slotNeed(it){var l=(it&&it.p&&it.p.slot)||'';return /\(a sensor/.test(l)?'sensor':/\(a device/.test(l)?'device':/\([^)]*group/.test(l)?'group':l?'group, device or sensor':'sensor';}
+  function needsWord(L){var w=L.map(slotNeed).filter(function(x,i,a){return a.indexOf(x)===i;});return w.length===1&&w[0].indexOf(',')<0?w[0]+'s':'objects';}
   /* select an object still on a stand-in and open the device tree for its sensor (the toolbar's Assign, and Review's names) */
   function sensGo(it){
     try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(e){}
     select(it.id);try{railClose();}catch(e){}showTree();
-    toastDash('“'+(it.p.slot||it.p.name||'This object')+'”: now click its sensor in the device tree, or drag the sensor onto it');
+    toastDash('“'+(it.p.slot||it.p.name||'This object')+'”: now click its '+slotNeed(it)+' in the device tree, or drag it onto it');
   }
   function sensChip(){
     var row=document.querySelector('#dashstage .stage-head .undoredo'), c=document.getElementById('dsenschip'), L=sensNeeds(), open=L.filter(sensOpen);
@@ -955,8 +958,8 @@ try{
         sensGo(nx);
       });}
     c.hidden=!open.length;
-    c.textContent=open.length?((L.length-open.length)+' of '+L.length+' sensors · Assign'):'';
-    c.title=open.length?('Objects without their own sensor show a stand-in as a sample. Assign selects the next one; then click its sensor in the device tree.'):'';
+    c.textContent=open.length?((L.length-open.length)+' of '+L.length+' '+needsWord(L)+' · Assign'):'';   /* 2.33.4: "0 of 8 sensors" for groups and devices (Codex) */
+    c.title=open.length?('Objects still showing a sample, all of PRTG or no device. Assign selects the next one; then click its '+(needsWord(L)==='objects'?'group, device or sensor':needsWord(L).replace(/s$/,''))+' in the device tree.'):'';
   }
   document.addEventListener('dashrender',function(){try{sensChip();}catch(e){}});
   function nodeOf(id){return canvas.querySelector('.ditem[data-id="'+id+'"]');}
@@ -2449,11 +2452,11 @@ try{
       if(std)todo++;if(it.p.tpl)need[it.p.tpl]=1;
       b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
       b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
-      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):root?'shows all of PRTG (a click, then a group, narrows it)':('shows '+(tg.name||('PRTG object '+tg.id)));
+      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):root?(slotNeed(it)==='device'?'no device yet: shows \u201CChoose a device\u201D (a click, then a device)':'shows all of PRTG (a click, then a group, narrows it)'):('shows '+(tg.name||('PRTG object '+tg.id)));
       b.addEventListener('click',function(){select(it.id);railClose();showTree();try{if(DASHAPI.toast)DASHAPI.toast('Now click its device or sensor in the device tree.');}catch(e){}});   /* 2.1.0: the panel lay over the device tree the user is told to click */
       li.appendChild(b);ul.appendChild(li);
     });
-    h.textContent=todo?('Choose a sensor for '+todo+' of '+L.length+' objects'):'Every object shows real data';
+    h.textContent=todo?('Choose a '+(L.filter(function(x){var tg=x.p.target||{};return String(tg.id)!=='0'&&(!!x.p.targetDefault||!tg.id);}).every(function(x){return slotNeed(x)==='sensor';})?'sensor':'group, device or sensor')+' for '+todo+' of '+L.length+' objects'):'Every object shows real data';
     st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
     if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
     var nt=el_('p','gp-note');

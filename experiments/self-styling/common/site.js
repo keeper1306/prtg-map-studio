@@ -85,7 +85,7 @@
     if(c&&c.p&&now-c.t<25000)return c.p;
     p=TOPW.fetch(u,{credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){if(!r.ok)throw new Error('PRTG answered '+r.status);return r.text();});
     SITE.cache[u]={t:now,p:p,body:c&&c.body};
-    p.then(function(b){var e=SITE.cache[u];if(e&&e.p===p)e.body=b;},function(){var e=SITE.cache[u];if(e&&e.p===p){e.p=null;e.t=0;}});
+    p.then(function(b){var e=SITE.cache[u];if(e&&e.p===p){e.body=b;e.ok=1;}},function(){var e=SITE.cache[u];if(e&&e.p===p){e.p=null;e.t=0;}});
     return p;
   }
   /* 2.33.3 (owner, Codex): after PRTG's automatic refresh (every 30 s, so past the 25 s above) a follower showed PRTG's own data (all of
@@ -93,8 +93,10 @@
      for again behind it; the fresh answer then draws as usual. */
   function siteGetS(u){
     var e=SITE.cache[u];
-    if(e&&e.body!=null&&!(e.p&&Date.now()-e.t<25000)){siteGet(u).then(null,function(){});return Promise.resolve(e.body);}
-    return siteGet(u);
+    if(!e||e.body==null)return siteGet(u);
+    if(e.ok&&e.p&&Date.now()-e.t<25000)return e.p;
+    if(!(e.p&&!e.ok))siteGet(u).then(null,function(){});   /* asked again; another object may already have (then its answer is on its way) */
+    return Promise.resolve(e.body);
   }
   function siteRedraw(){KL.jobs=null;SF.busy=true;try{apply(R.draft||savedRaw());}finally{SF.busy=false;}}
   function siteTitle(name){
@@ -276,7 +278,7 @@
     if(!urls.length&&!tgt){siteLoad(null);return;}
     sig=id+'|'+tid+'|'+urls.join('|');
     have=urls.map(function(u){var e=SITE.cache[u];return e&&e.body;});
-    fresh=urls.every(function(u){var e=SITE.cache[u];return e&&e.body&&Date.now()-e.t<25000;});
+    fresh=urls.every(function(u){var e=SITE.cache[u];return e&&e.body&&e.ok&&Date.now()-e.t<25000;});   /* 2.33.3: ok: the body is the answer to the last call, not the one before it */
     if(have.every(Boolean)&&(SF.sig!==sig||!fresh))siteShow(tp,have,sig,name,tgt);
     if(fresh&&SF.sig===sig)return;
     Promise.all(urls.map(siteGet)).then(function(b){
