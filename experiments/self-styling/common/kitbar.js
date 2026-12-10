@@ -3,8 +3,13 @@
   /* as in Map Studio's bar: title controls only for objects with a title, Fixed | Flexible only for the types it makes flexible */
   var HASTITLE=('titleMode' in M0), CANFLEX=!!KIT.FLEXT[M0.type];
   /* a text box in a menu: the value is kept when the box loses focus or Enter is pressed (clean() checks it) */
-  function pfText(U,pop,text,key,ph,max){
-    var w=U.pf(pop,text), i=el('input','ps');i.type='text';i.maxLength=max||80;if(ph)i.placeholder=ph;w.appendChild(i);
+  /* 3.0.1 (ChatGPT's review): the box is named by its own words for screen readers, not by its example (placeholder); with a short
+     name, the words are its description */
+  var PFN=0;
+  function pfText(U,pop,text,key,ph,max,name){
+    var w=U.pf(pop,text), i=el('input','ps'), lb=w.firstChild;i.type='text';i.maxLength=max||80;if(ph)i.placeholder=ph;w.appendChild(i);
+    if(name){i.setAttribute('aria-label',name);if(lb&&lb!==i){lb.id='mst-pl-'+(++PFN);i.setAttribute('aria-describedby',lb.id);}}
+    else if(text)i.setAttribute('aria-label',text);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
     U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return w;

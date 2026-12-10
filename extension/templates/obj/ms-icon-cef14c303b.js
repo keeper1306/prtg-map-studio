@@ -1085,6 +1085,17 @@ function hex(v){
   }
   /* as in Map Studio: Looks only for an icon with its card on (without a card a look would only change the status colours) */
   function lookShown(e){return !!e.card;}
+  /* 3.0.1 (ChatGPT's review of 2.33.4): a picture with no device (objectid 0: a template's picture not yet given a device, or the chosen
+     site has no device with its tag) is no link for the keyboard either: out of the Tab order, marked disabled for screen readers, and
+     Enter does not open Root (PRTG answers Bad Request). The mouse was already kept off it (2.33.2). A real device gets its link back. */
+  function noDevLink(){
+    var a=root.querySelector('a.pst');if(!a)return;
+    if(root.getAttribute('objectid')==='0'){a.setAttribute('tabindex','-1');a.setAttribute('aria-disabled','true');}
+    else{a.removeAttribute('tabindex');a.removeAttribute('aria-disabled');}
+  }
+  noDevLink();
+  root.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a.pst');if(a&&root.getAttribute('objectid')==='0')ev.preventDefault();},true);
+  if(window.MutationObserver)new MutationObserver(noDevLink).observe(root,{attributes:true,attributeFilter:['objectid']});
   /* ---------- saving the look into the map item (PRTG keeps it in the item's HTML Before) ---------- */
   function api(path,opt){
     opt=opt||{};opt.credentials='same-origin';
@@ -1804,8 +1815,13 @@ function hex(v){
   /* as in Map Studio's bar: title controls only for objects with a title, Fixed | Flexible only for the types it makes flexible */
   var HASTITLE=('titleMode' in M0), CANFLEX=!!KIT.FLEXT[M0.type];
   /* a text box in a menu: the value is kept when the box loses focus or Enter is pressed (clean() checks it) */
-  function pfText(U,pop,text,key,ph,max){
-    var w=U.pf(pop,text), i=el('input','ps');i.type='text';i.maxLength=max||80;if(ph)i.placeholder=ph;w.appendChild(i);
+  /* 3.0.1 (ChatGPT's review): the box is named by its own words for screen readers, not by its example (placeholder); with a short
+     name, the words are its description */
+  var PFN=0;
+  function pfText(U,pop,text,key,ph,max,name){
+    var w=U.pf(pop,text), i=el('input','ps'), lb=w.firstChild;i.type='text';i.maxLength=max||80;if(ph)i.placeholder=ph;w.appendChild(i);
+    if(name){i.setAttribute('aria-label',name);if(lb&&lb!==i){lb.id='mst-pl-'+(++PFN);i.setAttribute('aria-describedby',lb.id);}}
+    else if(text)i.setAttribute('aria-label',text);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
     U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return w;
@@ -2354,7 +2370,7 @@ function hex(v){
       showWhen(U,dpw,function(e){return e.style==='device';});
       /* 2.33.0: follow the Site picker by a PRTG tag: the device in the chosen site with this tag (the worst, if several) */
       var stw=el('div');pop.appendChild(stw);
-      pfText(U,stw,'Follow the site picker: the device with this PRTG tag in the chosen site (blank = always this device)','stag','firewall',40);
+      pfText(U,stw,'Follow the site picker: the device with this PRTG tag in the chosen site (blank = always this device)','stag','firewall',40,'Device tag');
       showWhen(U,stw,function(e){return e.style==='device';});
       U.pfSelect(pop,'Text next to it',[['none','Icon only'],['name','Icon and object name'],['word','Icon and status word'],['both','Icon, name and status word']],'text');
       var npw=el('div');pop.appendChild(npw);U.pfSelect(npw,'Text',[['side','Beside the icon'],['below','Below the icon (lines meet the picture)']],'npos');   /* 2.27.0 */

@@ -59,7 +59,7 @@
       showWhen(U,dpw,function(e){return e.style==='device';});
       /* 2.33.0: follow the Site picker by a PRTG tag: the device in the chosen site with this tag (the worst, if several) */
       var stw=el('div');pop.appendChild(stw);
-      pfText(U,stw,'Follow the site picker: the device with this PRTG tag in the chosen site (blank = always this device)','stag','firewall',40);
+      pfText(U,stw,'Follow the site picker: the device with this PRTG tag in the chosen site (blank = always this device)','stag','firewall',40,'Device tag');
       showWhen(U,stw,function(e){return e.style==='device';});
       U.pfSelect(pop,'Text next to it',[['none','Icon only'],['name','Icon and object name'],['word','Icon and status word'],['both','Icon, name and status word']],'text');
       var npw=el('div');pop.appendChild(npw);U.pfSelect(npw,'Text',[['side','Beside the icon'],['below','Below the icon (lines meet the picture)']],'npos');   /* 2.27.0 */

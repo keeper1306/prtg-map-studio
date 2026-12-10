@@ -421,6 +421,9 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     await p.mouse.click(ib.x,ib.y);await p.waitForTimeout(300);
     const tv=await inBar("var i=sh.querySelector('input[placeholder=firewall]');return i?i.value:null;");
     check('gear: the tag field shows the saved tag when the menu is opened by a real click ('+tv+')',tv==='firewall',tv);
+    /* 3.0.1 (ChatGPT): the box is named "Device tag" for screen readers (not by its example), its sentence is its description */
+    const ta=await inBar("var i=sh.querySelector('input[placeholder=firewall]');var d=i&&sh.getElementById(i.getAttribute('aria-describedby'));return {name:i&&i.getAttribute('aria-label'),desc:d?d.textContent:''};");
+    check('gear: the tag field is named Device tag for screen readers, its sentence describes it ('+ta.name+')',ta.name==='Device tag'&&/PRTG tag in the chosen site/.test(ta.desc),ta);
     await p.keyboard.press('Escape');await p.waitForTimeout(100);
     SITEQ.length=0;await pick('9001','Site one');const d1=await dv(), q1=SITEQ.filter(q=>/content=devices/.test(q)&&/id=9001/.test(q)&&/filter_tags=%40tag\(firewall\)/.test(q));
     check('Device picture tagged firewall: shows the site’s device with that tag, worst first (name, link, target) ('+d1.name+')',q1.length===1&&d1.oid!=='50'&&/^device-\d$/.test(d1.name||'')&&d1.href==='/device.htm?id='+d1.oid&&d1.title===d1.name&&/^map_objectstate_sens[a-z]$/.test(d1.st),{d1,q1});
@@ -428,8 +431,15 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     check('Device picture: no device with the tag in the site: grey, "No firewall in Site two"',d2.oid==='0'&&d2.none==='No firewall in Site two'&&/No firewall in Site two/.test(d2.after),d2);
     const pe=await frame().evaluate(()=>getComputedStyle(document.querySelector('#mapitem_7 a.pst')).pointerEvents);
     check('Device picture with no device: its link is off (no Root page, no Root tooltip) ('+pe+')',pe==='none',pe);
+    /* 3.0.1 (ChatGPT): and for the keyboard: out of the Tab order, disabled for screen readers, Enter opens nothing */
+    const kb=await frame().evaluate(()=>{const a=document.querySelector('#mapitem_7 a.pst');a.focus();return {ti:a.getAttribute('tabindex'),dis:a.getAttribute('aria-disabled'),url:location.href};});
+    await p.keyboard.press('Enter');await p.waitForTimeout(400);
+    const kbUrl=await frame().evaluate(()=>location.href);
+    check('Device picture with no device: not reachable by Tab, disabled for screen readers, Enter opens nothing',kb.ti==='-1'&&kb.dis==='true'&&kbUrl===kb.url,{kb,kbUrl});
     await pick('','');const d3=await dv();
     check('Device picture: Default view gives its own device back (target, name, link)',d3.oid===own.oid&&d3.title===own.title&&d3.href===own.href&&!d3.none&&d3.st===own.st,{own,d3});
+    const kb3=await frame().evaluate(()=>{const a=document.querySelector('#mapitem_7 a.pst');return {ti:a.getAttribute('tabindex'),dis:a.getAttribute('aria-disabled')};});
+    check('Device picture with its device again: a normal link for the keyboard again',kb3.ti===null&&kb3.dis===null,kb3);
   }
   if(TYPE!=='icon'&&/function siteRun\(/.test(raw+fs.readdirSync(path.join(__dirname,'..','javascript','mapstudio','obj')).filter(f=>f.startsWith('ms-'+TYPE+'-')).map(f=>fs.readFileSync(path.join(__dirname,'..','javascript','mapstudio','obj',f),'utf8')).join(''))){
     const pick=async(id,name)=>{await p.evaluate(([id,name])=>{const S=window.__mssite;S.id=id;S.name=name;S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});},[id,name]);await p.waitForTimeout(900);};

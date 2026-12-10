@@ -20,3 +20,14 @@
   }
   /* as in Map Studio: Looks only for an icon with its card on (without a card a look would only change the status colours) */
   function lookShown(e){return !!e.card;}
+  /* 3.0.1 (ChatGPT's review of 2.33.4): a picture with no device (objectid 0: a template's picture not yet given a device, or the chosen
+     site has no device with its tag) is no link for the keyboard either: out of the Tab order, marked disabled for screen readers, and
+     Enter does not open Root (PRTG answers Bad Request). The mouse was already kept off it (2.33.2). A real device gets its link back. */
+  function noDevLink(){
+    var a=root.querySelector('a.pst');if(!a)return;
+    if(root.getAttribute('objectid')==='0'){a.setAttribute('tabindex','-1');a.setAttribute('aria-disabled','true');}
+    else{a.removeAttribute('tabindex');a.removeAttribute('aria-disabled');}
+  }
+  noDevLink();
+  root.addEventListener('click',function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest('a.pst');if(a&&root.getAttribute('objectid')==='0')ev.preventDefault();},true);
+  if(window.MutationObserver)new MutationObserver(noDevLink).observe(root,{attributes:true,attributeFilter:['objectid']});
