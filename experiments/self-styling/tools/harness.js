@@ -422,7 +422,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
         onBg:(r.querySelector('.msi-r.on')||{style:{}}).style.background,badge:[].map.call(r.querySelectorAll('.msi-r b'),x=>x.textContent).join('|'),site:(window.top.__mssite||{}).id||''};});
     const i0=await ix();
     check('Group index: a column with Default view first, a search field, the author’s sections and Other ('+i0.secs.join(', ')+')',
-      i0.dir==='column'&&/^Default view$/.test(i0.first.replace(/✓/,''))&&i0.search&&i0.secs.join()==='Sites:2,Monitoring groups:1,Other:2'&&i0.on.length===1&&/Default view/.test(i0.on[0]),i0);
+      i0.dir==='column'&&/^Default view$/.test(i0.first.replace(/\s*✓/,''))&&i0.search&&i0.secs.join()==='Sites:2,Monitoring groups:1,Other:2'&&i0.on.length===1&&/Default view/.test(i0.on[0]),i0);
     await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');[].find.call(r.querySelectorAll('.msi-r'),x=>/Item 1/.test(x.textContent)).click();});await p.waitForTimeout(600);
     const i1=await ix();
     check('Group index: a row chooses the site; it stays marked with a check and an accent, apart from the down badge ('+i1.badge+')',

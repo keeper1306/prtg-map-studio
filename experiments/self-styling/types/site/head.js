@@ -145,13 +145,12 @@
     return defs.filter(function(s){return s.items.length;});
   }
   function idxRow(c,id,name,o,x){
-    var acc=c.on;
-    return '<button type="button" class="msi-p msi-r'+(o?' on':'')+'" data-id="'+esc(id)+'" data-n="'+esc(String(name).toLowerCase())+'"'+(o?' aria-current="true"':'')+' title="'+esc(name)+'" style="display:flex;align-items:flex-start;gap:.5em;width:100%;box-sizing:border-box;margin:0;padding:.42em .6em;border:0;border-radius:'+Math.min(c.radius,10)+'px;'+
-      (o?'background:'+rgbaOf(acc,.16)+';box-shadow:inset 3px 0 0 '+acc+';font-weight:500;':'background:transparent;')+'color:'+c.text+';font:inherit;text-align:left;line-height:1.3;cursor:pointer">'+
-      '<span style="flex:none;width:1em;color:'+acc+';font-weight:700">'+(o?'✓':'')+'</span>'+
+    var acc=c.on, dk=inkOn(c.text)!=='#FFFFFF';   /* 2.28.0: light words: a dark panel (the owner's sidebar mockup) */
+    return '<button type="button" class="msi-p msi-r'+(o?' on':'')+'" data-id="'+esc(id)+'" data-n="'+esc(String(name).toLowerCase())+'"'+(o?' aria-current="true"':'')+' title="'+esc(name)+'" style="display:flex;align-items:center;gap:.5em;width:100%;box-sizing:border-box;margin:0;padding:.55em .7em;border:0;border-radius:'+Math.min(c.radius,10)+'px;'+
+      (o?'background:'+rgbaOf(acc,.22)+';box-shadow:inset 3px 0 0 '+acc+';font-weight:600;':'background:transparent;')+'color:'+c.text+';font:inherit;text-align:left;line-height:1.3;cursor:pointer">'+
       (x&&c.dots?'<i style="flex:none;width:.6em;height:.6em;margin-top:.35em;border-radius:50%;background:'+STC[x.st]+';box-shadow:0 0 0 1px rgba(255,255,255,.6)"></i>':'')+
-      '<span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">'+esc(name)+'</span>'+
-      (x&&c.alarms&&x.down?'<b style="flex:none;margin-left:auto;font-weight:500;font-size:.78em;padding:.12em .5em;border-radius:8px;background:#E30613;color:#FFFFFF;white-space:nowrap">'+x.down+' down</b>':'')+'</button>';
+      '<span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">'+esc(name)+(o?' ✓':'')+'</span>'+
+      (x&&c.alarms&&x.down?'<b style="flex:none;margin-left:auto;font-weight:500;font-size:.78em;padding:.15em .55em;border-radius:6px;background:'+(dk?'#5B1E28':'#FDE2E4')+';color:'+(dk?'#FCA5A5':'#B4232B')+';white-space:nowrap">'+x.down+' down</b>':'')+'</button>';
   }
   function idxFilter(box){
     var q=QRY.toLowerCase().replace(/^\s+|\s+$/g,'');
@@ -165,12 +164,12 @@
   }
   function drawIndex(c,list,box,live,cur){
     var h='', secs=secsOf(c,list), foc=(box.ownerDocument.activeElement&&box.ownerDocument.activeElement.className==='msi-q'&&box.contains(box.ownerDocument.activeElement))?box.ownerDocument.activeElement.selectionStart:-1;
-    if(c.label)h+='<div class="msi-l" style="font-weight:600;padding:.15em .6em .25em;color:'+c.text+'">'+esc(c.label)+'</div>';
-    h+=idxRow(c,'',c.deflabel||'Default view',!cur,null);
-    h+='<input class="msi-q" type="search" placeholder="Find a site or group" aria-label="Find a site or group" value="'+esc(QRY)+'" style="display:block;width:100%;box-sizing:border-box;margin:.35em 0;padding:.38em .6em;border:1px solid '+c.chipLine+';border-radius:'+Math.min(c.radius,10)+'px;background:'+c.chip+';color:'+c.text+';font:inherit">';
+    if(c.label)h+='<div class="msi-l" style="font-weight:700;font-size:1.4em;line-height:1.2;padding:.3em .5em .5em;color:'+c.text+'">'+esc(c.label)+'</div>';   /* 2.28.0: as the owner's sidebar mockup: title, search, Default view, then the sections */
+    h+='<input class="msi-q" type="search" placeholder="Find a site or group" aria-label="Find a site or group" value="'+esc(QRY)+'" style="display:block;width:100%;box-sizing:border-box;margin:0 0 .6em;padding:.5em .7em;border:1px solid '+c.chipLine+';border-radius:'+Math.min(c.radius,10)+'px;background:'+c.chip+';color:'+c.text+';font:inherit">';
+    h+=idxRow(c,'',(c.deflabel&&c.deflabel!=='Default')?c.deflabel:'Default view',!cur,null);
     secs.forEach(function(s){
       h+='<div class="msi-sec" data-sec="'+esc(s.name)+'">';
-      if(s.name)h+='<button type="button" class="msi-h" aria-expanded="'+(!FOLD[s.name])+'" style="display:flex;align-items:center;gap:.4em;width:100%;box-sizing:border-box;margin:.35em 0 .1em;padding:.2em .6em;border:0;background:transparent;color:'+c.text+';font:inherit;font-size:.82em;font-weight:600;letter-spacing:.03em;text-transform:uppercase;opacity:.8;text-align:left;cursor:pointer"><i style="font-style:normal;width:1em">▾</i><span style="flex:1">'+esc(s.name)+'</span><span style="font-weight:400">'+s.items.length+'</span></button>';
+      if(s.name)h+='<button type="button" class="msi-h" aria-expanded="'+(!FOLD[s.name])+'" style="display:flex;align-items:center;gap:.4em;width:100%;box-sizing:border-box;margin:.5em 0 .15em;padding:.7em .6em .3em;border:0;border-top:1px solid '+rgbaOf(c.text,.25)+';background:transparent;color:'+c.text+';font:inherit;font-size:.95em;font-weight:500;opacity:.85;text-align:left;cursor:pointer"><i style="font-style:normal;width:1em">▾</i><span style="flex:1">'+esc(s.name)+'</span></button>';
       h+='<div class="msi-g">';
       s.items.forEach(function(x){h+=idxRow(c,x.id,x.name,x.id===cur,x);});
       h+='</div></div>';
