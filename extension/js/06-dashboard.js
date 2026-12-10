@@ -925,10 +925,30 @@ try{
     var tg=it.p&&it.p.target, T, c;
     if(it.type!=='prtgobj'||!it.p.targetDefault||!tg||String(tg.id)==='0'||!DASHAPI.takesData||!DASHAPI.takesData(it.id))return;
     T=gearT(it);c=el_('span','dstand');
-    c.textContent='Stand-in: drag a '+((T&&T.kinds[0]==='s')?'sensor':'device')+' here';
+    /* 2.25.0: the stand-in's readings are veiled, so they are not taken for this object's own */
+    c.innerHTML='<b>No '+((T&&T.kinds[0]==='s')?'sensor':'device')+' connected</b><small></small>';
+    c.querySelector('small').textContent='Drag a '+((T&&T.kinds[0]==='s')?'sensor':'device')+' here. Until then it shows '+(tg.name||'a stand-in')+' as a sample.';
     c.title='Drag an entry from the device tree onto this object, or select it and click the entry';
-    d.appendChild(c);
+    d.appendChild(c);d.classList.add('dnosens');
   }
+  /* 2.25.0: the canvas toolbar says how many objects have their own sensor, with Assign taking you to the next one without */
+  function sensNeeds(){return D.items.filter(function(it){return it.type==='prtgobj'&&it.p&&(it.p.slot||it.p.targetDefault)&&DASHAPI.takesData&&DASHAPI.takesData(it.id);});}
+  function sensOpen(it){var tg=it.p.target||{};return !!it.p.targetDefault&&String(tg.id)!=='0';}
+  function sensChip(){
+    var row=document.querySelector('#dashstage .stage-head .undoredo'), c=document.getElementById('dsenschip'), L=sensNeeds(), open=L.filter(sensOpen);
+    if(!row)return;
+    if(!c){c=document.createElement('button');c.type='button';c.id='dsenschip';c.hidden=true;row.appendChild(c);
+      c.addEventListener('click',function(){
+        var o=sensNeeds().filter(sensOpen);if(!o.length)return;
+        var cur=o.map(function(x){return x.id;}).indexOf(D.sel), nx=o[(cur+1)%o.length];
+        select(nx.id);try{railClose();}catch(e){}showTree();
+        toastDash('“'+(nx.p.slot||nx.p.name||'This object')+'”: now click its sensor in the device tree, or drag the sensor onto it');
+      });}
+    c.hidden=!open.length;
+    c.textContent=open.length?((L.length-open.length)+' of '+L.length+' sensors · Assign'):'';
+    c.title=open.length?('Objects without their own sensor show a stand-in as a sample. Assign selects the next one; then click its sensor in the device tree.'):'';
+  }
+  document.addEventListener('dashrender',function(){try{sensChip();}catch(e){}});
   function nodeOf(id){return canvas.querySelector('.ditem[data-id="'+id+'"]');}
   function measure(){
     for(var i=0;i<D.items.length;i++){
@@ -2294,7 +2314,7 @@ try{
     if(ML)bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
     D.sel=null;renderAll();buildForm();commit();
     try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
-    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Layouts panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
+    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
   }
   /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
   function tmplChecklist(pop){
@@ -2338,7 +2358,18 @@ try{
   function layFree(x){if(x.parent==null)return true;var f=byId(x.parent);return !!(f&&f.p&&f.p.cellFrame);}
   function layItems(){return D.items.filter(function(x){return layFree(x)&&!(x.p&&(x.p.cellFrame||x.p.layLine))&&!(x.type==='frame'&&x.p.group===false&&!x.p.shape);});}
   /* the title banner a layout with a title row puts in its first cell (p.layBanner), so it can be edited right away */
-  function layBanner(){var b=null;D.items.forEach(function(x){if(!b&&x.type==='banner'&&x.p&&x.p.layBanner)b=x;});return b;}
+  function layBanner(){var b=null;D.items.forEach(function(x){if(!b&&x.type==='banner'&&x.p&&x.p.layBanner)b=x;});return b||layTitleItem();}
+  /* 2.25.0: a title the canvas already has (a template's title text across the top, or a banner) takes the title row, so a layout
+     with a title row no longer adds a generic "Dashboard title" banner next to it */
+  function layTitleItem(){
+    var t=null;
+    D.items.forEach(function(x){
+      if(t||x.parent||!x.p||isLine(x))return;
+      var s=laySize(x), title=x.type==='banner'||(isTextObj(x)&&!(x.p.cfg&&x.p.cfg.kind&&x.p.cfg.kind!=='plain'));
+      if(title&&x.y<D.h*0.2&&s.w>=D.w*0.5)t=x;
+    });
+    return t;
+  }
   var LAYBMADE=false;   /* set when layBannerEnsure() had to make the banner (not kept on the item, which is saved) */
   /* 1.15.6: how each banner a layout made looked when it was made (only in this session): one that was never changed goes away again
      when you switch to a layout without a title row; one you have edited, moved into use or glued a line to stays */
@@ -2387,7 +2418,7 @@ try{
   /* 1.5.85: one look for the whole map (background, cell frames, title banner, dividing lines), from OBJAPI.mapLooks() */
   function mapLookOf(n){var a=(window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[], r=null;a.forEach(function(x){if(x.name===n)r=x;});return r;}
   function layLookFrame(f,ML){var t=f.p.title, cell=f.p.cell;f.p=extend(newFrameP('Light card'),ML.frame);f.p.title=t;f.p.cellFrame=true;f.p.cell=cell;f.p.group=true;}
-  function layLookBanner(b,ML){if(b&&ML.banner){extend(b.p,ML.banner);b.p.style=ML.name;}}
+  function layLookBanner(b,ML){if(b&&b.type==='banner'&&ML.banner){extend(b.p,ML.banner);b.p.style=ML.name;}}
   /* 1.29.0: "Look for the whole map" also gives every object on the canvas the look, as each object's own Looks menu does: the
      colours chosen one by one are cleared (each type its own list), the status colours stay; the map directory keeps the look's
      colours in its settings. Geo map, Link style and Background have no look. */
@@ -2650,10 +2681,23 @@ try{
     return '<svg viewBox="0 0 100 '+vh+'" aria-hidden="true">'+s+'</svg>';
   }
   function layTitleCell(x,y,w,h){return '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="'+Math.max(1,w-2)+'" height="'+Math.max(1,h-2)+'" rx="2" fill="#33475E"/><rect x="'+(x+w/2-14)+'" y="'+(y+h/2-1.2)+'" width="28" height="2.4" rx="1.2" fill="#FFFFFF"/>';}
-  function lyCard(T,on,fn,mine,del){
+  /* 2.25.0: pointing at a layout (or tabbing to it) shows its cells on the canvas before anything moves; leaving puts the guides back */
+  var LAYPV=null;
+  function layPreview(pv){
+    if(pv){
+      if(!LAYPV)LAYPV={layout:D.layout,show:D.layShow};
+      var o=LAYPV.layout;D.layout={id:pv.id,gap:o?o.gap:20,margin:o?o.margin:20,custom:pv.custom||null};D.layShow=true;
+      layPaint();if(layOv)layOv.classList.add('pv');
+    }else if(LAYPV){
+      D.layout=LAYPV.layout;D.layShow=LAYPV.show;LAYPV=null;
+      if(layOv)layOv.classList.remove('pv');layPaint();
+    }
+  }
+  function lyCard(T,on,fn,mine,del,pv){
     var w=el_('div','ly-c'), b=document.createElement('button'), n=el_('span','ly-n'), x;
-    b.type='button';b.className='ly-t'+(on?' on':'');b.setAttribute('aria-label',T[0]+(on?' (on the canvas)':''));b.setAttribute('data-tip',T[0]);b.innerHTML=layThumbSvg(T,mine);
-    b.addEventListener('click',fn);
+    b.type='button';b.className='ly-t'+(on?' on':'');b.setAttribute('aria-label',T[0]+(on?' (on the canvas)':''));b.setAttribute('data-tip',T[0]+(pv?': point to preview its cells, click to use it (Undo puts things back)':''));b.innerHTML=layThumbSvg(T,mine);
+    if(pv){['mouseenter','focus'].forEach(function(ev){b.addEventListener(ev,function(){layPreview(pv);});});['mouseleave','blur'].forEach(function(ev){b.addEventListener(ev,function(){layPreview(null);});});}
+    b.addEventListener('click',function(e){layPreview(null);fn(e);});
     n.textContent=T[0];w.appendChild(b);w.appendChild(n);
     if(del){x=document.createElement('button');x.type='button';x.className='ly-x';x.setAttribute('aria-label','Remove '+T[0]+' from My layouts');x.setAttribute('data-tip','Remove from My layouts');x.textContent='×';
       x.addEventListener('click',function(e){e.stopPropagation();del();});w.appendChild(x);}
@@ -2661,23 +2705,37 @@ try{
   }
   function layPopBuild(){
     var pop=layPop, l, nt, q, lists;
+    layPreview(null);
     if(!pop){pop=layPop=document.createElement('div');pop.id='dlaypop';pop.hidden=true;(railBody||layBtn.parentNode).appendChild(pop);
       ['mousedown','click','dblclick','keydown'].forEach(function(ev){pop.addEventListener(ev,function(e){e.stopPropagation();});});}
     pop.innerHTML='';
     if(RAIL&&RAIL.on==='looks'){   /* 1.30.0: the Look button in the canvas toolbar shows only the looks for the whole map */
       var lk=el_('div','ly-cur');layLooksInto(lk);pop.appendChild(lk);
-      var mo=document.createElement('button');mo.type='button';mo.className='btn ghost ly-back';mo.textContent='Layouts and templates';
-      mo.addEventListener('click',function(){railOpen('layouts');});pop.appendChild(mo);
+      var kn=el_('p','gp-note ly-job');kn.textContent='A look sets the colours of the background, the objects, the title and the lines. Nothing moves.';pop.insertBefore(kn,pop.firstChild);
+      others(['tmpl','Templates: a ready-made map'],['layouts','Layouts: arrange what you have']);
+      return;
+    }
+    /* 2.25.0: three buttons, three jobs. Templates: a ready-made map (it replaces the canvas). Layouts: boxes for the items you have
+       (nothing else changes). Look: colours for the whole map (nothing moves). Each panel names the other two. */
+    function others(a,b){
+      var r=el_('div','ly-others');
+      [a,b].forEach(function(x){var t=document.createElement('button');t.type='button';t.className='linkbtn';t.textContent=x[1];t.addEventListener('click',function(){railOpen(x[0]);});r.appendChild(t);});
+      pop.appendChild(r);
+    }
+    if(RAIL&&RAIL.on==='tmpl'){
+      var tn=el_('p','gp-note ly-job');tn.textContent='A template is a ready-made map: its objects, layout and look in one go. It takes the place of what is on the canvas (Undo brings it back).';
+      pop.appendChild(tn);
+      tmplChecklist(pop);tmplBlock(pop);
+      others(['layouts','Layouts: arrange what you have'],['looks','Look: colours only']);
       return;
     }
     if(LY.view==='build'){lbBuild(pop);return;}
-    tmplChecklist(pop);
-    tmplBlock(pop);   /* 1.29.1: the templates come first, before the looks and the layouts */
+    var ln=el_('p','gp-note ly-job');ln.textContent='A layout divides the map into boxes and puts the items you have in them. Nothing is added or recoloured.';pop.appendChild(ln);
     if(D.layout)pop.appendChild(layCurBox());
-    else{var lb0=el_('div','ly-cur');layLooksInto(lb0);pop.appendChild(lb0);}   /* 1.29.0: one look for the whole map, also without a layout */
     var nb=document.createElement('button');nb.type='button';nb.className='ly-new';nb.textContent='+ Build my own layout';
     nb.addEventListener('click',function(){LY.view='build';LY.b=lbFromCurrent();layPopBuild();});
     pop.appendChild(nb);
+    others(['tmpl','Templates: a ready-made map'],['looks','Look: colours only']);
     q=document.createElement('input');q.type='search';q.className='ly-q';q.placeholder='Search layouts';q.setAttribute('aria-label','Search layouts');q.value=LY.q;q.spellcheck=false;
     pop.appendChild(q);
     lists=el_('div','ly-lists');pop.appendChild(lists);
@@ -2702,16 +2760,16 @@ try{
         var a=myLays().filter(function(x){return x.name!==o.name;});
         if(myLaysSave(a))toastDash('Removed “'+o.name+'” from My layouts');else toastDash('Could not change My layouts in this browser');
         layPopBuild();
-      });
+      },{id:-1,custom:T});
     }),q?'':'Layouts you build and save appear here.');
     var lastG=[];
     LYGROUPS.forEach(function(G){
       var cards=[];
-      G[1].forEach(function(n){var i;for(i=0;i<LAYOUTS.length;i++)if(LAYOUTS[i][0]===n)break;if(i>=LAYOUTS.length)return;used[i]=1;if(!hit(n))return;cards.push(lyCard(LAYOUTS[i],!!(L&&!L.custom&&L.id===i),(function(k){return function(){layApply(k);layPopBuild();};})(i)));});
+      G[1].forEach(function(n){var i;for(i=0;i<LAYOUTS.length;i++)if(LAYOUTS[i][0]===n)break;if(i>=LAYOUTS.length)return;used[i]=1;if(!hit(n))return;cards.push(lyCard(LAYOUTS[i],!!(L&&!L.custom&&L.id===i),(function(k){return function(){layApply(k);layPopBuild();};})(i),false,null,{id:i}));});
       if(G[2]&&G[2].last){if(q)lastG.push([G[0],cards]);return;}   /* 1.29.1: the internal test maps show only when searched for */
       group(G[0],cards);
     });
-    var rest=[];LAYOUTS.forEach(function(T,i){if(used[i]||!hit(T[0]))return;rest.push(lyCard(T,!!(L&&!L.custom&&L.id===i),function(){layApply(i);layPopBuild();}));});
+    var rest=[];LAYOUTS.forEach(function(T,i){if(used[i]||!hit(T[0]))return;rest.push(lyCard(T,!!(L&&!L.custom&&L.id===i),function(){layApply(i);layPopBuild();},false,null,{id:i}));});
     group('Other',rest);
     lastG.forEach(function(x){group(x[0],x[1]);});
     if(q&&!any){var e=el_('p','gp-note');e.textContent='No layout has “'+LY.q.trim()+'” in its name.';box.appendChild(e);}
@@ -2728,7 +2786,6 @@ try{
     row.appendChild(a);row.appendChild(b2);box.appendChild(row);
     sh=document.createElement('label');sh.className='gp-chk';ck=document.createElement('input');ck.type='checkbox';ck.checked=!!D.layShow;
     ck.addEventListener('change',function(){D.layShow=ck.checked;layPaint();});sh.appendChild(ck);sh.appendChild(document.createTextNode(' Show the cells on the canvas'));box.appendChild(sh);
-    layLooksInto(box);
     var fr=document.createElement('label');fr.className='gp-chk';var fk=document.createElement('input');fk.type='checkbox';fk.checked=!!D.layFrames;fk.id='dlayframes';
     return layCurRest(box,fr,fk);
   }
@@ -3048,13 +3105,13 @@ try{
   document.addEventListener('dsize',function(){var b=bgItem();if(b&&(b.w!==D.w||b.h!==D.h)){bgFix();refreshItem(b);}});
   /* ---- 1.5.70: the slim bar on the right of the canvas. Its panel slides out over the canvas and stays open while you work ---- */
   var railEl=document.getElementById('drail'), railPanel=document.getElementById('drpanel'), railBody=document.getElementById('drbody'), railTitle=document.getElementById('drtitle'), railBtns={}, RAIL={on:null};
-  var RAILT={layouts:'Layouts',looks:'Look',bg:'Background',grid:'Grid and snapping'}, lookBtn=document.getElementById('dlookbtn');
+  var RAILT={tmpl:'Templates',layouts:'Layouts',looks:'Look',bg:'Background',grid:'Grid and snapping'}, lookBtn=document.getElementById('dlookbtn');
   if(railEl)[].forEach.call(railEl.querySelectorAll('[data-rail]'),function(b){railBtns[b.getAttribute('data-rail')]=b;b.addEventListener('click',function(e){e.stopPropagation();railOpen(b.getAttribute('data-rail'));});});
   function railOpen(k,keep){
     if(!railPanel)return;
     if(RAIL.on===k&&!keep){railClose();return;}
     RAIL.on=k;
-    if(k==='layouts'||k==='looks'){D.sel=null;msClear();updateSel();buildForm();}
+    if(k==='layouts'||k==='looks'||k==='tmpl'){D.sel=null;msClear();updateSel();buildForm();}
     railPaint();
     try{railPanel.querySelector('#drclose').focus({preventScroll:true});}catch(e){}
   }
@@ -3068,8 +3125,8 @@ try{
   (function(){var st=document.getElementById('stage');if(st)st.addEventListener('scroll',railTop,{passive:true});window.addEventListener('resize',railTop);})();
   function railPaint(){
     var k=RAIL.on;
-    if(k==='layouts'||k==='looks')layPopBuild();else if(k==='grid')gridPopBuild();else if(k==='bg')bgPopBuild();
-    if(layPop)layPop.hidden=!(k==='layouts'||k==='looks');
+    if(k==='layouts'||k==='looks'||k==='tmpl')layPopBuild();else if(k==='grid')gridPopBuild();else if(k==='bg')bgPopBuild();
+    if(layPop)layPop.hidden=!(k==='layouts'||k==='looks'||k==='tmpl');
     if(gridPop)gridPop.hidden=k!=='grid';
     if(bgPop)bgPop.hidden=k!=='bg';
     railTop();railPanel.classList.toggle('open',!!k);railPanel.setAttribute('aria-hidden',k?'false':'true');
@@ -3078,6 +3135,7 @@ try{
     Object.keys(railBtns).forEach(function(n){railBtns[n].setAttribute('aria-pressed',n===k?'true':'false');});
     if(layBtn)layBtn.classList.toggle('on',k==='layouts');
     if(lookBtn)lookBtn.classList.toggle('on',k==='looks');
+    if(tmplBtn)tmplBtn.classList.toggle('on',k==='tmpl');
     if(gridBtn)gridBtn.classList.toggle('on',k==='grid');
   }
   if(railPanel){
@@ -3086,6 +3144,7 @@ try{
   }
   if(layBtn)layBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('layouts');});
   if(lookBtn)lookBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('looks');});
+  var tmplBtn=document.getElementById('dtmplbtn');if(tmplBtn)tmplBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('tmpl');});
   if(gridBtn)gridBtn.addEventListener('click',function(e){e.stopPropagation();railOpen('grid');});
   bgPopBuild();
   /* the zoom bar under the canvas, the Zoom list in Canvas size and grid, and the fit button all show the same zoom */
@@ -3865,7 +3924,7 @@ try{
       var b=ev.target.closest?ev.target.closest('button[data-go]'):null, k=b&&b.getAttribute('data-go');
       if(!k)return;
       if(k==='close'){emptyClosed=true;e.hidden=true;return;}
-      if(k==='tmpl'){railOpen('layouts');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
+      if(k==='tmpl'){railOpen('tmpl');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
       else if(k==='want'){try{document.dispatchEvent(new CustomEvent('openwant'));}catch(x){}}   /* 2.7.0 */
       else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
       else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}

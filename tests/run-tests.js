@@ -526,7 +526,7 @@ async function waitForServer() {
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
       window.confirm = () => true;   /* the template takes the place of what is on the canvas */
       DASHAPI.select(null);
-      document.getElementById('dlaybtn').click(); await wait(400);
+      document.getElementById('dtmplbtn').click(); await wait(400);   /* 2.25.0: templates have their own button */
       const grp = () => [].find.call(document.querySelectorAll('#dlaypop .ly-g'), (g) => /Templates for scenarios/.test(g.textContent));
       const names = [].map.call(grp().querySelectorAll('.ly-n'), (x) => x.textContent);
       [].find.call(grp().querySelectorAll('.ly-c'), (c) => c.querySelector('.ly-n').textContent === 'NOC wallboard').querySelector('.ly-t').click();
@@ -536,12 +536,14 @@ async function waitForServer() {
       const rows = DASHAPI.objectLayout().filter((o) => o.rows === 500).length;   /* the alarms table asks PRTG for more rows on the canvas */
       const list = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent);
       /* 1.29.1: templates before the looks; Root is not a to-do; the internal test maps hidden unless searched for */
-      const first = !!(grp() && document.querySelector('#dlaypop .ly-looks') && (grp().compareDocumentPosition(document.querySelector('#dlaypop .ly-looks')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      const first = !!grp() && !document.querySelector('#dlaypop .ly-looks') && !document.querySelector('#dlaypop .ly-lists');   /* 2.25.0: the Templates panel has only templates */
       const todo = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i.todo span'), (x) => x.textContent);
       const head = document.querySelector('#dlaypop .tmpl-list .gp-l').textContent;
       const pp = document.getElementById('dlaypop').parentNode, noSide = pp.scrollWidth <= pp.clientWidth + 1;
       const testMaps = [].some.call(document.querySelectorAll('#dlaypop .ly-g .gp-l'), (x) => /PRTG update test maps/.test(x.textContent));
+      document.getElementById('dlookbtn').click(); await wait(300);
       const lk = [].find.call(document.querySelectorAll('#dlaypop .ly-looks .ly-t'), (b) => b.getAttribute('data-look') === 'Dashboard light'); if (lk) lk.click();
+      document.getElementById('dlookbtn').click(); await wait(200);
       await wait(600);
       const b = read();
       DASHAPI.setCanvasSize(1280, 1024); await wait(400);
@@ -551,7 +553,7 @@ async function waitForServer() {
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
       tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|All maps' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
-    check('1.29.1: Layouts panel: templates come first, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
+    check('1.29.1/2.25.0: Templates panel: only templates, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
 
     /* 1.30.0: the page fits the window; tiles under three headings; a Look button; the Draft line; the bar under an item at the top
@@ -594,15 +596,19 @@ async function waitForServer() {
       const before = $('pushmap').options.length;
       $('pushreview').click();
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
-      const made = { maps: $('pushmap').options.length - before, sel: $('pushmap').selectedOptions[0].text, list: /Template test map/.test($('pushlist').textContent), choice: pt.querySelectorAll('input[name=ptwhere]').length, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.23.1: the choice stays, set to the map just made */
+      const rev = { maps: $('pushmap').options.length - before, note: /Nothing is made in PRTG yet/.test($('pushlist').textContent), go: $('pushgo').textContent, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.25.0: Review makes nothing */
+      $('pushgo').click();
+      for (let i = 0; i < 100 && ($('pushmap').options.length === before || PUSHAPI.state.busy); i++) await wait(100);
+      await wait(300);
+      const made = { rev, maps: $('pushmap').options.length - before, sel: $('pushmap').selectedOptions[0].text, list: /Template test map/.test($('pushlist').textContent), choice: pt.querySelectorAll('input[name=ptwhere]').length, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.23.1: the choice stays, set to the map just made */
       $('pushmap').value = '2001'; $('pushmap').dispatchEvent(new Event('change'));
       $('exload').click();
       for (let i = 0; i < 60 && !/Your \d+ objects? on the canvas/.test($('exmsg').textContent); i++) await wait(100);
       return { inMore, shown, r0, name0, open, asOpen, made, load: $('exmsg').textContent, obj: !!$('mObj'), tabs: [].map.call(document.querySelectorAll('#modebar .tabs button'), (b) => b.textContent).join('|') };
     });
-    check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review makes the new map; Load says the canvas stays; no Object builder tab (1.34.0)',
+    check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review only lists, Publish makes the new map (2.25.0); Load says the canvas stays; no Object builder tab (1.34.0)',
       !u31.inMore && u31.shown && u31.r0 === 'new*,open' && /^NOC wallboard/.test(u31.name0) && /^The open map/.test(u31.open) &&
-      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.list && u31.made.choice === 2 && !u31.made.newOn &&
+      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.rev.maps === 0 && u31.made.rev.note && /^Make the map and publish/.test(u31.made.rev.go) && u31.made.rev.newOn && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.choice === 2 && !u31.made.newOn &&
       /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && !u31.obj && u31.tabs === 'Map designer', u31);
 
     /* 1.31.1: a Text object's words are typed right on the canvas (double-click; Enter keeps them, Esc does not; one Undo step) */
@@ -632,7 +638,7 @@ async function waitForServer() {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
       const ts = $('tsbox'), prev = ts.previousElementSibling, chip = $('tschip'), pw = $('tswarn-pub');
       const st = { top: !prev && ts.parentNode.parentNode.id === 'mapfs', warn: ts.classList.contains('warn'), why: /must be installed/.test(ts.textContent),
-        chip: !!chip && !chip.hidden && chip.textContent, pub: !!pw && !pw.hidden && /not installed/.test(pw.textContent) };
+        chip: !!chip && !chip.hidden && chip.textContent, pub: !!pw && !pw.hidden && /not installed/.test(pw.textContent) && pw.querySelectorAll('button').length === 3 && /“/.test(pw.textContent) };
       const full = !$('dempty').hidden;
       $('dlayout').value = JSON.stringify({ w: 1920, h: 1080, items: [], nextId: 1 }); $('dload').click(); await wait(300);
       const empty = !$('dempty').hidden, btns = [].map.call(document.querySelectorAll('#dempty button[data-go]'), (b) => b.getAttribute('data-go')).join(',');
@@ -1043,6 +1049,40 @@ async function waitForServer() {
       u235.bgZ === '-1' && u235.svgZ === '0' && u235.iso === 'isolate' && u235.eraser && u235.armed && u235.n0 > 10 && u235.lay0 && u235.n1 === 0 && !u235.lay1 &&
       u235.n2 === u235.n0 && u235.lay2 && u235.links2 === u235.links0 && u235.links0 > 0, u235);
 
+    /* 2.25.0: the GUI review. A template's own title takes a layout's title row (no generic banner); pointing at a layout previews
+       its cells; one Undo; objects without a sensor are veiled and counted with Assign; Templates, Layouts and Look are separate panels */
+    const u250 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true;
+      const J = () => JSON.parse(DASHAPI.layoutText()), lay = () => { const l = (J().lay || {}).layout; return l ? (l.custom ? l.custom[0] : '#' + l.id) : null; };
+      DASHAPI.applyTemplate('Process overview (OT)'); await wait(1500);
+      const out = { lay0: lay(), n0: J().items.length };
+      const chip = document.getElementById('dsenschip');
+      out.chip = chip && !chip.hidden && chip.textContent;
+      out.veil = document.querySelectorAll('#dcanvas .ditem.dnosens .dstand b').length;
+      chip.click(); await wait(300); out.assignSel = !!DASHAPI.selected();
+      DASHAPI.select(null);
+      document.getElementById('dtmplbtn').click(); await wait(300);
+      out.tmplPanel = { tmpl: document.querySelectorAll('#dlaypop .ly-tmpl').length, lists: document.querySelectorAll('#dlaypop .ly-lists').length, looks: document.querySelectorAll('#dlaypop .ly-looks').length };
+      document.getElementById('dlaybtn').click(); await wait(300);
+      out.layPanel = { tmpl: document.querySelectorAll('#dlaypop .ly-tmpl').length, lists: document.querySelectorAll('#dlaypop .ly-lists').length, looks: document.querySelectorAll('#dlaypop .ly-looks').length };
+      const c = [].find.call(document.querySelectorAll('#dlaypop .ly-c'), (x) => (x.querySelector('.ly-n') || {}).textContent === 'Title and two columns'), t = c.querySelector('.ly-t');
+      t.dispatchEvent(new MouseEvent('mouseenter')); await wait(150);
+      out.pv = { cells: document.querySelectorAll('#dlayov.pv i').length, lay: lay() };
+      t.dispatchEvent(new MouseEvent('mouseleave')); await wait(100); out.pvOff = { pv: document.getElementById('dlayov').classList.contains('pv'), lay: lay() };
+      t.click(); await wait(1200);
+      const ti = J().items.find((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Process overview');
+      out.lay1 = lay(); out.n1 = J().items.length; out.banners = J().items.filter((i) => i.type === 'banner').length; out.titleW = ti && ti.w;
+      document.getElementById('dundo').click(); await wait(600);
+      out.lay2 = lay(); out.n2 = J().items.length;
+      document.getElementById('dlaybtn').click(); await wait(200);
+      return out;
+    });
+    check('2.25.0: template title kept by a layout, layout preview, one Undo; sensors veiled and counted with Assign; Templates/Layouts/Look apart',
+      u250.lay0 === 'Process overview (OT)' && /^\d+ of \d+ sensors · Assign$/.test(u250.chip) && u250.veil > 0 && u250.assignSel &&
+      u250.tmplPanel.tmpl === 1 && !u250.tmplPanel.lists && !u250.tmplPanel.looks && !u250.layPanel.tmpl && u250.layPanel.lists === 1 && !u250.layPanel.looks &&
+      u250.pv.cells > 0 && u250.pv.lay === '#26' && !u250.pvOff.pv && u250.pvOff.lay === 'Process overview (OT)' &&
+      u250.lay1 === '#26' && u250.n1 === u250.n0 && u250.banners === 0 && u250.titleW > 1000 && u250.lay2 === 'Process overview (OT)' && u250.n2 === u250.n0, u250);
+
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
     const u218 = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -1184,7 +1224,7 @@ async function waitForServer() {
       return { shown, chip: chip && chip.textContent, hit, off };
     });
     check('2.10.0: hint above the device tree (x hides it), stand-in label on a new gauge, the canvas preview says which colour part is where',
-      u210.shown && u210.chip === 'Stand-in: drag a sensor here' && !!u210.hit && Array.isArray(u210.hit.rect) && u210.off, u210);
+      u210.shown && /^No sensor connectedDrag a sensor here. Until then it shows .+ as a sample.$/.test(u210.chip) && !!u210.hit && Array.isArray(u210.hit.rect) && u210.off, u210);
     check('no errors in the page', pageErrors.length === 0, pageErrors);
   } finally {
     if (browser) await browser.close();

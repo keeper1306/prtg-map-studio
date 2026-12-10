@@ -263,7 +263,7 @@ try{
     return {id:id,name:r.name,type:r.type,obj:r.obj,sent:r.sent,links:(rec.links||[]).filter(function(h){return (String(h.a)===String(id)||String(h.b)===String(id))&&lkValid(rec,h);}).map(function(h){return {a:h.a,b:h.b};})};
   }
   function mapId(){return $('pushmap').value;}
-  function mapName(){var o=$('pushmap').options[$('pushmap').selectedIndex];return o?o.textContent:'';}
+  function mapName(){if(tnewOn())return tnewName2();var o=$('pushmap').options[$('pushmap').selectedIndex];return o?o.textContent:'';}
   function lastPush(){var h=loadHist(),i;for(i=h.length-1;i>=0;i--){if(sameTarget(h[i])&&undoCount(h[i]))return h[i];}return null;}
   function addsOnly(e){return !(e.updated&&e.updated.length)&&!(e.removed&&e.removed.length)&&!(e.lkAdded&&e.lkAdded.length)&&!(e.lkRemoved&&e.lkRemoved.length);}
   /* ---- 2.19.0: PRTG's own lines between the published items. PRTG keeps a line on the item it starts from: editmapobject with
@@ -292,7 +292,7 @@ try{
   function srvId(){return base()||pageOrigin()||'';}
   function sameTarget(e){return !!e&&typeof e.srv==='string'&&e.srv===srvId()&&String(e.map)===String(mapId());}
   function syncKey(){return srvId()+'|'+mapId()+'|'+DASHAPI.uid();}
-  function getRec(){var r=loadSync()[syncKey()];return (r&&r.items)?r:{at:0,items:{}};}
+  function getRec(){if(tnewOn())return {at:0,items:{}};var r=loadSync()[syncKey()];return (r&&r.items)?r:{at:0,items:{}};}
   function putRec(r){var o=loadSync();r.at=Date.now();o[syncKey()]=r;saveSync(o);}
   function dropRec(){var o=loadSync();delete o[syncKey()];saveSync(o);}
   function hasRec(){return Object.keys(getRec().items).length>0;}
@@ -373,7 +373,7 @@ try{
   }
   function removeTicked(){var e=$('pushremove');return !!(e&&e.checked);}
   function sig(c,rm){
-    return JSON.stringify([mapId(),base(),rm,c.items.map(function(i){return [i.id,i.status,i.left,i.top,i.width,i.height,i.z,i.html,i.object?i.object.value+'|'+i.object.target.id:''];}),c.removed.map(function(r){return r.id;}),c.lk?[c.lk.add,c.lk.del]:0]);
+    return JSON.stringify([tnewOn()?'new|'+tnewName2():mapId(),base(),rm,c.items.map(function(i){return [i.id,i.status,i.left,i.top,i.width,i.height,i.z,i.html,i.object?i.object.value+'|'+i.object.target.id:''];}),c.removed.map(function(r){return r.id;}),c.lk?[c.lk.add,c.lk.del]:0]);
   }
   function refreshGo(){
     var c=S.cls;if(!c)return;
@@ -387,7 +387,7 @@ try{
         if(!c.removed.length&&c.nSame&&!skip)result('push','same',none);
       }
     }else{
-      $('pushgo').textContent='Publish '+n+((c.nChanged||rm||c.nSame||nl)?(n===1?' change':' changes'):(n===1?' item':' items'))+' to PRTG';
+      $('pushgo').textContent=(tnewOn()?'Make the map and publish ':'Publish ')+n+((c.nChanged||rm||c.nSame||nl)?(n===1?' change':' changes'):(n===1?' item':' items'))+' to PRTG';
       $('pushgo').hidden=false;S.reviewed=sig(c,!!rm);
       say('Check the list, then press Publish.'+skip,'');
     }
@@ -412,6 +412,7 @@ try{
       sum.textContent=(mixed?'Compared with what was pushed to \u201C'+mapName()+'\u201D last time: ':'This push to \u201C'+mapName()+'\u201D: ')+parts.join(', ')+'.'+(mixed?' Unchanged items are not touched. A changed item is rewritten completely (position, size, order and code), so anything you changed on it by hand in PRTG is replaced.':'')+(c.nReplace?' A replaced object is added again and the old one then deleted, because PRTG fixes an item\u2019s file and target when it is added.':'');
     }
     box.appendChild(sum);
+    if(tnewOn()){var z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():{w:1920,h:1080};box.appendChild(el('p','psum pnew','Nothing is made in PRTG yet. Publish first makes the map “'+mapName()+'” ('+z.w+' × '+z.h+'), then adds these items to it.'));}
     var t=el('table'), h=el('thead'), tb=el('tbody');
     h.innerHTML='<tr><th>Item</th><th>Left</th><th>Top</th><th>Width</th><th>Height</th></tr>';
     function row(it,status,note,cls){
@@ -617,7 +618,7 @@ try{
     var m=$('pushmap'), t=$('pushtarget');
     if(!t)return;
     var has=!!(m.options.length&&m.selectedIndex>=0&&m.value), tn=tnewOn();   /* 1.33.0: not m.disabled, which is also true while a push runs */
-    t.textContent=tn?'Review first makes the new map in PRTG, the size of the canvas, then lists what will go on it.':has?'Pushes to the map \u201C'+m.options[m.selectedIndex].text+'\u201D. Change it in the Map step.':'No map chosen yet. Choose one in the Map step.';
+    t.textContent=tn?'Review lists what will go on the new map. Nothing is made in PRTG until you press Publish: it then makes the map, the size of the canvas, and adds the items.':has?'Pushes to the map \u201C'+m.options[m.selectedIndex].text+'\u201D. Change it in the Map step.':'No map chosen yet. Choose one in the Map step.';
     /* the same, shown plainly at the top of the Push step */
     var pt=document.getElementById('pushto'), host=document.getElementById('pushmore')||(document.getElementById('pushfs')&&document.querySelector('#pushfs .row3'));   /* 1.31.0: before More options, not folded inside it */
     if(!pt&&host){pt=document.createElement('div');pt.id='pushto';pt.setAttribute('aria-live','polite');host.parentNode.insertBefore(pt,host);}
@@ -671,20 +672,26 @@ try{
     updateTarget();updateButtons();
   });
   function tnewOff(){if(!TNEW)return;TNEW.on=false;updateTarget();}   /* the choice stays, set to the open map */
-  /* Review with "A new map" chosen: make the map (canvas size), select it, then review as usual */
+  /* 2.25.0: Review with "A new map" chosen only lists what will go on it; nothing is made in PRTG until Publish (publishNew) */
+  function tnewName2(){return String((TNEW&&TNEW.name)||'').trim();}
   function reviewGo(){
     if(!tnewOn()){review();return;}
     if(S.busy||!S.objFile)return;
-    var name=String(TNEW.name||'').trim(), z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():{w:1920,h:1080};
+    if(!tnewName2()){say('Enter a name for the new map.','err');try{$('ptname').focus();}catch(e){}return;}
+    review();
+  }
+  /* Publish to a new map: check the list still matches, make the map (canvas size), select it, then publish as usual */
+  function publishNew(){
+    var c0=classify(plan()), name=tnewName2(), z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():{w:1920,h:1080};
     if(!name){say('Enter a name for the new map.','err');try{$('ptname').focus();}catch(e){}return;}
-    if(!(DASHAPI.count&&DASHAPI.count())){review();return;}   /* nothing to publish: Review says so, and no empty map is made */
-    S.busy=true;updateButtons();say('Making the map \u201C'+name+'\u201D in PRTG\u2026','');
+    if(S.reviewed!==sig(c0,false)){review();say('The canvas or the name changed since the review. Here is the new list: check it, then publish.','err');return;}
+    S.busy=true;goOff();updateButtons();say('Making the map \u201C'+name+'\u201D in PRTG\u2026','');
     scCreate(name,z.w,z.h).then(function(id){
       $('pushmap').value=id;TNEW=null;
       try{$('pushmap').dispatchEvent(new Event('change'));}catch(e){}   /* everything that follows the chosen map (size, background, loaded map) */
-      S.busy=false;updateTarget();updateButtons();
-      say('Made the new map \u201C'+name+'\u201D in PRTG ('+z.w+' \u00D7 '+z.h+'). Check the list, then press Publish.','ok');
-      review();
+      S.busy=false;updateTarget();
+      var c1=classify(plan());S.cls=c1;S.reviewed=sig(c1,false);   /* the new map is empty: the same list, now for its id */
+      push();
     }).catch(function(err){
       S.busy=false;updateButtons();
       if(err&&err.status===401)authNeeded();
@@ -922,6 +929,7 @@ try{
     return o;
   }
   function push(){
+    if(tnewOn()){publishNew();return;}
     var p=plan(), c=classify(p), rm=removeTicked()&&c.removed.length>0;
     if(S.reviewed!==sig(c,rm)){review();say('The canvas, offsets or map changed since the review. Here is the new list: check it, then push.','err');return;}
     var id=mapId(), name=mapName(), rec=getRec(), k=0, work=[], counts={added:0,updated:0,replaced:0,removed:0};
@@ -4259,7 +4267,7 @@ try{
   function tsSync(){if(!$('tsbox'))return;if(S.catalog!==TS.cat||(!TS.map&&mapId()))tsCheck();}
   var TSWORD={ok:['Up to date','ok'],old:['Older version: install again','warn'],missing:['Not installed','err'],there:['Installed (version not checked)',''],checking:['Checking\u2026','']};
   function tsRender(){
-    var box=$('tsbox'), L=tsList(), n={ok:0,old:0,missing:0,there:0,checking:0}, list=$('tslist'), sum=$('tssum'), parts=[];
+    var box=$('tsbox'), L=tsList(), n={ok:0,old:0,missing:0,there:0,checking:0,names:[]}, list=$('tslist'), sum=$('tssum'), parts=[];
     if(!box)return;
     box.hidden=!L.length;
     list.textContent='';
@@ -4267,7 +4275,7 @@ try{
     if(!TS.cat){sum.textContent='Connect to PRTG to check whether Map Studio\u2019s '+L.length+' objects are installed there and up to date.';sum.className='note pst';tsWarn(null);return;}
     L.forEach(function(T){
       var k=TS.st[T.t]||'checking', w=TSWORD[k], li=document.createElement('li'), b=document.createElement('b'), s=document.createElement('span');
-      n[k]++;b.textContent=T.title;s.textContent=w[0];s.className='tsst '+w[1];li.appendChild(b);li.appendChild(s);list.appendChild(li);
+      n[k]++;if(k==='old'||k==='missing')n.names.push(T.title);b.textContent=T.title;s.textContent=w[0];s.className='tsst '+w[1];li.appendChild(b);li.appendChild(s);list.appendChild(li);
     });
     if(n.checking)sum.textContent='Checking what is installed in PRTG\u2026';
     else if(n.ok===L.length)sum.textContent='All '+L.length+' Map Studio objects are installed on this PRTG server and up to date.';
@@ -4283,18 +4291,23 @@ try{
   /* 1.32.0: the canvas and the Publish step say so too when objects are missing or older, with a way back to step 1 */
   function tsWarn(n){
     var bad=n?(n.old||0)+(n.missing||0):0, what=bad?(n.missing&&n.old?'not installed or older':(n.missing?'not installed':'an older version')):'';
-    var long=bad?(bad+(bad===1?' Map Studio object is ':' Map Studio objects are ')+what+' on this PRTG server, so '+(bad===1?'it':'they')+' may not show. Install them in step 1 (Map).'):'';
+    /* 2.25.0: the notice names the objects and says what to do; the Publish line has the buttons themselves */
+    var nm=(n&&n.names)||[], q=function(x){return '“'+x+'”';}, named=nm.length?(nm.length<=3?nm.slice(0,-1).map(q).join(', ')+(nm.length>1?' and ':'')+q(nm[nm.length-1]):nm.slice(0,2).map(q).join(', ')+' and '+(nm.length-2)+' more'):(bad+' objects');
+    var long=bad?(named+(bad===1?' is ':' are ')+what+' on this PRTG server, so '+(bad===1?'it':'they')+' may show an old look or not show. Download the install script, run it on the PRTG server, then press Check again.'):'';
+    var chip=bad?(bad===1&&nm.length?q(nm[0])+(n.missing?' is not installed':' needs an update'):bad+' objects '+(n.missing&&n.old?'not installed or older':(n.missing?'not installed':'need an update'))):'';
     function go(){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));$('tsbox').scrollIntoView({block:'nearest'});}catch(e){}}
     /* over the canvas: a short chip in the toolbar row (a line there would move the canvas down) */
     var row=document.querySelector('#dashstage .stage-head .undoredo'), c=$('tschip');
     if(row&&!c){c=document.createElement('button');c.type='button';c.id='tschip';c.hidden=true;c.addEventListener('click',go);row.appendChild(c);}
-    if(c){c.hidden=!bad;c.textContent=bad?(n.missing?'Objects not installed: step 1':'Objects need an update: step 1'):'';c.title=long;}
+    if(c){c.hidden=!bad;c.textContent=chip;c.title=long+' Click to open step 1.';}
     /* in the Publish step: a line before "Publishing to" */
     var pt=$('pushto'), w=$('tswarn-pub'), bt;
     if(!w&&pt){
       w=document.createElement('div');w.id='tswarn-pub';w.className='tswarn';w.setAttribute('role','status');w.appendChild(document.createElement('span'));
-      bt=document.createElement('button');bt.type='button';bt.className='btn ghost sm';bt.textContent='Go to step 1';bt.addEventListener('click',go);
-      w.appendChild(bt);pt.parentNode.insertBefore(w,pt);
+      [['Download the install script',function(){var x=$('tsscript');if(x){x.click();go();}}],['Check again',function(){var x=$('tscheck');if(x)x.click();}],['Go to step 1',go]].forEach(function(a){
+        bt=document.createElement('button');bt.type='button';bt.className='btn ghost sm';bt.textContent=a[0];bt.addEventListener('click',a[1]);w.appendChild(bt);
+      });
+      pt.parentNode.insertBefore(w,pt);
     }
     if(w){w.hidden=!bad;w.firstChild.textContent=long;}
   }
