@@ -974,6 +974,7 @@ try{
     for(var i=0;i<ord.length;i++)canvas.appendChild(makeNode(ord[i],i+1));
     canvas.appendChild(selBox);
     measure();updateSel();buildList();updateFonts();syncCode();msPaint();
+    if(LAYPV)layPaint();   /* 2.25.1: a redraw during a layout preview keeps its note and marks */
     try{document.dispatchEvent(new Event('dashrender'));}catch(e){}
   }
   function refreshItem(it){
@@ -2535,6 +2536,7 @@ try{
     layItems().forEach(function(x){var k=layCellOf(cells,x);if(k>=0)occ[k]=1;});
     for(i=0;i<cells.length;i++)html+='<i class="'+(occ[i]?'':'empty')+'" style="left:'+(cells[i].x*scale)+'px;top:'+(cells[i].y*scale)+'px;width:'+(cells[i].w*scale)+'px;height:'+(cells[i].h*scale)+'px"></i>';
     layOv.innerHTML=html;
+    if(LAYPV&&LAYPV.plan){var nb=document.createElement('b');nb.className='lypvn';nb.textContent=LAYPV.note;layOv.appendChild(nb);layOutMarks(LAYPV.plan.out);}
   }
   function layFill(){
     var ids=msIds(), L=(ids.length>=2)?ids.map(byId).filter(Boolean):layItems(), cells=layCells(), used={}, rows=[], flat=[], put=0, skip=0, bn=layHasBanner(layT())?layBanner():null;
@@ -2682,22 +2684,59 @@ try{
   }
   function layTitleCell(x,y,w,h){return '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="'+Math.max(1,w-2)+'" height="'+Math.max(1,h-2)+'" rx="2" fill="#33475E"/><rect x="'+(x+w/2-14)+'" y="'+(y+h/2-1.2)+'" width="28" height="2.4" rx="1.2" fill="#FFFFFF"/>';}
   /* 2.25.0: pointing at a layout (or tabbing to it) shows its cells on the canvas before anything moves; leaving puts the guides back */
-  var LAYPV=null;
+  var LAYPV=null, LAYHOLD=false;
+  /* 2.25.1: what layFill would do with the layout now in D.layout, without moving anything */
+  function layPlan(){
+    var ids=msIds(), L=(ids.length>=2)?ids.map(byId).filter(Boolean):layItems(), cells=layCells(), used={}, rows=[], flat=[], out=[], put=0, bn=layHasBanner(layT())?layBanner():null;
+    if(bn&&cells.length){used[0]=1;put++;L=L.filter(function(x){return x!==bn;});}
+    L.sort(function(a,b){return (a.y-b.y)||(a.x-b.x);});
+    L.forEach(function(x){var r=rows[rows.length-1];if(r&&Math.abs(x.y-r.y)<=Math.max(r.h*0.6,20)){r.items.push(x);r.h=Math.max(r.h,x.h);}else rows.push({y:x.y,h:x.h,items:[x]});});
+    rows.forEach(function(r){r.items.sort(function(a,b){return a.x-b.x;});flat=flat.concat(r.items);});
+    flat.forEach(function(it){var k;for(k=0;k<cells.length;k++)if(!used[k]&&layFits(it,cells[k]))break;if(k<cells.length){used[k]=1;put++;}else out.push(it);});
+    return {put:put,skip:out.length,out:out};
+  }
+  function layOutMarks(list){
+    [].forEach.call(canvas.querySelectorAll('.ditem.dlyout'),function(n){n.classList.remove('dlyout');});
+    (list||[]).forEach(function(it){var n=nodeOf(it.id);if(n)n.classList.add('dlyout');});
+  }
   function layPreview(pv){
     if(pv){
       if(!LAYPV)LAYPV={layout:D.layout,show:D.layShow};
-      var o=LAYPV.layout;D.layout={id:pv.id,gap:o?o.gap:20,margin:o?o.margin:20,custom:pv.custom||null};D.layShow=true;
-      layPaint();if(layOv)layOv.classList.add('pv');
-    }else if(LAYPV){
+      var o=LAYPV.layout, p, nb;D.layout={id:pv.id,gap:o?o.gap:20,margin:o?o.margin:20,custom:pv.custom||null};D.layShow=true;
+      p=layPlan();LAYPV.plan=p;LAYPV.note=p.skip?(p.put+(p.put===1?' item fits':' items fit')+' \u00B7 '+p.skip+' stay where they are (marked)'):('All '+p.put+' items fit');
+      if(layOv)layOv.classList.add('pv');
+      layPaint();   /* it draws the note and marks the items left out, also on every later redraw while the preview lasts */
+      return p;
+    }else if(LAYPV&&!LAYHOLD){
       D.layout=LAYPV.layout;D.layShow=LAYPV.show;LAYPV=null;
-      if(layOv)layOv.classList.remove('pv');layPaint();
+      if(layOv)layOv.classList.remove('pv');layPaint();layOutMarks(null);
     }
+    return null;
+  }
+  /* a layout that would leave items out asks first, with the preview held on the canvas */
+  function layAsk(T,pv,p,fn){
+    var pop=layPop, old=pop&&pop.querySelector('.ly-ask'), a, tx, ok, no;
+    if(!pop)return fn();
+    if(old)old.remove();
+    LAYHOLD=false;layPreview(pv);LAYHOLD=true;
+    a=el_('div','ly-ask');a.setAttribute('role','alertdialog');tx=el_('p','');
+    tx.textContent='\u201C'+T[0]+'\u201D: '+p.put+(p.put===1?' item fits':' items fit')+' in its cells. The other '+p.skip+' (marked on the canvas) stay where they are. Use it anyway?';
+    ok=document.createElement('button');ok.type='button';ok.className='btn sm';ok.textContent='Apply';
+    no=document.createElement('button');no.type='button';no.className='btn ghost sm';no.textContent='Cancel';
+    function end(){LAYHOLD=false;layPreview(null);a.remove();}
+    ok.addEventListener('click',function(){end();fn();});no.addEventListener('click',end);
+    a.appendChild(tx);a.appendChild(ok);a.appendChild(no);pop.insertBefore(a,pop.firstChild);
+    try{a.scrollIntoView({block:'nearest'});ok.focus({preventScroll:true});}catch(e){}
   }
   function lyCard(T,on,fn,mine,del,pv){
     var w=el_('div','ly-c'), b=document.createElement('button'), n=el_('span','ly-n'), x;
     b.type='button';b.className='ly-t'+(on?' on':'');b.setAttribute('aria-label',T[0]+(on?' (on the canvas)':''));b.setAttribute('data-tip',T[0]+(pv?': point to preview its cells, click to use it (Undo puts things back)':''));b.innerHTML=layThumbSvg(T,mine);
     if(pv){['mouseenter','focus'].forEach(function(ev){b.addEventListener(ev,function(){layPreview(pv);});});['mouseleave','blur'].forEach(function(ev){b.addEventListener(ev,function(){layPreview(null);});});}
-    b.addEventListener('click',function(e){layPreview(null);fn(e);});
+    b.addEventListener('click',function(e){
+      var p=null;if(pv){LAYHOLD=false;p=layPreview(pv);layPreview(null);}
+      if(p&&p.skip&&!on){layAsk(T,pv,p,function(){fn(e);});return;}   /* 2.25.1 */
+      fn(e);
+    });
     n.textContent=T[0];w.appendChild(b);w.appendChild(n);
     if(del){x=document.createElement('button');x.type='button';x.className='ly-x';x.setAttribute('aria-label','Remove '+T[0]+' from My layouts');x.setAttribute('data-tip','Remove from My layouts');x.textContent='×';
       x.addEventListener('click',function(e){e.stopPropagation();del();});w.appendChild(x);}
@@ -2705,7 +2744,7 @@ try{
   }
   function layPopBuild(){
     var pop=layPop, l, nt, q, lists;
-    layPreview(null);
+    LAYHOLD=false;layPreview(null);
     if(!pop){pop=layPop=document.createElement('div');pop.id='dlaypop';pop.hidden=true;(railBody||layBtn.parentNode).appendChild(pop);
       ['mousedown','click','dblclick','keydown'].forEach(function(ev){pop.addEventListener(ev,function(e){e.stopPropagation();});});}
     pop.innerHTML='';
@@ -3029,6 +3068,9 @@ try{
      background over the whole map hid every line. Its HTML Before carries a marker and this rule: #mapview becomes its own stacking
      layer and the item holding the marker goes to z-index -1, so it is drawn above the map's own colour, under the lines and under
      every other item. Measured on the lab PRTG 26.4 (classic View Map and the Map Designer, map 7316). Only in what is published */
+  /* 2.25.1: a published object still on its stand-in carries this badge in its HTML Before; it is taken out again before every publish
+     and put back only while the object has no sensor of its own */
+  var STANDTAG='<span class=\'msstandin\' style=\'position:absolute;left:6px;top:6px;z-index:20;padding:2px 8px;border:1px dashed #92400E;border-radius:6px;background:#FEF3C7;color:#92400E;font:600 11px/1.4 Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap\'>No sensor connected \u00B7 sample data</span>', STANDRE=/<span class=['"]msstandin['"][^>]*>[^<]*<\/span>/g;
   var BGLAYER='<style>#mapview{isolation:isolate}.map_object:has(.msmapbg){z-index:-1 !important}</style><span class=\'msmapbg\' style=\'display:none\'></span>';
   function bgFix(){   /* the background always covers the whole canvas and stays at the very back */
     var b=bgItem(), m=null;if(!b)return;
@@ -3888,7 +3930,7 @@ try{
 
   /* ---------- undo / redo / layout data ---------- */
   /* 2.23.5: with the chosen layout (lay): before, Undo after a layout took its items back but left the layout chosen */
-  function snapModel(){return JSON.stringify({w:D.w,h:D.h,items:D.items,nextId:D.nextId,uid:D.uid,ordSeq:D.ordSeq,lay:{layout:D.layout,show:D.layShow,frames:D.layFrames,fl:D.layFrameLook,look:D.layLook,lines:D.layLines,lc:D.layLineColor,lw:D.layLineW,lm:D.layLineMode}});}
+  function snapModel(){return JSON.stringify({w:D.w,h:D.h,items:D.items,nextId:D.nextId,uid:D.uid,ordSeq:D.ordSeq,lay:{layout:(LAYPV?LAYPV.layout:D.layout),show:(LAYPV?LAYPV.show:D.layShow),frames:D.layFrames,fl:D.layFrameLook,look:D.layLook,lines:D.layLines,lc:D.layLineColor,lw:D.layLineW,lm:D.layLineMode}});}
   function backfillOrd(){   /* an older layout has no it.ord; give it the same stacking it already had (frames, then objects, then labels/shapes) */
     var need=false;
     D.items.forEach(function(it){if(typeof it.ord!=='number')need=true;});
@@ -3948,6 +3990,7 @@ try{
     if(!byId(D.sel))D.sel=null;
     document.getElementById('dw').value=D.w;document.getElementById('dh').value=D.h;
     htmlCache={};applyScale();renderAll();buildForm();
+    try{if(RAIL&&(RAIL.on==='layouts'||RAIL.on==='tmpl'||RAIL.on==='looks'))layPopBuild();}catch(e){}   /* 2.25.1: the panel's marks follow Undo */
   }
   function doUndo(){if(!undoStack.length)return;redoStack.push(committed);committed=undoStack.pop();restoreModel(committed);updateUndoBtns();}
   function doRedo(){if(!redoStack.length)return;undoStack.push(committed);committed=redoStack.pop();restoreModel(committed);updateUndoBtns();}
@@ -4846,7 +4889,8 @@ try{
           var ws=Object.keys(fam[k]).map(Number).sort(function(a,b){return a-b;});
           links.push('https://fonts.googleapis.com/css2?family='+k.replace(/ /g,'+')+':wght@'+ws.join(';')+'&display=swap');
         });
-        var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||''):h),fonts:links};
+        var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,''):h),fonts:links};
+        if(it.type==='prtgobj'&&it.p.targetDefault&&it.p.target&&String(it.p.target.id)!=='0'&&DASHAPI.takesData&&DASHAPI.takesData(it.id))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
         if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};

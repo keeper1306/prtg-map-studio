@@ -596,7 +596,7 @@ async function waitForServer() {
       const before = $('pushmap').options.length;
       $('pushreview').click();
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
-      const rev = { maps: $('pushmap').options.length - before, note: /Nothing is made in PRTG yet/.test($('pushlist').textContent), go: $('pushgo').textContent, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.25.0: Review makes nothing */
+      const rev = { hint: (pt.querySelector('.pt-n') || {}).textContent, maps: $('pushmap').options.length - before, note: /Nothing is made in PRTG yet/.test($('pushlist').textContent), go: $('pushgo').textContent, newOn: !!(pt.querySelector('input[value=new]') || {}).checked };   /* 2.25.0: Review makes nothing */
       $('pushgo').click();
       for (let i = 0; i < 100 && ($('pushmap').options.length === before || PUSHAPI.state.busy); i++) await wait(100);
       await wait(300);
@@ -608,7 +608,7 @@ async function waitForServer() {
     });
     check('1.31.0: after a template Publish offers a new map (picked) or the open map; Review only lists, Publish makes the new map (2.25.0); Load says the canvas stays; no Object builder tab (1.34.0)',
       !u31.inMore && u31.shown && u31.r0 === 'new*,open' && /^NOC wallboard/.test(u31.name0) && /^The open map/.test(u31.open) &&
-      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.rev.maps === 0 && u31.made.rev.note && /^Make the map and publish/.test(u31.made.rev.go) && u31.made.rev.newOn && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.choice === 2 && !u31.made.newOn &&
+      u31.asOpen.r === 'new,open*' && u31.asOpen.to !== 'a new map' && u31.made.rev.maps === 0 && /^Review lists what goes on this map\. Nothing is made in PRTG until you press Publish/.test(u31.made.rev.hint) && u31.made.rev.note && /^Make the map and publish/.test(u31.made.rev.go) && u31.made.rev.newOn && u31.made.maps === 1 && u31.made.sel === 'Template test map' && u31.made.choice === 2 && !u31.made.newOn &&
       /on the canvas stay: Publish puts them on this map\.$/.test(u31.load) && !u31.obj && u31.tabs === 'Map designer', u31);
 
     /* 1.31.1: a Text object's words are typed right on the canvas (double-click; Enter keeps them, Esc does not; one Undo step) */
@@ -1067,20 +1067,28 @@ async function waitForServer() {
       out.layPanel = { tmpl: document.querySelectorAll('#dlaypop .ly-tmpl').length, lists: document.querySelectorAll('#dlaypop .ly-lists').length, looks: document.querySelectorAll('#dlaypop .ly-looks').length };
       const c = [].find.call(document.querySelectorAll('#dlaypop .ly-c'), (x) => (x.querySelector('.ly-n') || {}).textContent === 'Title and two columns'), t = c.querySelector('.ly-t');
       t.dispatchEvent(new MouseEvent('mouseenter')); await wait(150);
-      out.pv = { cells: document.querySelectorAll('#dlayov.pv i').length, lay: lay() };
+      out.pv = { cells: document.querySelectorAll('#dlayov.pv i').length, lay: lay(), note: (document.querySelector('#dlayov .lypvn') || {}).textContent, marked: document.querySelectorAll('#dcanvas .ditem.dlyout').length };
       t.dispatchEvent(new MouseEvent('mouseleave')); await wait(100); out.pvOff = { pv: document.getElementById('dlayov').classList.contains('pv'), lay: lay() };
-      t.click(); await wait(1200);
+      t.click(); await wait(300);   /* 2.25.1: items would be left out, so it asks first (Cancel changes nothing) */
+      const ask = () => document.querySelector('#dlaypop .ly-ask');
+      out.ask = ask() && ask().textContent; out.layAsk = lay();
+      [].find.call(ask().querySelectorAll('button'), (x) => x.textContent === 'Cancel').click(); await wait(200);
+      out.cancel = { ask: !!ask(), lay: lay(), marked: document.querySelectorAll('#dcanvas .ditem.dlyout').length };
+      t.click(); await wait(300); [].find.call(ask().querySelectorAll('button'), (x) => x.textContent === 'Apply').click(); await wait(1200);
       const ti = J().items.find((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Process overview');
       out.lay1 = lay(); out.n1 = J().items.length; out.banners = J().items.filter((i) => i.type === 'banner').length; out.titleW = ti && ti.w;
       document.getElementById('dundo').click(); await wait(600);
       out.lay2 = lay(); out.n2 = J().items.length;
+      out.onAfterUndo = [].filter.call(document.querySelectorAll('#dlaypop .ly-c'), (x) => (x.querySelector('.ly-n') || {}).textContent === 'Title and two columns' && x.querySelector('.ly-t.on')).length;   /* 2.25.1: the panel follows Undo */
+      out.badge = DASHAPI.pushItems().filter((r) => /class='msstandin'/.test(r.html)).length;   /* 2.25.1: stand-ins say so on the published map */
       document.getElementById('dlaybtn').click(); await wait(200);
       return out;
     });
     check('2.25.0: template title kept by a layout, layout preview, one Undo; sensors veiled and counted with Assign; Templates/Layouts/Look apart',
       u250.lay0 === 'Process overview (OT)' && /^\d+ of \d+ sensors · Assign$/.test(u250.chip) && u250.veil > 0 && u250.assignSel &&
       u250.tmplPanel.tmpl === 1 && !u250.tmplPanel.lists && !u250.tmplPanel.looks && !u250.layPanel.tmpl && u250.layPanel.lists === 1 && !u250.layPanel.looks &&
-      u250.pv.cells > 0 && u250.pv.lay === '#26' && !u250.pvOff.pv && u250.pvOff.lay === 'Process overview (OT)' &&
+      u250.pv.cells > 0 && u250.pv.lay === 'Process overview (OT)' && !u250.pvOff.pv && u250.pvOff.lay === 'Process overview (OT)' &&
+      /^\d+ items? fits? · \d+ stay where they are/.test(u250.pv.note) && u250.pv.marked > 0 && /Use it anyway\?ApplyCancel$/.test(u250.ask) && u250.layAsk === 'Process overview (OT)' && !u250.cancel.ask && u250.cancel.lay === 'Process overview (OT)' && u250.cancel.marked === 0 && u250.onAfterUndo === 0 && u250.badge > 0 &&
       u250.lay1 === '#26' && u250.n1 === u250.n0 && u250.banners === 0 && u250.titleW > 1000 && u250.lay2 === 'Process overview (OT)' && u250.n2 === u250.n0, u250);
 
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */

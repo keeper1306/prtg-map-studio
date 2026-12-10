@@ -662,7 +662,7 @@ try{
     nm.disabled=!TNEW.on;
     op.hidden=!openName;op.querySelector('span').textContent='The open map \u201C'+openName+'\u201D';
     var z=(window.DASHAPI&&DASHAPI.size)?DASHAPI.size():null;
-    TNBOX.querySelector('.pt-n').textContent=TNEW.on?('Review first makes this map in PRTG'+(z?', '+z.w+' \u00D7 '+z.h:'')+', then lists what goes on it.'):(TNEW.tpl?'The template\u2019s objects go on the open map.':'Everything on the canvas goes on the open map.');
+    TNBOX.querySelector('.pt-n').textContent=TNEW.on?('Review lists what goes on this map. Nothing is made in PRTG until you press Publish'+(z?' (it makes the map, '+z.w+' \u00D7 '+z.h+', then adds the items).':'.')):(TNEW.tpl?'The template\u2019s objects go on the open map.':'Everything on the canvas goes on the open map.');
     if(!openName&&!TNEW.on){TNEW.on=true;r[0].checked=true;nm.disabled=false;}
     return TNBOX;
   }
