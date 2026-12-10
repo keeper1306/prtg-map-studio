@@ -173,7 +173,7 @@ window.__MSK["site"]=function(ITEMID,ED){
     var acc=c.on, dk=inkOn(c.text)!=='#FFFFFF';   /* 2.28.0: light words: a dark panel (the owner's sidebar mockup) */
     return '<button type="button" class="msi-p msi-r'+(o?' on':'')+'" data-id="'+esc(id)+'" data-n="'+esc(String(name).toLowerCase())+'"'+(o?' aria-current="true"':'')+' title="'+esc(name)+'" style="display:flex;align-items:center;gap:.5em;width:100%;box-sizing:border-box;margin:0;padding:.55em .7em;border:0;border-radius:'+Math.min(c.radius,10)+'px;'+
       (o?'background:'+rgbaOf(acc,.22)+';box-shadow:inset 3px 0 0 '+acc+';font-weight:600;':'background:transparent;')+'color:'+c.text+';font:inherit;text-align:left;line-height:1.3;cursor:pointer">'+
-      (x&&c.dots?'<i style="flex:none;width:.6em;height:.6em;margin-top:.35em;border-radius:50%;background:'+STC[x.st]+';box-shadow:0 0 0 1px rgba(255,255,255,.6)"></i>':'')+
+      (x&&c.dots?'<i style="display:block;flex:none;width:.6em;height:.6em;margin-top:.35em;border-radius:50%;background:'+STC[x.st]+';box-shadow:0 0 0 1px rgba(255,255,255,.6)"></i>':'')+
       '<span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">'+esc(name)+(o?' \u2713':'')+'</span>'+
       (x&&c.alarms&&x.down?'<b style="flex:none;margin-left:auto;font-weight:500;font-size:.78em;padding:.15em .55em;border-radius:6px;background:'+(dk?'#5B1E28':'#FDE2E4')+';color:'+(dk?'#FCA5A5':'#B4232B')+';white-space:nowrap">'+x.down+' down</b>':'')+'</button>';
   }
@@ -181,7 +181,7 @@ window.__MSK["site"]=function(ITEMID,ED){
     var q=QRY.toLowerCase().replace(/^\s+|\s+$/g,'');
     [].forEach.call(box.querySelectorAll('.msi-sec'),function(sec){
       var rows=sec.querySelectorAll('.msi-r'), n=0, g=sec.querySelector('.msi-g'), name=sec.getAttribute('data-sec');
-      [].forEach.call(rows,function(r){var ok=!q||r.getAttribute('data-n').indexOf(q)>-1;r.style.display=ok?'':'none';if(ok)n++;});
+      [].forEach.call(rows,function(r){var ok=!q||r.getAttribute('data-n').indexOf(q)>-1;r.style.display=ok?'flex':'none';   /* 2.31.4: 'flex', not '': '' dropped the row's own display:flex, and the status dots got no width */if(ok)n++;});
       sec.style.display=(q&&!n)?'none':'';
       g.style.display=(q?n>0:!FOLD[name])?'':'none';   /* a match inside a folded section shows */
       var a=sec.querySelector('.msi-h i');if(a)a.textContent=(g.style.display==='none')?'\u25b8':'\u25be';

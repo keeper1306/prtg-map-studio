@@ -463,6 +463,10 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     await frame().evaluate(()=>{const q=document.querySelector('#mapitem_7 .msi-q');q.value='item 3';q.dispatchEvent(new Event('input'));});await p.waitForTimeout(200);
     const i3=await ix();
     check('Group index: a section folds; a search shows the match inside it and hides the rest',i2.secs.indexOf('Monitoring groups:0(folded)')>-1&&i3.secs.join()==='Monitoring groups:1',{i2:i2.secs,i3:i3.secs});
+    /* 2.31.4 (seen on the lab PRTG): after a search, the rows keep their layout and the status dots their size */
+    const dots=await frame().evaluate(()=>{const q=document.querySelector('#mapitem_7 .msi-q');q.value='';q.dispatchEvent(new Event('input'));
+      return [].filter.call(document.querySelectorAll('#mapitem_7 .msi-r'),r=>r.getClientRects().length>0).map(r=>({d:getComputedStyle(r).display,w:(r.querySelector('i')||{getBoundingClientRect:()=>({width:-1})}).getBoundingClientRect().width}));});
+    check('Group index: after a search the rows stay flex and the status dots keep their size',dots.length>0&&dots.every(x=>x.d==='flex'&&x.w!==0),dots);
     await frame().evaluate(()=>{const q=document.querySelector('#mapitem_7 .msi-q');q.value='';q.dispatchEvent(new Event('input'));document.querySelector('#mapitem_7 .msi-r[data-id=""]').click();});await p.waitForTimeout(600);
     const i4=await ix();
     check('Group index: Default view gives the objects their own targets back',i4.site===''&&i4.on.length===1&&/Default view/.test(i4.on[0]),i4);
