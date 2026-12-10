@@ -1,5 +1,5 @@
 <!--Map Studio: Map Studio Icon - style it with its gear-->
-<div data-mst="icon" data-mst-src="/javascript/mapstudio/obj/ms-icon-4b26d469c2.js" class="map_object mssk pst_obj pst_status_dot <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="40" initialheight="40" style="<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
+<div data-mst="icon" data-mst-src="/javascript/mapstudio/obj/ms-icon-e164ef15f3.js" class="map_object mssk pst_obj pst_status_dot <#sensor type="colorclassofstate" prefix="map_objectstate_" id="<@objectid>">" id="<@itemid>" objectid="<@objectid>" subid="<@subid>" initialwidth="40" initialheight="40" style="<#mapobject type="coordinates" subid="<@subid>" mode="<@editmode>">">
   <#mapobject type="objectgrip" mode="<@editmode>">
   <#mapobject type="htmlbefore" subid="<@subid>">
   <#checkobjecttype objecttype="sensor,device,group,probenode" nicemessage="true" id="<@objectid>">
@@ -11,6 +11,9 @@
 .pst_status_dot .pst-ic{display:block;flex:0 1 auto;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible;}
 .pst_status_dot .pst.pst-t .pst-ic{flex:0 0 auto;width:auto;height:100%;aspect-ratio:48/48;}
 .pst_status_dot .pst-b{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25;}
+.pst_status_dot .pst.pst-t.pst-below{flex-direction:column;justify-content:center;align-items:center;gap:3px;}
+.pst_status_dot .pst.pst-t.pst-below .pst-ic{flex:1 1 0;min-height:0;width:100%;height:auto;aspect-ratio:auto;}
+.pst_status_dot .pst.pst-t.pst-below .pst-b{flex:0 0 auto;align-items:center;text-align:center;max-width:100%;}
 .pst_status_dot .pst-n{font-weight:600;color:#383B47;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .pst_status_dot .pst-w{color:#5F6674;font-size:.86em;white-space:nowrap;}
 .pst_status_dot .pst-w::after{content:"Unknown";}
@@ -42,7 +45,7 @@
 .mssk .mst-gear svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;}
 .mssk .mst-cfg{display:none;}
 </style>
-<script src="/javascript/mapstudio/obj/ms-icon-4b26d469c2.js"></script>
+<script src="/javascript/mapstudio/obj/ms-icon-e164ef15f3.js"></script>
 <script>
 (function(){var n=0;(function go(){var f=window.__MSK&&window.__MSK["icon"];if(f)f("<@itemid>");else if(100>n++)setTimeout(go,100);})();})();
 </script>

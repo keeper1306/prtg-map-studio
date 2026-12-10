@@ -491,7 +491,7 @@ window.__MSK["icon"]=function(ITEMID,ED){
   var ITL={traffic:1,tlout:1,tlh:1,ledstrip:1};   /* the styles with three lamps, one lit by the state */
   var IBARS={up:3,warning:2,unusual:2,ack:1,down:1,paused:0,unknown:0};   /* Signal bars: how many are lit in each state */   /* Looks is offered only for an icon with its card on: the look then sets the card behind it */
   function blankI(){
-    return {type:'icon',engine:'custom',cat:'Status Icons',name:'Status dot',fname:'',style:'dot',palette:'look',text:'none',tip:'name',link:'auto',animate:true,card:false,
+    return {type:'icon',engine:'custom',cat:'Status Icons',name:'Status dot',fname:'',style:'dot',palette:'look',text:'none',npos:'side',tip:'name',link:'auto',animate:true,card:false,
       labels:{},initW:40,initH:40,look:lookOf('Minimal'),raw:'',dp:'router',dpv:'two-tone',dpt:'auto',dpb:'badge'};
   }
   function iClassOf(I){return 'pst_'+slugOf(I.name);}
@@ -545,6 +545,10 @@ window.__MSK["icon"]=function(ITEMID,ED){
     c.push(r+' .pst-ic{display:block;flex:0 1 auto;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible;}');
     c.push(r+' .pst.pst-t .pst-ic{flex:0 0 auto;width:auto;height:100%;aspect-ratio:'+ratio+';}');
     c.push(r+' .pst-b{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25;}');
+    /* 2.27.0: the name under the icon, so the object is as wide as its picture and PRTG's lines (drawn to the object's centre) meet the picture */
+    c.push(r+' .pst.pst-t.pst-below{flex-direction:column;justify-content:center;align-items:center;gap:3px;}');
+    c.push(r+' .pst.pst-t.pst-below .pst-ic{flex:1 1 0;min-height:0;width:100%;height:auto;aspect-ratio:auto;}');
+    c.push(r+' .pst.pst-t.pst-below .pst-b{flex:0 0 auto;align-items:center;text-align:center;max-width:100%;}');
     c.push(r+' .pst-n{font-weight:600;color:'+L.text+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}');
     c.push(r+' .pst-w{color:'+muted+';font-size:.86em;white-space:nowrap;}');
     c.push(r+' .pst-w::after{content:"'+iLabel(I,ISTATES[1])+'";}');
@@ -679,7 +683,7 @@ window.__MSK["icon"]=function(ITEMID,ED){
     if(I.link==='auto')href=' href="/<\u0023if value="@nodename" is="sensor" then="sensor" else="device" varexpand="value">.htm?id=<\u0040objectid>"';
     else if(I.link==='sensor')href=' href="/sensor.htm?id=<\u0040objectid>"';
     else if(I.link==='device')href=' href="/device.htm?id=<\u0040objectid>"';
-    return {tag:href?'a':'span',open:'<'+(href?'a':'span')+' class="pst'+(I.text!=='none'&&I.style!=='pill'&&I.style!=='sbar'?' pst-t':'')+'"'+href+t+'>'};
+    return {tag:href?'a':'span',open:'<'+(href?'a':'span')+' class="pst'+(I.text!=='none'&&I.style!=='pill'&&I.style!=='sbar'?' pst-t'+(I.npos==='below'?' pst-below':''):'')+'"'+href+t+'>'};
   }
   function iconBodyLines(I,id){
     var st=iStyle(I.style), op=iconOpen(I), o=[];
@@ -769,6 +773,7 @@ function hex(v){
    "style": "dot",
    "palette": "look",
    "text": "none",
+   "npos": "side",
    "tip": "name",
    "link": "auto",
    "animate": true,
@@ -830,7 +835,7 @@ function hex(v){
    "dpb": "badge"
    };
   var BASECLS=["map_object","pst_obj","pst_status_dot"];
-  var SPEC={"style":["enum",["led","dot","glow","orb","ring","pulse","badge","glyph","tile","shield","square","diamond","hexagon","corner","rbar","sign","bars","server","beacon","flag","traffic","tlout","tlh","ledstrip","sbar","heart","pill","device"]],"palette":["enum",["look","prtg"]],"text":["enum",["none","name","word","both"]],"animate":["bool"],"card":["bool"],"dp":["text",40],"dpv":["enum",["two-tone","outline"]],"dpt":["enum",["auto","light","dark"]],"dpb":["enum",["badge","glow","both"]]};
+  var SPEC={"style":["enum",["led","dot","glow","orb","ring","pulse","badge","glyph","tile","shield","square","diamond","hexagon","corner","rbar","sign","bars","server","beacon","flag","traffic","tlout","tlh","ledstrip","sbar","heart","pill","device"]],"palette":["enum",["look","prtg"]],"text":["enum",["none","name","word","both"]],"npos":["enum",["side","below"]],"animate":["bool"],"card":["bool"],"dp":["text",40],"dpv":["enum",["two-tone","outline"]],"dpt":["enum",["auto","light","dark"]],"dpb":["enum",["badge","glow","both"]]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Minimal dark","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -1944,6 +1949,8 @@ function hex(v){
       var dpw=el('div');pop.appendChild(dpw);dpPicker(U,dpw);
       showWhen(U,dpw,function(e){return e.style==='device';});
       U.pfSelect(pop,'Text next to it',[['none','Icon only'],['name','Icon and object name'],['word','Icon and status word'],['both','Icon, name and status word']],'text');
+      var npw=el('div');pop.appendChild(npw);U.pfSelect(npw,'Text',[['side','Beside the icon'],['below','Below the icon (lines meet the picture)']],'npos');   /* 2.27.0 */
+      showWhen(U,npw,function(e){return e.text&&e.text!=='none'&&e.style!=='pill'&&e.style!=='sbar';});
       U.pfCheck(pop,'Animate','animate');
       U.pfCheck(pop,'A card behind it (then Looks set the card)','card');
       U.pfSelect(pop,'Colours',[['look','The look\u2019s status colours'],['prtg','PRTG\u2019s own']],'palette');

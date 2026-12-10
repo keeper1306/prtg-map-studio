@@ -5620,7 +5620,7 @@ try{
   var ITL={traffic:1,tlout:1,tlh:1,ledstrip:1};   /* the styles with three lamps, one lit by the state */
   var IBARS={up:3,warning:2,unusual:2,ack:1,down:1,paused:0,unknown:0};   /* Signal bars: how many are lit in each state */   /* Looks is offered only for an icon with its card on: the look then sets the card behind it */
   function blankI(){
-    return {type:'icon',engine:'custom',cat:'Status Icons',name:'Status dot',fname:'',style:'dot',palette:'look',text:'none',tip:'name',link:'auto',animate:true,card:false,
+    return {type:'icon',engine:'custom',cat:'Status Icons',name:'Status dot',fname:'',style:'dot',palette:'look',text:'none',npos:'side',tip:'name',link:'auto',animate:true,card:false,
       labels:{},initW:40,initH:40,look:lookOf('Minimal'),raw:'',dp:'router',dpv:'two-tone',dpt:'auto',dpb:'badge'};
   }
   function iconFromPreset(p){
@@ -5683,6 +5683,10 @@ try{
     c.push(r+' .pst-ic{display:block;flex:0 1 auto;width:100%;height:100%;max-width:100%;max-height:100%;overflow:visible;}');
     c.push(r+' .pst.pst-t .pst-ic{flex:0 0 auto;width:auto;height:100%;aspect-ratio:'+ratio+';}');
     c.push(r+' .pst-b{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:1.25;}');
+    /* 2.27.0: the name under the icon, so the object is as wide as its picture and PRTG's lines (drawn to the object's centre) meet the picture */
+    c.push(r+' .pst.pst-t.pst-below{flex-direction:column;justify-content:center;align-items:center;gap:3px;}');
+    c.push(r+' .pst.pst-t.pst-below .pst-ic{flex:1 1 0;min-height:0;width:100%;height:auto;aspect-ratio:auto;}');
+    c.push(r+' .pst.pst-t.pst-below .pst-b{flex:0 0 auto;align-items:center;text-align:center;max-width:100%;}');
     c.push(r+' .pst-n{font-weight:600;color:'+L.text+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}');
     c.push(r+' .pst-w{color:'+muted+';font-size:.86em;white-space:nowrap;}');
     c.push(r+' .pst-w::after{content:"'+iLabel(I,ISTATES[1])+'";}');
@@ -5817,7 +5821,7 @@ try{
     if(I.link==='auto')href=' href="/<#if value="@nodename" is="sensor" then="sensor" else="device" varexpand="value">.htm?id=<@objectid>"';
     else if(I.link==='sensor')href=' href="/sensor.htm?id=<@objectid>"';
     else if(I.link==='device')href=' href="/device.htm?id=<@objectid>"';
-    return {tag:href?'a':'span',open:'<'+(href?'a':'span')+' class="pst'+(I.text!=='none'&&I.style!=='pill'&&I.style!=='sbar'?' pst-t':'')+'"'+href+t+'>'};
+    return {tag:href?'a':'span',open:'<'+(href?'a':'span')+' class="pst'+(I.text!=='none'&&I.style!=='pill'&&I.style!=='sbar'?' pst-t'+(I.npos==='below'?' pst-below':''):'')+'"'+href+t+'>'};
   }
   /* the clickable part of the icon: used by the file and by the preview, so both show the same markup */
   function iconBodyLines(I,id){

@@ -9,6 +9,7 @@ module.exports={
       'bars','server','beacon','flag','traffic','tlout','tlh','ledstrip','sbar','heart','pill','device']],
     palette:['enum',['look','prtg']],
     text:['enum',['none','name','word','both']],
+    npos:['enum',['side','below']],
     animate:['bool'],
     card:['bool'],
     /* 2.14.0: the Device picture style: which drawing, outline or two-tone, light or dark, and how it shows the status */

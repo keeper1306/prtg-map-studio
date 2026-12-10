@@ -58,6 +58,8 @@
       var dpw=el('div');pop.appendChild(dpw);dpPicker(U,dpw);
       showWhen(U,dpw,function(e){return e.style==='device';});
       U.pfSelect(pop,'Text next to it',[['none','Icon only'],['name','Icon and object name'],['word','Icon and status word'],['both','Icon, name and status word']],'text');
+      var npw=el('div');pop.appendChild(npw);U.pfSelect(npw,'Text',[['side','Beside the icon'],['below','Below the icon (lines meet the picture)']],'npos');   /* 2.27.0 */
+      showWhen(U,npw,function(e){return e.text&&e.text!=='none'&&e.style!=='pill'&&e.style!=='sbar';});
       U.pfCheck(pop,'Animate','animate');
       U.pfCheck(pop,'A card behind it (then Looks set the card)','card');
       U.pfSelect(pop,'Colours',[['look','The look’s status colours'],['prtg','PRTG’s own']],'palette');

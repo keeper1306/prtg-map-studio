@@ -1251,6 +1251,15 @@ async function waitForServer() {
       return { na, nb, back, again: sig() === b };
     });
     check('2.26.3: replacing a template with another: one Undo brings the first back whole, one Redo the second', u263.na > 3 && u263.nb > u263.na && u263.back && u263.again, u263);
+    /* 2.27.0: the Network topology template's devices have their name under the picture, the object as wide as its picture */
+    const u270 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      DASHAPI.applyTemplate('Network topology'); await wait(1500);
+      const ic = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl === 'icon');
+      return { n: ic.length, below: ic.filter((i) => i.p.cfg && i.p.cfg.npos === 'below').length, maxW: Math.max.apply(null, ic.map((i) => i.w)), drawn: document.querySelectorAll('#dcanvas .pst-below').length };
+    });
+    check('2.27.0: Network topology devices: name under the picture, objects about as wide as their picture', u270.n === 13 && u270.below === 13 && u270.maxW < 200, u270);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

@@ -2367,7 +2367,7 @@ try{
         ['Core switch A','switch-fabric',8,5],['Core switch B','switch-fabric',16,5],
         ['Distribution 1','switch',5,8],['Distribution 2','switch',12,8],['Distribution 3','switch',19,8],
         ['Access switch','switch-compact',4,11],['Wireless','access-point',8,11],['Servers','rack3',12,11],['Branch office','building',16,11],['Campus','buildings3',20,11]]
-        .map(function(d){return {t:'icon',cell:[d[2],d[3],4,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'}};}))},
+        .map(function(d){return {t:'icon',cell:[d[2]+1,d[3],2,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name',npos:'below'}};}))},   /* 2.27.0: the name under the picture, the object as wide as the picture, so the lines meet the pictures */
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
       TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
@@ -4672,7 +4672,7 @@ try{
       addItem('tpl:icon');it=byId(D.sel);
       if(!it||it.type!=='prtgobj'||!it.p||it.p.tpl!=='icon')return null;
       it.parent=null;it.x=at.x;it.y=at.y;it.w=W;it.h=H;
-      gearSet(it,{style:'device',dp:String(dp),dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name'});
+      gearSet(it,{style:'device',dp:String(dp),dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name',npos:'below'});
       renderAll();buildForm();commit();
       return it.id;
     };
