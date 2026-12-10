@@ -1085,7 +1085,7 @@ try{
     }
     (function next(){
       if(lkA.length||lkR.length){
-        var del=lkA.length>0, h=del?lkA[0]:lkR[0], fail=function(){failedLk={a:lkA.slice(),r:lkR.slice()};failedUps=ups.slice();failedAdds=adds.slice();finish();};
+        var del=lkA.length>0, h=del?lkA[0]:lkR[0], fail=function(){failedLk={a:lkA.slice(),r:lkR.slice()};failedUps=ups.slice();failedAdds=adds.slice();failedBacks=backs.slice().reverse();finish();};
         if(!del&&!lkValid(rec,h)){lkR.shift();next();return;}   /* its item is gone: the line went with it */
         http('POST','/api/editmapobject.htm',del?{id:id,subid:h.sa,delconnectionto:h.sb}:{id:id,subid:h.sa,addconnection:h.sb}).then(function(){
           rec.links=(rec.links||[]).filter(function(x){return !(String(x.sa)===String(h.sa)&&String(x.sb)===String(h.sb));});
@@ -1099,7 +1099,13 @@ try{
         editCall(id,u.subid,b).then(function(){
           if(rec.items[u.id]&&rec.items[u.id].subid===u.subid){rec.items[u.id].sent=b;putRec(rec);}
           reverted++;ups.shift();next();
-        },function(){failedUps=ups.slice();failedAdds=adds.slice();finish();});
+        },function(){failedUps=ups.slice();failedAdds=adds.slice();failedBacks=backs.slice().reverse();finish();});
+        return;
+      }
+      /* 2.23.3: the items the push replaced or deleted, added again as they were. 2.23.5: before their new copies are removed, so a
+         restore PRTG refuses never leaves the map with neither (the copies stay until a later Undo puts the old item back) */
+      if(backs.length){
+        restoreOne(backs[0].back).then(function(){restored++;backs.shift();next();},function(){failedBacks=backs.slice().reverse();failedAdds=adds.slice();finish();});
         return;
       }
       if(adds.length){
@@ -1108,11 +1114,6 @@ try{
           var ks=Object.keys(rec.items),i;for(i=0;i<ks.length;i++){if(rec.items[ks[i]].subid===sub){delete rec.items[ks[i]];}}
           putRec(rec);removed++;adds.shift();next();
         },function(){failedAdds=adds.slice();finish();});
-        return;
-      }
-      /* 2.23.3: the items the push replaced or deleted, added again as they were (after their new copies are gone) */
-      if(backs.length){
-        restoreOne(backs[0].back).then(function(){restored++;backs.shift();next();},function(){failedBacks=backs.slice().reverse();finish();});
         return;
       }
       finish();
@@ -3221,7 +3222,7 @@ try{
      1.27.1: also the list of sensors under an object (a Graph's bars), which asks for more columns and every row: before, that request
      was dropped here and the bars never drew on the canvas */
   window.addEventListener('message',function(e){
-    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors|groups|probes)$/,filter_parentid:/^d{1,9}$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas */
+    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors|groups|probes)$/,filter_parentid:/^\d{1,9}$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas. 2.23.5: filter_parentid was /^d.../ (no backslash) and refused every number, so the Site picker's Probes list never came on the canvas */
     if(!d||d.type!=='pm-hist'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;

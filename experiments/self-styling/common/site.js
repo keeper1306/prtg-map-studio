@@ -26,6 +26,7 @@
   /* Map Studio's own file for the settings in force: its JSON comments, each with its <#table ...> tags as API calls */
   function siteTemplates(c,id){
     var t, out=[], re=/<!--([\s\S]*?)-->/g, m;
+    SF.mtMiss=false;
     try{t=flexAppend(BUILD(modelOf(c)));}catch(e){return null;}
     t=t.replace(/<script>[\s\S]*?<\/script>/g,'').replace(/<@(\w+)>/g,'@@$1@@');   /* <@objectid>, and the map's tag filter <@tagfilterstring> (filled in below) */
     while((m=re.exec(t))){
@@ -43,7 +44,7 @@
     siteAttrs(a).forEach(function(p){
       var v=p[1];
       if(p[0]==='output'||p[0]==='tableid')return;
-      if(p[0]!=='id'&&v.indexOf(MTAG)>-1){v=siteTags(v,mt);if(v==null)return;}
+      if(p[0]!=='id'&&v.indexOf(MTAG)>-1){if(mt===null)SF.mtMiss=true;v=siteTags(v,mt);if(v==null)return;}   /* 2.23.5: null = the map's filter could not be read */
       if(p[0]!=='id'&&/@@\w+@@/.test(v))return;
       q.push(encodeURIComponent(p[0])+'='+encodeURIComponent(p[0]==='id'?id:v));
     });
@@ -60,13 +61,14 @@
     return /^\s*(@tag\(\s*\))?\s*$/.test(v)?null:v;
   }
   /* the map's tag filter (Map settings, "tagfilter"; measured 2026-12-09 on 26.4: getobjectproperty answers it, empty when none).
-     Shared by every object on the page through siteGet's 25 s cache. Not readable: none */
+     Shared by every object on the page through siteGet's 25 s cache. Not readable: null (2.23.5; before, none, so a site could show
+     sensors the map's filter leaves out): an object whose requests use the map's filter then keeps its own data (siteRun2) */
   function siteMapTag(){
     if(!/^\d+$/.test(String(MAP||'')))return Promise.resolve('');
     return siteGet('/api/getobjectproperty.htm?id='+MAP+'&name=tagfilter&show=nohtmlencode').then(function(b){
       var m=/<result>([\s\S]*?)<\/result>/.exec(b||''), v=m?m[1].replace(/^\s+|\s+$/g,''):'';
       return /^\(.*\)$/.test(v)?'':v;   /* "(Property not found)" */
-    },function(){return '';});
+    },function(){return null;});
   }
   /* PRTG's HTML (a message, the last check) as plain text, read without running or loading anything in it */
   function siteText(v){
@@ -195,6 +197,7 @@
   function siteRun2(c,id,tgt,name,seq){
     var tid=tgt?String(tgt.id):id, tp, urls=[], sig, have, fresh;
     tp=siteTemplates(c,tid);if(!tp)return;
+    if(SF.mtMiss){siteFail(seq,'The map\u2019s tag filter could not be read from PRTG. This shows its own data.');return;}
     tp.forEach(function(x){urls=urls.concat(x.urls);});
     if(!urls.length&&!tgt)return;
     sig=id+'|'+tid+'|'+urls.join('|');
@@ -239,7 +242,7 @@
   }
   /* the same filters as the object's own count (its tags) */
   function drillTags(){
-    var tp=siteTemplates(siteCfg(),'0'), out=[];
+    var tp=siteTemplates(siteCfg(),'0'), out=[];SF.mtMiss=false;
     if(tp&&tp[0]&&tp[0].urls[0])tp[0].urls[0].replace(/[?&](filter_tags=[^&]*)/g,function(x,f){out.push(f);});
     return out;
   }

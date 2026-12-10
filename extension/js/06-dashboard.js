@@ -914,7 +914,8 @@ try{
     if(isBox(it)||it.type==='prtgobj'){d.style.width=it.w+'px';d.style.height=it.h+'px';}
     else d.style.width='max-content';
     if(it.type==='prtgobj'&&((DASHAPI.pv||{})[it.id]||{}).state==='ok')d.className+=' pvok';
-    if(isLine(it)||(it.type==='frame'&&it.p.mapBg)||isFence(it))d.style.pointerEvents='none';   /* the map background lets clicks through to the canvas */   /* only the line itself can be clicked, not the empty corners of its box */
+    if(isLine(it)||(it.type==='frame'&&it.p.mapBg)||isFence(it))d.style.pointerEvents='none';
+    if(it.type==='frame'&&it.p.mapBg)d.style.zIndex='-1';   /* 2.23.5: under the lines (svg.dlk, z-index 0), as on the published map since 2.23.4; before, the template's background hid every line on the canvas */   /* the map background lets clicks through to the canvas */   /* only the line itself can be clicked, not the empty corners of its box */
     d.innerHTML=itemInner(it);
     standChip(it,d);
     return d;
@@ -2541,7 +2542,7 @@ try{
     map.forEach(function(p){if(after[p[1]]&&layFits(p[0],after[p[1]]))layPut(p[0],after[p[1]]);});
     renderAll();buildForm();commit();
   }
-  function layRemove(){D.layout=null;layPaint();}
+  function layRemove(){D.layout=null;layPaint();commit();}   /* 2.23.5: commit, so Undo brings the layout back */
   /* 1.15.6: the canvas changed size (from ow x oh to D.w x D.h). The cells follow, their frames and dividing lines with them,
      and every item keeps its place in its cell: its position (and a box's size) is scaled from the old cell to the new one, so an
      item that filled its cell fills it again and items sharing a cell keep their arrangement. Items in no cell move in proportion. */
@@ -3827,7 +3828,8 @@ try{
   }
 
   /* ---------- undo / redo / layout data ---------- */
-  function snapModel(){return JSON.stringify({w:D.w,h:D.h,items:D.items,nextId:D.nextId,uid:D.uid,ordSeq:D.ordSeq});}
+  /* 2.23.5: with the chosen layout (lay): before, Undo after a layout took its items back but left the layout chosen */
+  function snapModel(){return JSON.stringify({w:D.w,h:D.h,items:D.items,nextId:D.nextId,uid:D.uid,ordSeq:D.ordSeq,lay:{layout:D.layout,show:D.layShow,frames:D.layFrames,fl:D.layFrameLook,look:D.layLook,lines:D.layLines,lc:D.layLineColor,lw:D.layLineW,lm:D.layLineMode}});}
   function backfillOrd(){   /* an older layout has no it.ord; give it the same stacking it already had (frames, then objects, then labels/shapes) */
     var need=false;
     D.items.forEach(function(it){if(typeof it.ord!=='number')need=true;});
@@ -3883,6 +3885,7 @@ try{
     var m=JSON.parse(str);
     D.w=m.w;D.h=m.h;D.items=m.items;D.nextId=m.nextId;D.uid=m.uid||newUid();   /* a layout saved before it had an identity gets a new one, so it does not inherit pushed items */
     D.ordSeq=m.ordSeq||0;backfillOrd();
+    if(m.lay){var y=m.lay;D.layout=y.layout||null;D.layShow=y.show!==false;D.layFrames=!!y.frames;D.layFrameLook=y.fl||D.layFrameLook;D.layLook=y.look||'';D.layLines=!!y.lines;D.layLineColor=y.lc||D.layLineColor;D.layLineW=y.lw||D.layLineW;D.layLineMode=y.lm||D.layLineMode;try{layPaint();}catch(e){}}   /* 2.23.5: a layout saved before keeps the current one */
     if(!byId(D.sel))D.sel=null;
     document.getElementById('dw').value=D.w;document.getElementById('dh').value=D.h;
     htmlCache={};applyScale();renderAll();buildForm();
@@ -4264,15 +4267,17 @@ try{
   /* Clean the canvas: every item goes in one step, after a second click; Undo brings them back. Items already pushed stay on the PRTG map until a push is told to remove them. */
   (function(){
     var b=document.getElementById('dclean'), armed=null;
-    function disarm(){clearTimeout(armed);armed=null;b.classList.remove('armed');b.setAttribute('data-tip','Remove every item from the canvas: click twice (Undo brings them back)');}
+    function disarm(){clearTimeout(armed);armed=null;b.classList.remove('armed');b.setAttribute('data-tip','Clear the canvas: every item and the layout, click twice (Undo brings them back)');}
     b.addEventListener('click',function(){
-      var n=D.items.length;
-      if(!n){disarm();toast('The canvas is already empty');return;}
-      if(!armed){armed=setTimeout(disarm,3500);b.classList.add('armed');b.setAttribute('data-tip','Click again to remove all '+n+(n===1?' item':' items'));toast('Click again to remove all '+n+(n===1?' item':' items')+' from the canvas');return;}
+      var n=D.items.length, lay=!!D.layout;
+      if(!n&&!lay){disarm();toast('The canvas is already empty');return;}
+      var what=(n?'all '+n+(n===1?' item':' items'):'')+(n&&lay?' and the layout':(lay?'the layout':''));
+      if(!armed){armed=setTimeout(disarm,3500);b.classList.add('armed');b.setAttribute('data-tip','Click again to remove '+what);toast('Click again to remove '+what+' from the canvas');return;}
       disarm();
       D.items=[];D.sel=null;if(typeof editing!=='undefined'&&editing!==null){try{finishEdit(false);}catch(e){}}
+      D.layout=null;layPaint();   /* 2.23.5: the layout (a template's cells) goes too */
       renderAll();buildForm();commit();
-      toast('Removed '+n+(n===1?' item':' items')+'. Undo brings them back.');
+      toast('Removed '+what+'. Undo brings '+((n&&lay)||n>1?'them':'it')+' back.');
     });
   })();
   document.getElementById('dredo').addEventListener('click',doRedo);

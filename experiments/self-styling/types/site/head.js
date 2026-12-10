@@ -117,6 +117,14 @@
     }
     else draw(c,sample());
   }
+  /* 2.23.5: why no site is listed. Before, a filter that matched nothing kept saying "Reading the sites…", and a visitor not signed in
+     (a public map: PRTG answers 401 to the list) saw only a code */
+  function noSites(c){
+    if(SITEERR&&/\b40[13]\b/.test(SITEERR))return 'Sign in to PRTG to switch sites.';
+    if(SITEERR)return 'The sites could not be read ('+SITEERR+').';
+    if(SITES===null)return 'Reading the sites…';
+    return (words(c.only).length||words(c.hide).length)?'No sites match this filter.':'No sites found.';
+  }
   function draw(c,list){
     var box=root.querySelector('.msi-b'), S=siteStore(), live=siteLive(), cur=live?S.id:'', h='', i;
     if(!box)return;
@@ -138,8 +146,8 @@
           '<span style="overflow:hidden;text-overflow:ellipsis">'+esc(x.name)+'</span>'+
           (c.alarms&&x.down?'<b style="flex:none;font-weight:500;font-size:.8em;padding:0 .45em;border-radius:8px;background:#E30613;color:#FFFFFF">'+x.down+'</b>':'')+'</button>';
       }
-      if(live&&!list.length)h+='<span style="opacity:.75">'+(SITEERR?esc('The sites could not be read ('+SITEERR+').'):'Reading the sites…')+'</span>';
     }
+    if(live&&!list.length)h+='<span class="msi-n" style="opacity:.75">'+esc(noSites(c))+'</span>';
     box.innerHTML=h;
     if(!live)return;
     [].forEach.call(box.querySelectorAll('.msi-p'),function(b){

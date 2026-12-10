@@ -96,6 +96,21 @@ async function waitForServer() {
     const u2 = await page.evaluate(() => ({ undo: !document.getElementById('pushundo').disabled, rec: Object.values(JSON.parse(localStorage.getItem('prtgMapTool.sync') || '{}'))[0] }));
     check('after that Undo, the old item is remembered again and nothing is left to undo', !u2.undo && u2.rec && Object.values(u2.rec.items).some((r) => r.subid === Object.keys(s2.items)[0] && r.sent && r.obj.value === 'a.htm'), u2);
 
+    /* 2.23.5: Undo after replace when PRTG refuses to add the old item back: the new item stays (the map never has neither), and a
+       second Undo, once PRTG accepts it, puts the old one back and only then removes the new one */
+    await start(); info = await addGauge('b.htm'); await pretendPushedAs(info, 'a.htm', '5');
+    await push();
+    await mock('/__mode?m=' + encodeURIComponent('{"addfail":1}'));
+    const ufail = await undo(); const s5 = await state();
+    await mock('/__mode?m=' + encodeURIComponent('{}'));
+    const uok = await undo(); const s6 = await state();
+    const u5b = Object.values(s6.items)[0] || {};
+    check('Undo that cannot put the old item back leaves the new one; the next Undo swaps them, old first (2.23.5)',
+      JSON.stringify(Object.keys(s5.items)) === '["10"]' && /could not be undone/.test(ufail) &&
+      Object.keys(s6.items).length === 1 && !s6.items['10'] && u5b.file === 'a.htm' && /put back 1 replaced/.test(uok) &&
+      calls(s6.log).filter((c) => /addobjecttomap|deletesubobject\(10\)/.test(c)).slice(-2).join() === 'addobjecttomap[a.htm],deletesubobject(10)',
+      { ufail, uok, s5: s5.items, s6: s6.items, calls: calls(s6.log) });
+
     /* 2.23.3: a replaced item with a line to another item: Undo draws the line again from the item put back */
     await start(); info = await addGauge('b.htm');
     {
@@ -997,8 +1012,36 @@ async function waitForServer() {
         return { line: at(100, 200), item: at(300, 200), back: at(100, 50) };
       }, shot);
     }
+    /* 2.23.5: colours within a few steps (another computer read 254 for 255) */
+    const nearRGB = (got, want) => String(got || '').split(',').map(Number).every((v, i) => Math.abs(v - want[i]) <= 6);
     check('2.23.4: the published map background lies under PRTG’s lines and under every other item (not on Map Studio’s canvas)',
-      u234.bg && u234.styled && !u234.canvas && u234.px && u234.px.line === '255,0,0' && u234.px.item === '0,255,0' && u234.px.back !== '255,255,255', u234);
+      u234.bg && u234.styled && !u234.canvas && u234.px && nearRGB(u234.px.line, [255, 0, 0]) && nearRGB(u234.px.item, [0, 255, 0]) && nearRGB(u234.px.back, [14, 17, 34]), u234);
+
+    /* 2.23.5: the canvas asks PRTG for a Site picker's probes with filter_parentid=0; the check on those requests refused every number */
+    {
+      const src = fs.readFileSync(path.join(EXT, 'js', '07-push.js'), 'utf8'), m = /filter_parentid:\/(.+?)\/,/.exec(src), re = m && new RegExp(m[1]);
+      check('2.23.5: canvas requests accept a numeric filter_parentid (the Site picker’s Probes list)', re && re.test('0') && re.test('2041') && !re.test('0 or 1'), m && m[1]);
+    }
+
+    /* 2.23.5: on the canvas too the template's background lies under the lines (before, it hid all of them); the eraser removes every
+       item and the layout in one step, and one Undo brings both back */
+    const u235 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const bgN = [].find.call(document.querySelectorAll('#dcanvas .ditem'), (n) => n.offsetWidth >= 1900), svg = document.querySelector('#dcanvas svg.dlk');
+      const lay = () => (JSON.parse(DASHAPI.layoutText()).lay || {}).layout;
+      const out = { bgZ: bgN && getComputedStyle(bgN).zIndex, svgZ: svg && getComputedStyle(svg).zIndex, iso: getComputedStyle(document.getElementById('dcanvas')).isolation,
+        n0: DASHAPI.count(), lay0: !!lay(), links0: DASHAPI.links().length };
+      const b = document.getElementById('dclean');
+      out.eraser = !!b.querySelector('path[d^="m7 21-4.3-4.3"]');
+      b.click(); await wait(100); out.armed = b.classList.contains('armed'); b.click(); await wait(300);
+      out.n1 = DASHAPI.count(); out.lay1 = !!lay();
+      document.getElementById('dundo').click(); await wait(400);
+      out.n2 = DASHAPI.count(); out.lay2 = !!lay(); out.links2 = DASHAPI.links().length;
+      return out;
+    });
+    check('2.23.5: canvas background under the lines; eraser clears items and layout, one Undo brings both back',
+      u235.bgZ === '-1' && u235.svgZ === '0' && u235.iso === 'isolate' && u235.eraser && u235.armed && u235.n0 > 10 && u235.lay0 && u235.n1 === 0 && !u235.lay1 &&
+      u235.n2 === u235.n0 && u235.lay2 && u235.links2 === u235.links0 && u235.links0 > 0, u235);
 
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
     const u218 = await page.evaluate(async () => {

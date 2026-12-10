@@ -17,7 +17,7 @@ const SENS=ST.map((s,i)=>({objid:2000+i,name:'Sensor '+i,sensor:'Sensor '+i,devi
   priority:3,message:'OK',group:'Group',probegroupdevice:'Probe > Group > device-'+i,basetype:'device',totalsens:3,upsens:2,downsens:i%2,warnsens:0,pausedsens:0,
   unusualsens:0,undefinedsens:0,partialdownsens:0,downacksens:0}));
 /* 2.23.2: following the Site picker: the calls made, the map's tag filter, a failing site, a sensor text with HTML in it */
-const SITEQ=[], SITE={fail:'',mtag:'',evil:false};
+const SITEQ=[], SITE={fail:'',mtag:'',evil:false,mtfail:false};
 function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
   if(SITE.evil&&content==='sensors')return JSON.stringify({sensors:SENS.map(s=>Object.assign({},s,{message:'<img src=x onerror="window.top.__pwn=1">bad',lastcheck:'<img src=x onerror="window.top.__pwn=2">12/9/2026 [5 s ago]'}))});
@@ -106,7 +106,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
     }
     if(u.pathname==='/api/getobjectproperty.htm'&&u.searchParams.get('name')==='tagfilter')
-      return r.fulfill({contentType:'text/xml',body:'<?xml version="1.0" encoding="UTF-8" ?><prtg><version>26.4</version><result>'+SITE.mtag+'</result></prtg>'});
+      return SITE.mtfail?r.fulfill({status:500,body:'no'}):r.fulfill({contentType:'text/xml',body:'<?xml version="1.0" encoding="UTF-8" ?><prtg><version>26.4</version><result>'+SITE.mtag+'</result></prtg>'});
     if(u.pathname==='/welcome.htm')return r.fulfill({contentType:'text/html',body:'<html><head><meta name="csrf-token" content="TOK123"></head></html>'});
     if(u.pathname==='/api/mapsettings.htm'){if(pub)return r.fulfill({status:401,body:'no'});return r.fulfill({contentType:'application/json',body:JSON.stringify(store)});}
     if(u.pathname==='/api/editmapobject.htm'){
@@ -390,7 +390,11 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     SITE.mtag='';SITE.fail='9002';await pick('9002','Site two');
     const s2=await look();
     check('site picker: PRTG fails for a site: back to its own target with a note, not the site shown before',/could not be read/.test(s2.note)&&!/Site three|Site one/.test(s2.title)&&s2.oid==='50',s2);
-    SITE.fail='';SITE.evil=false;
+    /* 2.23.5: the map's tag filter cannot be read: an object whose calls use it keeps its own data (before: the site without the filter) */
+    SITE.fail='';SITE.mtfail=true;SITEQ.length=0;await pick('9004','Site four');
+    const s4=await look(), q4=SITEQ.filter(q=>/id=9004/.test(q));
+    if(/<@tagfilterstring>/.test(raw))check('site picker: map’s tag filter unreadable: its own target with a note, no call for the site',/tag filter could not be read/.test(s4.note)&&s4.oid==='50'&&!/Site four/.test(s4.title),{s4,q4});
+    SITE.mtfail=false;SITE.fail='';SITE.evil=false;
   }
   console.log(results.every(Boolean)?'ALL PASS':'FAILED: '+results.filter(x=>!x).length);
   await b.close();
