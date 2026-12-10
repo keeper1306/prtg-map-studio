@@ -5,7 +5,7 @@
     if(rows>1){i.rows=rows;i.style.height='auto';i.style.padding='6px';i.style.resize='vertical';}else i.type='text';
     i.maxLength=max;w.appendChild(i);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
-    U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
+    U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return i;
   }
   function barMenus(U){

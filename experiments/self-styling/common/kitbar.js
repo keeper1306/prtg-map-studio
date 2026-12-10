@@ -6,7 +6,7 @@
   function pfText(U,pop,text,key,ph,max){
     var w=U.pf(pop,text), i=el('input','ps');i.type='text';i.maxLength=max||80;if(ph)i.placeholder=ph;w.appendChild(i);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
-    U.syncs.push(function(){if(TOPDOC.activeElement!==U.host)i.value=U.E()[key]==null?'':String(U.E()[key]);});
+    U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return w;
   }
   /* a grid of pictures (Map Studio's own), one per choice */
@@ -75,7 +75,7 @@
     typeMenus(U);
     if(HASTITLE)menu(r1,'Title',function(pop){
       var w=pf(pop,'Text'), i=el('input','ps');i.type='text';i.maxLength=80;i.placeholder='The object’s name';w.appendChild(i);
-      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(TOPDOC.activeElement!==host)i.value=E().title||'';});
+      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=E().title||'';});
       pfSeg(pop,'Style',KTS,'ts');
       pfSeg(pop,'Align',[['','As the look has it'],['left','Left'],['center','Centre'],['right','Right']],'talign');
       pfRange(pop,'Size','tsize',8,60);

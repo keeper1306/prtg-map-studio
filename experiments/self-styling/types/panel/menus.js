@@ -34,7 +34,7 @@
       pfCheck(pop,'Device and status','head');pfCheck(pop,'Name','name');pfCheck(pop,'Value','val');
       var wt=pf(pop,'Title (empty: the sensor’s name)'), it=el('input','ps');it.type='text';it.maxLength=80;wt.appendChild(it);
       it.addEventListener('change',function(){d.title=it.value;U.change();U.sync();});
-      U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==it)it.value=E().title||'';});
+      U.syncs.push(function(){if(it.getRootNode().activeElement!==it)it.value=E().title||'';});
       pop.appendChild(el('div','ph','Graphs'));
       GRAPHS.forEach(function(g){pfCheck(pop,g[1],g[0]);});
       pfSeg(pop,'Drawn',[['own','Simple, in the look’s colours'],['prtg','PRTG’s own pictures']],'gsrc');

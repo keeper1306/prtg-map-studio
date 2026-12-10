@@ -2,7 +2,7 @@
   function txBox(U,pop,label,key,max,ph){
     var w=U.pf(pop,label), i=el('input','ps');i.type='text';i.maxLength=max;if(ph)i.placeholder=ph;w.appendChild(i);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
-    U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
+    U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]==null?'':String(U.E()[key]);});
     return w;
   }
   /* 2.18.0: your own groups: a name and the words that put a map in it (the first group whose word is in the map's name wins) */

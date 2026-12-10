@@ -60,7 +60,7 @@
           (onMap?'Click a line on the map to give it its own text.':'In Map Studio, double-click a line to give it its own text box (an ordinary Text, easier to see and change). Texts set here are for lines clicked on the map in PRTG.')+
           (n?' '+n+(n===1?' line has':' lines have')+' a text.':'');
         tin.style.display=rm.style.display=LSEL?'':'none';
-        if(LSEL&&TOPDOC.activeElement!==U.host)tin.value=T[LSEL]||'';
+        if(LSEL&&tin.getRootNode().activeElement!==tin)tin.value=T[LSEL]||'';
       });
     });
     if(onMap){

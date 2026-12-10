@@ -412,10 +412,19 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     await pick('','');
     reset("<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify({style:'device',dp:'firewall',text:'both',npos:'below',stag:'firewall'}))+"'></i>");
     await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(900);const own=await dv();
+    /* 2.33.2: a text field shows its saved value when its menu is opened by a real click (the focus is then inside the bar) */
+    await frame().hover('#mapitem_7');await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
+    const ib=await inBar("var b=[].find.call(sh.querySelectorAll('.r .t'),function(x){return x.textContent.replace(/\\s*\\u25BE/,'').trim()==='Icon';});var r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};");
+    await p.mouse.click(ib.x,ib.y);await p.waitForTimeout(300);
+    const tv=await inBar("var i=sh.querySelector('input[placeholder=firewall]');return i?i.value:null;");
+    check('gear: the tag field shows the saved tag when the menu is opened by a real click ('+tv+')',tv==='firewall',tv);
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
     SITEQ.length=0;await pick('9001','Site one');const d1=await dv(), q1=SITEQ.filter(q=>/content=devices/.test(q)&&/id=9001/.test(q)&&/filter_tags=%40tag\(firewall\)/.test(q));
     check('Device picture tagged firewall: shows the site’s device with that tag, worst first (name, link, target) ('+d1.name+')',q1.length===1&&d1.oid!=='50'&&/^device-\d$/.test(d1.name||'')&&d1.href==='/device.htm?id='+d1.oid&&d1.title===d1.name&&/^map_objectstate_sens[a-z]$/.test(d1.st),{d1,q1});
     SITE.devnone=true;await pick('9002','Site two');const d2=await dv();SITE.devnone=false;
     check('Device picture: no device with the tag in the site: grey, "No firewall in Site two"',d2.oid==='0'&&d2.none==='No firewall in Site two'&&/No firewall in Site two/.test(d2.after),d2);
+    const pe=await frame().evaluate(()=>getComputedStyle(document.querySelector('#mapitem_7 a.pst')).pointerEvents);
+    check('Device picture with no device: its link is off (no Root page, no Root tooltip) ('+pe+')',pe==='none',pe);
     await pick('','');const d3=await dv();
     check('Device picture: Default view gives its own device back (target, name, link)',d3.oid===own.oid&&d3.title===own.title&&d3.href===own.href&&!d3.none&&d3.st===own.st,{own,d3});
   }

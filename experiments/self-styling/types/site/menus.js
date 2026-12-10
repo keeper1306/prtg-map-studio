@@ -3,7 +3,7 @@
   function textBox(U,pop,label,key,max,ph){
     var w=U.pf(pop,label), i=el('input','ps');i.type='text';i.maxLength=max;if(ph)i.placeholder=ph;w.appendChild(i);
     i.addEventListener('change',function(){U.d[key]=i.value;U.change();U.sync();});
-    U.syncs.push(function(){if(TOPDOC.activeElement!==i)i.value=U.E()[key]||'';});
+    U.syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=U.E()[key]||'';});
     return w;
   }
   function barMenus(U){

@@ -23,7 +23,7 @@
       /* a web address */
       var wu=pf(pop,'Web address of the GIF or picture'), iu=el('input','ps');iu.type='text';iu.maxLength=1000;iu.placeholder='https://...';wu.appendChild(iu);
       iu.addEventListener('change',function(){d.url=iu.value;d.src='url';U.change();U.sync();});
-      U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==iu)iu.value=E().url||'';});
+      U.syncs.push(function(){if(iu.getRootNode().activeElement!==iu)iu.value=E().url||'';});
       vis(U,wu,function(e){return e.src!=='file';});
       var nu=el('div','note','Every screen that shows the map must be able to open this address. A picture copied into PRTG’s webroot\\images folder can be given as /images/ and its name.');
       pop.appendChild(nu);vis(U,nu,function(e){return e.src!=='file';});
@@ -51,7 +51,7 @@
       pfRange(pop,'Room round the picture','pad',0,40);
       var wa=pf(pop,'Description (shown under the mouse)'), ia=el('input','ps');ia.type='text';ia.maxLength=200;wa.appendChild(ia);
       ia.addEventListener('change',function(){d.alt=ia.value;U.change();U.sync();});
-      U.syncs.push(function(){if(TOPDOC.activeElement!==U.host&&document.activeElement!==ia)ia.value=E().alt||'';});
+      U.syncs.push(function(){if(ia.getRootNode().activeElement!==ia)ia.value=E().alt||'';});
     },'wide');
   }
   function barQuick(U){

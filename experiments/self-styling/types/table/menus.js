@@ -152,7 +152,7 @@
     });
     menu(r1,'Title',function(pop){
       var w=pf(pop,'Text'), i=el('input','ps');i.type='text';i.maxLength=80;i.placeholder='PRTG’s own title';w.appendChild(i);
-      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(TOPDOC.activeElement!==host)i.value=E().title||'';});
+      i.addEventListener('input',function(){d.title=i.value;change();});syncs.push(function(){if(i.getRootNode().activeElement!==i)i.value=E().title||'';});
       pfSeg(pop,'Style',TSTYLES,'ts');
       pfSeg(pop,'Align',[['left','Left'],['center','Centre'],['right','Right']],'talign');
       pfRange(pop,'Size','tsize',10,30);
