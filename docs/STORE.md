@@ -13,14 +13,23 @@ Design PRTG maps and live map objects, then publish them to your own PRTG server
 
 Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish them straight to your own PRTG server.
 
-- Design on a canvas: layouts, scenario templates (NOC wallboard, data center, OT process overview and more) and 15 looks.
-- Live map objects: tables, gauges, graphs, donuts, sunbursts, status counts, tiles, Industrial (OT) symbols, icons, text,
-  shapes, fences and lines, a map directory, link styles, GIFs and map backgrounds.
+- Design on a canvas: layouts, ready-made templates (Multi-site overview, Network topology, NOC wallboard, data center,
+  OT process overview, All maps and more) and a choice of looks, light and dark.
+- Live map objects: tables, gauges, graphs, donuts, sunbursts, status counts, tiles, a Sensor panel, Industrial (OT)
+  symbols, more than 200 device pictures, text, shapes, fences, a map directory, link styles, images and map backgrounds,
+  including world and region maps.
+- A Site picker: choose a site on the PRTG map and the other objects follow it. Device pictures can follow it too, by a
+  PRTG tag.
+- Draw the lines between objects in Map Studio; they are published as PRTG's own lines, with text on them if you like.
 - Every object shows PRTG's own live status and has a gear on the PRTG map to change its look later.
-- Publish to a new or an existing map, review what changes first, and undo a publish.
+- Publish to a new or an existing map, review what will change first, and undo a publish.
 - Works with the PRTG sign-in you already have in your browser. Your data stays between your browser and your PRTG server.
 
-Map objects are installed once on the PRTG server with a script the extension writes for you.
+Map objects are installed on the PRTG server with a script the extension writes for you. After an update that changes
+objects, Map Studio tells you which ones, and the same script brings them up to date.
+
+New in 3.0: the Site picker and the Multi-site overview template, device pictures, lines drawn in Map Studio, the Sensor
+panel, top lists, link usage in percent, world maps as backgrounds, clearer colour menus and many fixes.
 
 Map Studio for PRTG is an independent project. It is not made by, endorsed by or affiliated with Paessler GmbH. PRTG is a
 trademark of Paessler GmbH.
