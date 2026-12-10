@@ -1298,9 +1298,12 @@ async function waitForServer() {
       const b = box(); o.enabled = !!b && !b.disabled;
       if (b && !b.checked) { b.click(); await wait(500); }
       o.lines = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.type === 'line' || (i.p && i.p.layLine)).length;
+      /* 2.32.1: Look opened after a scrolled Templates panel starts at its top */
+      const tb = document.querySelector('#drail .drb[data-rail="tmpl"]'), body = document.getElementById('drbody');
+      tb.click(); await wait(300); body.scrollTop = 600; await wait(100); btn.click(); await wait(300); o.scrollTop = body.scrollTop;
       return o;
     });
-    check('2.32.0: Look in the right bar, dividing lines at the top of its panel; they add lines on a template', u320.btn && u320.title === 'Look' && u320.top && u320.enabled && u320.lines > 0, u320);
+    check('2.32.0: Look in the right bar, dividing lines at the top of its panel; they add lines on a template', u320.btn && u320.title === 'Look' && u320.top && u320.enabled && u320.lines > 0 && u320.scrollTop === 0, u320);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

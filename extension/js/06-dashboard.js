@@ -3282,9 +3282,11 @@ try{
   function railOpen(k,keep){
     if(!railPanel)return;
     if(RAIL.on===k&&!keep){railClose();return;}
+    var moved=RAIL.on!==k;   /* 2.32.1: another panel starts at its top (Look kept the Templates list's scroll and hid its dividing lines) */
     RAIL.on=k;
     if(k==='layouts'||k==='looks'||k==='tmpl'){D.sel=null;msClear();updateSel();buildForm();}
     railPaint();
+    if(moved&&railBody)railBody.scrollTop=0;
     try{railPanel.querySelector('#drclose').focus({preventScroll:true});}catch(e){}
   }
   function railClose(){RAIL.on=null;railPaint();}
