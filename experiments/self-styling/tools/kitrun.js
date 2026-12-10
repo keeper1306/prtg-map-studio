@@ -1,8 +1,8 @@
 /* Runs Map Studio's own builder code (copied out by extract.js) in Node, with stand-ins for the editor's state.
    kitrun.make(type, roots) gives an object with the copied functions; M() and TYPE answer for the model passed to use(m). */
-const X=require('./extract'), fs=require('fs'), path=require('path');
+const X=require('./extract'), fs=require('fs'), path=require('path'), {readText}=require('./lf');
 /* the status colour sets (06-dashboard.js keeps them on window.PMSSETS); the copied code reads them from __PMS instead */
-const DASH=fs.readFileSync(path.join(__dirname,'..','..','..','extension','js','06-dashboard.js'),'utf8');
+const DASH=readText(path.join(__dirname,'..','..','..','extension','js','06-dashboard.js'));
 const pm=/window\.PMSSETS=(\{cur:'',over:\{\},sets:\[[\s\S]*?\]\});/.exec(DASH);
 if(!pm)throw new Error('PMSSETS not found in 06-dashboard.js');
 const PMS='var __PMS='+pm[1]+';';

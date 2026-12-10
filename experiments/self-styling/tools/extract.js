@@ -1,9 +1,9 @@
 /* Copies functions and values out of Map Studio's extension/js/09-objects.js (the PURE2 region), with everything they use,
    so a self-styling object can run Map Studio's own CSS and drawing code on the map.
    Usage from another build script: const X=require('./extract'); X.kit(['donutCss','donutRuntime'],{skip:[...]}) */
-const fs=require('fs'), path=require('path');
+const fs=require('fs'), path=require('path'), {readText}=require('./lf');
 const SRC=process.env.MS_OBJECTS||path.join(__dirname,'..','..','..','extension','js','09-objects.js');   /* MS_OBJECTS: an older copy, to compare */
-const lines=fs.readFileSync(SRC,'utf8').split('\n');
+const lines=readText(SRC).split('\n');
 const a=lines.findIndex(l=>l.includes('/*PURE2-START*/')), b=lines.findIndex(l=>l.includes('/*PURE2-END*/'));
 if(a<0||b<0)throw new Error('PURE2 markers not found in 09-objects.js');
 
@@ -32,7 +32,7 @@ for(let i=a+1;i<lines.length;i++){
 if(cur)blocks.push(cur);
 for(let i=blocks.length-1;i>=0;i--)if(blocks[i].drop)blocks.splice(i,1);
 /* page-level helpers the objects code uses (04-page.js: familyStack, isLocalFont, ...): top-level functions at no indent */
-const PAGE=fs.readFileSync(path.join(__dirname,'..','..','..','extension','js','04-page.js'),'utf8').split('\n');
+const PAGE=readText(path.join(__dirname,'..','..','..','extension','js','04-page.js')).split('\n');
 for(let i=0;i<PAGE.length;i++){
   if(/^var /.test(PAGE[i])){   /* page-level values (MONOFONTS, WEBSAFE, ...): up to the line where the braces close */
     const t=[PAGE[i]];let bal=(s)=>(s.match(/[{[(]/g)||[]).length-(s.match(/[}\])]/g)||[]).length, d=bal(PAGE[i]);

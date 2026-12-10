@@ -1,10 +1,10 @@
 /* Builds the self-styling test objects into experiments/self-styling/.   node tools/build.js [table graph donut ...]
    Every object = its own parts (types/<name>/) + the shared parts (common/). The new types also carry Map Studio's own builder code,
    copied out of extension/js/09-objects.js by extract.js, so they look exactly like the objects Map Studio makes. */
-const fs=require('fs'), path=require('path');
+const fs=require('fs'), path=require('path'), {readText}=require('./lf');
 const B=require('./barcss'), K=require('./kitrun');
 const DIR=path.join(__dirname,'..');
-const read=f=>fs.readFileSync(path.join(DIR,f),'utf8');
+const read=f=>readText(path.join(DIR,f));
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 /* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
@@ -18,7 +18,7 @@ const LOOKTXT=()=>'{\n'+LOOKS13.names.map(n=>'    '+JSON.stringify(n)+':'+JSON.s
 /* 1.17.0: the Shape object draws Map Studio's own shapes: the Map designer's shape list and outlines, copied from 06-dashboard.js
    (from "var SHAPES=" to "var SHF=", which use nothing else) and checked to run on their own */
 function shapeCode(){
-  const src=fs.readFileSync(path.join(DIR,'..','..','extension','js','06-dashboard.js'),'utf8');
+  const src=readText(path.join(DIR,'..','..','extension','js','06-dashboard.js'));
   const a=src.indexOf('  var SHAPES=['), b=src.indexOf('  var SHF=',a), e=src.indexOf('\n',b);
   if(a<0||b<0)throw new Error('shape: the shape code was not found in 06-dashboard.js');
   const code=src.slice(a,e+1);
@@ -29,8 +29,8 @@ function shapeCode(){
 /* 1.25.0: the Background object offers Map Studio's own backgrounds (colours, patterns, gradients): copied from 06-dashboard.js
    (from "var BGPRE=" to the end of bgCss) and 04-page.js (rgba), and checked to run on their own */
 function bgCode(){
-  const src=fs.readFileSync(path.join(DIR,'..','..','extension','js','06-dashboard.js'),'utf8');
-  const pg=fs.readFileSync(path.join(DIR,'..','..','extension','js','04-page.js'),'utf8');
+  const src=readText(path.join(DIR,'..','..','extension','js','06-dashboard.js'));
+  const pg=readText(path.join(DIR,'..','..','extension','js','04-page.js'));
   const a=src.indexOf('  var BGPRE=['), b=src.indexOf('  function bgHTML(',a);
   const r=/^function rgba\(hex,a\)\{[\s\S]*?\n\}$/m.exec(pg);
   if(a<0||b<0||!r)throw new Error('bg: the background code was not found in 06-dashboard.js / 04-page.js');
@@ -224,7 +224,7 @@ function extWrite(t,name,file){
 function extIndex(){
   const out=[];
   fs.readdirSync(EXT).filter(f=>/\.htm$/.test(f)).sort().forEach(f=>{
-    const x=fs.readFileSync(path.join(EXT,f),'utf8');
+    const x=readText(path.join(EXT,f));
     const head=/^<!--([^:]+):\s*(.*?)-->/.exec(x), src=/<script src="\/javascript\/mapstudio\/obj\/(ms-([a-z]+)-[0-9a-f]{10}\.js)"><\/script>/.exec(x);
     if(!head||!src)throw new Error(f+': not a Map Studio template');
     if(!fs.existsSync(path.join(EXT,'obj',src[1])))throw new Error(f+': its code file '+src[1]+' is missing');

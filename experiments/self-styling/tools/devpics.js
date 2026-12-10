@@ -59,7 +59,7 @@ const out=[
   '  ];',
   '  /*DEVPICS-END*/'
 ].join('\n');
-let src=fs.readFileSync(OBJ,'utf8');
+let src=require('./lf').readText(OBJ);
 const a=src.indexOf('  /*DEVPICS-START*/'), b=src.indexOf('  /*DEVPICS-END*/');
 if(a<0||b<0)throw new Error('the DEVPICS markers are not in 09-objects.js');
 src=src.slice(0,a)+out+src.slice(b+'  /*DEVPICS-END*/'.length);

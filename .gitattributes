@@ -1,0 +1,7 @@
+# Line endings: LF in every checkout, whatever git's core.autocrlf says. The object files' names come from their bytes,
+# so a Windows-style checkout would otherwise build objects with other names (or stop the build).
+* text=auto eol=lf
+# Kept byte for byte: these carry one CR that is part of the status object users already have.
+experiments/self-styling/types/status/extra.js -text
+experiments/self-styling/javascript/mapstudio/obj/ms-status-*.js -text
+extension/templates/obj/ms-status-*.js -text

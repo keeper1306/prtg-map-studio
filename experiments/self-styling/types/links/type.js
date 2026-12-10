@@ -6,7 +6,7 @@ const fs=require('fs'), path=require('path');
 const K=require('../../tools/kitrun');
 const k=K.make('links',['LKTYPES','LKDASH','LKENDS']);
 /* the Connector line looks (03-linkstyle.js, outside the builder code): the list, the drawer and the small pictures */
-const LS=fs.readFileSync(path.join(__dirname,'..','..','..','..','extension','js','03-linkstyle.js'),'utf8');
+const LS=require('../../tools/lf').readText(path.join(__dirname,'..','..','..','..','extension','js','03-linkstyle.js'));
 function part(re,what){const m=re.exec(LS);if(!m)throw new Error('links: '+what+' not found in 03-linkstyle.js');return m[0];}
 const pre=[
   part(/^var LNLOOKS=.*$/m,'LNLOOKS'),

@@ -4,7 +4,7 @@
 const fs=require('fs'), path=require('path');
 const K=require('../../tools/kitrun');
 const k=K.make('geomap',['GMSTATES','GMSYMS','GMSHAPES']);
-const SRC=fs.readFileSync(path.join(__dirname,'..','..','..','..','extension','js','09-objects.js'),'utf8');
+const SRC=require('../../tools/lf').readText(path.join(__dirname,'..','..','..','..','extension','js','09-objects.js'));
 /* the shape pictures of Map Studio's Geo map bar (outside the builder code, so read on its own) */
 const pic=/\n  function gmShapeSvg\(id,col\)\{[\s\S]*?\n  \}\n/.exec(SRC);
 if(!pic)throw new Error('geomap: gmShapeSvg not found in 09-objects.js');
