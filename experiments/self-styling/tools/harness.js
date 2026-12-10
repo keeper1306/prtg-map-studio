@@ -455,6 +455,20 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     /* and a site picked after that reload is followed: the old page (still on the picker's list, no window) does nothing (2.31.2) */
     SITEQ.length=0;await pick('9004','Site four');const ldq=SITEQ.filter(q=>/id=9004/.test(q)).length;
     check('site picker: Loading Site two… while the new site is on its way, gone when it is there, none after a reload; a site picked after a reload is followed ('+ld1+')',ld1==='Loading Site two\u2026'&&!ld2&&!ld3&&ldq>0,{ld1,ld2,ld3,ldq});
+    /* 2.33.3 (owner, Codex): PRTG's automatic refresh draws the object again with its own data (all of PRTG) and the cache is past its
+       25 s; the first painted frame must already show the chosen site, not PRTG's own data, and the site is asked for again behind it */
+    {
+      const txt="var r=document.getElementById('mapitem_7');if(!r)return '';var c=r.cloneNode(true);[].forEach.call(c.querySelectorAll('.mss-load,style,script'),function(x){x.remove();});return (c.textContent||'').replace(/\\s+/g,' ').trim()+'|'+r.getAttribute('objectid')+'|'+r.querySelectorAll('svg path,svg circle,svg rect').length;";
+      await p.waitForTimeout(600);
+      const tset=await frame().evaluate(new Function(txt));
+      await p.evaluate(()=>{const S=window.__mssite;Object.keys(S.cache).forEach(k=>{S.cache[k].t=0;S.cache[k].p=null;});});
+      /* the Graph draws its curve from a later call of its own: its first frame must already be on the site's sensor (objectid), the curve follows */
+      SITE.slow='9004';SITEQ.length=0;
+      const tf=await frame().evaluate(([h,t])=>new Promise(ok=>{window.reloadItem(h);requestAnimationFrame(()=>ok((new Function(t))()));}),[render('mapitem_7','7',store.htmlbefore),txt]);
+      await p.waitForTimeout(2200);SITE.slow='';
+      const tl=await frame().evaluate(new Function(txt)), again=SITEQ.filter(q=>/id=9004/.test(q)).length;
+      check('PRTG\u2019s automatic refresh: the first painted frame already shows the chosen site (not PRTG\u2019s own data), asked for again behind it ('+again+' calls)',(tf===tset||(TYPE==='graph'&&tf.split('|')[1]===tset.split('|')[1]&&tset.split('|')[1]!=='50'))&&tl===tset&&again>0,{tset:tset.slice(0,160),tf:tf.slice(0,160),tl:tl.slice(0,160),again});
+    }
     SITE.mtag='demo';SITEQ.length=0;await pick('9003','Site three');
     const q3=SITEQ.filter(q=>/id=9003/.test(q)&&/filter_tags/.test(q));
     if(/<@tagfilterstring>/.test(raw))check('site picker: the map’s tag filter is kept in the site’s calls',q3.length>0&&q3.every(q=>/filter_tags=%40tag\(demo\)/.test(q)),{q3,all:SITEQ});

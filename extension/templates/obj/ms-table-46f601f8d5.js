@@ -187,7 +187,8 @@ window.__MSK["table"]=function(ITEMID,ED){
     cls.toggle('mst-notitle',!c.showTitle);cls.toggle('mst-tt',!!tt);
     if(tt)v('--ms-tt',cssStr(tt));else st.removeProperty('--ms-tt');
     wrapStatus();
-    dataLater(c);
+    /* 2.33.3: just drawn by PRTG with a site chosen: its rows (kept from before) at once, not after the 250 ms wait, so PRTG's own rows do not flash */
+    if(!dataT0&&ts0){dataT0=true;applyData(c);}else dataLater(c);
   }
   /* the pill needs the status word in its own element */
   function wrapStatus(){
@@ -270,6 +271,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     try{return norm(a)===norm(b);}catch(e){return a===b;}
   }
   var dataT=null, dataTok=0, dataOk=null;
+  var dataT0=false;
   function dataLater(c){clearTimeout(dataT);dataT=setTimeout(function(){applyData(c);},250);}
   /* 2.5.0: on Map Studio's canvas (a sealed frame) the flow top list is asked for through Map Studio */
   function onCanvas(){return location.protocol==='about:';}

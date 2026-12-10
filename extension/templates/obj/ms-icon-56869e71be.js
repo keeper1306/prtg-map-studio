@@ -1972,7 +1972,7 @@ function hex(v){
      sensors the map's filter leaves out): an object whose requests use the map's filter then keeps its own data (siteRun2) */
   function siteMapTag(){
     if(!/^\d+$/.test(String(MAP||'')))return Promise.resolve('');
-    return siteGet('/api/getobjectproperty.htm?id='+MAP+'&name=tagfilter&show=nohtmlencode').then(function(b){
+    return siteGetS('/api/getobjectproperty.htm?id='+MAP+'&name=tagfilter&show=nohtmlencode').then(function(b){
       var m=/<result>([\s\S]*?)<\/result>/.exec(b||''), v=m?m[1].replace(/^\s+|\s+$/g,''):'';
       return /^\(.*\)$/.test(v)?'':v;   /* "(Property not found)" */
     },function(){return null;});
@@ -1991,6 +1991,14 @@ function hex(v){
     SITE.cache[u]={t:now,p:p,body:c&&c.body};
     p.then(function(b){var e=SITE.cache[u];if(e&&e.p===p)e.body=b;},function(){var e=SITE.cache[u];if(e&&e.p===p){e.p=null;e.t=0;}});
     return p;
+  }
+  /* 2.33.3 (owner, Codex): after PRTG's automatic refresh (every 30 s, so past the 25 s above) a follower showed PRTG's own data (all of
+     PRTG under "Site 2") for about 0.3 s while it asked again. What it saw last is shown at once (before the page is painted) and asked
+     for again behind it; the fresh answer then draws as usual. */
+  function siteGetS(u){
+    var e=SITE.cache[u];
+    if(e&&e.body!=null&&!(e.p&&Date.now()-e.t< 25000)){siteGet(u).then(null,function(){});return Promise.resolve(e.body);}
+    return siteGet(u);
   }
   function siteRedraw(){KL.jobs=null;SF.busy=true;try{apply(R.draft||savedRaw());}finally{SF.busy=false;}}
   function siteTitle(name){
@@ -2064,15 +2072,14 @@ function hex(v){
      by name. No such device: the grey picture with "No <tag> in <site>". The name, its tooltip and its link follow the device. */
   function siteDevTag(c){var m=/[^\s,;()]+/.exec(String((c&&c.stag)||''));return m?m[0].slice(0,40):'';}
   var DEVRANK={5:9,14:8,13:7,4:6,10:5,1:4,2:4,6:4,7:2,8:2,9:2,11:2,12:2,3:1};
-  function siteDevFind(id,tag){
-    var u='/api/table.json?content=devices&id='+encodeURIComponent(id)+'&columns=objid,device,status_raw&count=2500&filter_tags='+encodeURIComponent('@tag('+tag+')');
-    return siteGet(u).then(function(b){
+  function siteDevUrl(id,tag){return '/api/table.json?content=devices&id='+encodeURIComponent(id)+'&columns=objid,device,status_raw&count=2500&filter_tags='+encodeURIComponent('@tag('+tag+')');}
+  function siteDevFind(id,tag){return siteGet(siteDevUrl(id,tag)).then(siteDevPick);}
+  function siteDevPick(b){
       var L=(JSON.parse(b||'{}').devices||[]).filter(function(x){return x&&x.objid!=null;}), best=null;
       L.forEach(function(x){var r=DEVRANK[x.status_raw]||3, n=siteText(x.device_raw!=null?x.device_raw:x.device);
         if(!best||r>best.r||(r===best.r&&n.localeCompare(best.name)< 0))best={r:r,id:String(x.objid),st:x.status_raw,name:n};});
       if(best)best.n=L.length;
       return best;
-    });
   }
   function siteDevShow(t,name,tag){
     var a=root.querySelector('a.pst');
@@ -2117,10 +2124,10 @@ function hex(v){
   function siteMatch(site){
     var oid=SF.o0?SF.o0.oid:root.getAttribute('objectid');
     if(!/^\d+$/.test(oid||''))return Promise.resolve(null);
-    return siteGet('/api/table.json?content=sensors&columns=objid,sensor,device&filter_objid='+oid).then(function(b){
+    return siteGetS('/api/table.json?content=sensors&columns=objid,sensor,device&filter_objid='+oid).then(function(b){
       var me=(JSON.parse(b).sensors||[])[0];
       if(!me)return {id:site,group:true};   /* not a sensor (a Graph on a group or device): the site itself */
-      return siteGet('/api/table.json?content=sensors&columns='+SCOLS+'&count=200&sortby=-priority&id='+site+'&filter_name='+encodeURIComponent(me.sensor_raw||me.sensor)).then(function(b2){
+      return siteGetS('/api/table.json?content=sensors&columns='+SCOLS+'&count=200&sortby=-priority&id='+site+'&filter_name='+encodeURIComponent(me.sensor_raw||me.sensor)).then(function(b2){
         var L=JSON.parse(b2).sensors||[], best=null;
         L.forEach(function(s){if(String(s.objid)===String(oid))best=s;});
         if(!best)L.forEach(function(s){if(!best&&s.device_raw===me.device_raw)best=s;});
@@ -2138,6 +2145,8 @@ function hex(v){
     if(SF.on!==id&&(SITE.shown||{})[root.id]!==id)siteLoad(name);   /* PRTG's reload of the map: the same site as before, no label */
     if(SDEV){
       var tag=siteDevTag(c);
+      var dk=siteDevUrl(id,tag), de=SITE.cache[dk];
+      if(de&&de.body!=null)Promise.resolve(de.body).then(function(b){if(seq===SF.seq&&siteId()===id&&document.documentElement.contains(root))siteDevShow(siteDevPick(b),name,tag);});   /* 2.33.3: the last answer at once */
       siteDevFind(id,tag).then(function(t){
         if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
         siteDevShow(t,name,tag);
@@ -2180,14 +2189,16 @@ function hex(v){
     },function(e){siteFail(seq,'The data of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own '+(tgt?'sensor':'group')+'.');});
   }
   /* a change in the object's own bar (another kind of count, a tag filter, Follow on or off) builds other calls */
+  /* 2.33.3: an object PRTG has just drawn runs before the page is painted (a microtask after PRTG's own script); later changes after a timer */
+  function siteSoon(){if(!SF.ran){SF.ran=true;Promise.resolve().then(siteRun);}else setTimeout(siteRun,0);}
   var kitApply0=kitApply;
   kitApply=function(m){
     kitApply0(m);
     if(SF.busy||!siteOk())return;
     var c=siteCfg();
     if(SF.on&&(c.site===false||!siteId())){setTimeout(siteRestore,0);return;}
-    if(SDEV){var tg=siteDevTag(c);if(SF.on&&!tg){setTimeout(siteRestore,0);return;}if(siteId()&&c.site!==false&&tg&&tg!==SF.dtag)setTimeout(siteRun,0);return;}
-    if(siteId()&&c.site!==false){var tid=SENS?SF.tid:siteId();if(SENS&&!tid){setTimeout(siteRun,0);return;}var tp=siteTemplates(c,tid), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+tid+'|'+u.join('|')!==SF.sig)setTimeout(siteRun,0);}
+    if(SDEV){var tg=siteDevTag(c);if(SF.on&&!tg){setTimeout(siteRestore,0);return;}if(siteId()&&c.site!==false&&tg&&tg!==SF.dtag)siteSoon();return;}
+    if(siteId()&&c.site!==false){var tid=SENS?SF.tid:siteId();if(SENS&&!tid){siteSoon();return;}var tp=siteTemplates(c,tid), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+tid+'|'+u.join('|')!==SF.sig)siteSoon(0);}
   };
   if(siteOk()){
     SITE.subs=SITE.subs.filter(function(s){try{return s.r.isConnected;}catch(e){return false;}});
