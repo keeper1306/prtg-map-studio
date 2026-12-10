@@ -88,7 +88,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const pub=u.pathname.startsWith('/public');
     if(/\/(public\/)?mapshow\.htm$/.test(u.pathname)){
       const inner=(pub?'/public':'/controls')+'/maponly.htm?id=2252';
-      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><body style="margin:0;background:#fff"><div style="height:60px;background:#0B1F3A"></div><iframe id="mf" src="${inner}" style="margin-left:60px;width:1200px;height:700px;border:0"></iframe></body></html>`});
+      return r.fulfill({contentType:'text/html',body:`<!doctype html><html><body style="margin:0;background:#fff"><div style="height:60px;background:#0B1F3A"></div><iframe id="mf" src="${inner}" style="margin-left:60px;width:1200px;height:${TYPE==='panel'?880:700}px;border:0"></iframe></body></html>`});
     }
     if(/maponly\.htm$|mapdesigner\.htm$/.test(u.pathname)){
       const it=render('mapitem_7','7',store.htmlbefore,{edit:mode==='designer'});
@@ -141,7 +141,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   async function S(){return frame().evaluate((CFGC)=>{const r=document.getElementById('mapitem_7');if(!r)return null;const cs=getComputedStyle(r);
     const css=r.querySelector('style.mss-css');const box=r.querySelector('.gbox')||r;
     return {cls:r.className,gear:!!r.querySelector('.mst-gear'),css:css?css.textContent.length+':'+css.textContent.slice(0,0):null,cssText:css?css.textContent:'',
-      bg:getComputedStyle(box).backgroundColor,font:getComputedStyle(box).fontFamily,scale:r.getAttribute('data-scale'),mss:r.style.getPropertyValue('--mss'),
+      bg:getComputedStyle(box).backgroundColor,font:getComputedStyle(box).fontFamily,scale:r.getAttribute('data-scale'),mss:r.style.getPropertyValue('--mss'),msz:(()=>{const e=[r].concat([].slice.call(r.querySelectorAll('*'))).find(x=>x.style&&x.style.getPropertyValue('--ms-size'));return e?e.style.getPropertyValue('--ms-size'):'';})(),
       w:r.offsetWidth,h:r.offsetHeight,html:r.innerHTML.length,svg:r.querySelectorAll('svg path,svg circle').length,
       cfg:(r.querySelector('.'+CFGC)||{}).outerHTML||'',
       mk:(()=>{const m=r.querySelector('.map-marker.down');if(!m)return '';const c=getComputedStyle(m);return [c.width,c.height,c.borderRadius,c.backgroundColor,c.backgroundImage.slice(0,60),c.borderTopColor].join('|');})(),
@@ -256,6 +256,8 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   if(hasFlex&&TYPE==='text'){   /* Text's Flexible: the words grow with the box */
     const fs=await frame().evaluate(()=>parseFloat(document.querySelector('#mapitem_7 .msxt-b').style.fontSize)||0);
     check('Flexible: the words grow with the box ('+fs+' px)',fs>20,fs);
+  }else if(hasFlex&&TYPE==='panel'){   /* the Sensor panel's Flexible: the words and spacing grow with the box (--ms-size) */
+    check('Flexible: the words grow with the box ('+s0.msz+' -> '+sf.msz+')',parseFloat(sf.msz)>parseFloat(s0.msz)*1.2,{s0:s0.msz,sf:sf.msz});
   }else if(hasFlex)check('Flexible grows with the box (scale '+(sf.scale||sf.mss)+')',parseFloat(sf.scale||sf.mss)>1.2,sf);
   const title=()=>frame().evaluate(()=>{const t=document.querySelector('#mapitem_7 .tabletitle,#mapitem_7 .gtitle');return t?getComputedStyle(t).fontSize:'';});
   const tBig=await title();
@@ -269,7 +271,8 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const small=await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');const td=r.querySelector('.ms-sens tbody td');return {scale:r.getAttribute('data-scale'),td:td&&getComputedStyle(td).fontSize,ov:getComputedStyle(r).overflow};});
     check('Flexible table at a third of its size: text stays 12 px or more ('+small.td+', scale '+small.scale+', '+small.ov+')',parseFloat(small.td)>=11.9&&/auto|scroll/.test(small.ov),small);
   }
-  await frame().evaluate(([w,h])=>{const r=document.getElementById('mapitem_7');r.style.width=w+'px';r.style.height=h+'px';},[s0.w,s0.h]);
+  const s0d=TYPE==='bg'&&s0.h<120?{w:320,h:200}:{w:s0.w,h:s0.h};   /* bg: 48 x 48 lies under its own bar (placed over it: no room above or below); a real background is large */
+  await frame().evaluate(([w,h])=>{const r=document.getElementById('mapitem_7');r.style.width=w+'px';r.style.height=h+'px';},[s0d.w,s0d.h]);
   await p.waitForTimeout(400);
   /* 4: the outline: drag the bottom-right handle 60 px */
   const hb=await frame().evaluate(()=>{const i=document.querySelectorAll('.mst-sel i')[4];const r=i.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};});
@@ -289,7 +292,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   const last=posts[posts.length-1]||{};
   check('saved by itself: "'+stMid+'" then "'+msg+'" ('+posts.length+' saves for all the changes so far)',/Saving|Saved/.test(stMid)&&msg==='Saved'&&posts.length>=1&&posts.length<=8,{stMid,msg,n:posts.length});
   check('saved in HTML Before, other content kept',new RegExp(CFGC).test(last.htmlbefore_||'')&&/keep/.test(last.htmlbefore_||''),last.htmlbefore_);
-  check('the outline changed the size by 60 x 40 ('+s0.w+' x '+s0.h+' -> '+sd.w+' x '+sd.h+')',sd.w===s0.w+60&&sd.h===s0.h+40,{s0:[s0.w,s0.h],sd:[sd.w,sd.h]});
+  check('the outline changed the size by 60 x 40 ('+s0d.w+' x '+s0d.h+' -> '+sd.w+' x '+sd.h+')',sd.w===s0d.w+60&&sd.h===s0d.h+40,{s0:[s0d.w,s0d.h],sd:[sd.w,sd.h]});
   check('new size sent ('+last.width+' x '+last.height+')',+last.width===sd.w&&+last.height===sd.h,{sent:[last.width,last.height],now:[sd.w,sd.h]});
   const cssSaved=(await S()).cssText;
   /* 5b: Public links is its own switch, saved by itself; Undo goes back to how it was when the bar was opened, and saves that */
