@@ -22,7 +22,7 @@ function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
   if(SITE.evil&&content==='sensors')return JSON.stringify({sensors:SENS.map(s=>Object.assign({},s,{message:'<img src=x onerror="window.top.__pwn=1">bad',lastcheck:'<img src=x onerror="window.top.__pwn=2">12/9/2026 [5 s ago]'}))});
   if(content==='channels')return JSON.stringify({channels:[{name:'Traffic In',lastvalue:'12 Mbit/s',lastvalue_raw:12},{name:'Traffic Out',lastvalue:'3 Mbit/s',lastvalue_raw:3},{name:'Downtime',lastvalue:'0 %',lastvalue_raw:0}]});
-  if(content==='devices'||content==='groups')return JSON.stringify({[content]:SENS.slice(0,5).map((s,i)=>Object.assign({},s,{name:'Item '+i,parentid:'50',warnsens:i===2?'<a href="/sensors.htm?id=2002&filter_status=4">2</a>':'',downsens:i%2?'<a href="/sensors.htm?id=200'+i+'&filter_status=5">1</a>':''}))});
+  if(content==='devices'||content==='groups')return JSON.stringify({[content]:SENS.slice(0,5).map((s,i)=>Object.assign({},s,{name:'Item '+i,group:'Item '+i,downsens_raw:i%2,parentid:'50',warnsens:i===2?'<a href="/sensors.htm?id=2002&filter_status=4">2</a>':'',downsens:i%2?'<a href="/sensors.htm?id=200'+i+'&filter_status=5">1</a>':''}))});
   return JSON.stringify({sensors:SENS});
 }
 const LABEL={status:'Status',device:'Device',sensor:'Sensor',group:'Group',message:'Message',lastvalue:'Last Value',minigraph:'Graph',downtimesince:'Down since',uptime:'Uptime',priority:'Priority',favorite:'Fav',probegroupdevice:'Probe / Group / Device'};
@@ -103,6 +103,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     if(u.pathname==='/api/table.json'){
       SITEQ.push(u.search);
       if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
+      if(SITE.list401&&/^(groups|probes)$/.test(u.searchParams.get('content')||''))return r.fulfill({status:401,body:'no'});
       return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
     }
     if(u.pathname==='/api/getobjectproperty.htm'&&u.searchParams.get('name')==='tagfilter')
@@ -230,6 +231,17 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const tc=decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
     check('Text: each line clickable ('+hits+'); the clicked one gets its text ('+lb+'), saved ('+tc.slice(tc.indexOf('texts'),tc.indexOf('texts')+30)+')',
       hits==='2_4,5_7'&&typed==='ok'&&lb==='10 Gbps|rect'&&/"lbl":"pill"/.test(tc)&&/"texts":\{"2_4":"10 Gbps"\}/.test(tc),{hits,typed,lb,tc});
+    /* 2.24.0: Motion is always in the bar; on a plain solid line Animate makes it dashed, so it flows */
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Look');await inBar("var b=[].find.call(sh.querySelectorAll('[data-v=\"plain\"],button'),function(x){return x.getAttribute('data-v')==='plain';});if(b)b.click();");await p.waitForTimeout(300);
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Line');await inBar("var b=[].find.call(sh.querySelectorAll('[data-v]'),function(x){return x.getAttribute('data-v')==='solid';});if(b)b.click();");await p.waitForTimeout(300);
+    await p.keyboard.press('Escape');await p.waitForTimeout(100);
+    await openMenu('Motion');await p.waitForTimeout(200);
+    const mo=await inBar("var c=[].find.call(sh.querySelectorAll('label.pc'),function(l){return /Animate/.test(l.textContent);});if(!c)return 'no box';var i=c.querySelector('input');if(i.checked)i.click();i.click();return i.checked?'ok':'off';");
+    await p.waitForTimeout(1500);
+    const mc=decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
+    check('Motion: always in the bar; Animate on a solid line makes it dashed and flowing ('+mc.slice(0,120)+')',mo==='ok'&&/"flow":true/.test(mc)&&/"dash":"dashed"/.test(mc),{mo,mc});
   }
   await p.keyboard.press('Escape');await p.waitForTimeout(100);   /* close the open menu, as a user would before dragging */
   /* 3: Flexible */
@@ -395,6 +407,40 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const s4=await look(), q4=SITEQ.filter(q=>/id=9004/.test(q));
     if(/<@tagfilterstring>/.test(raw))check('site picker: map’s tag filter unreadable: its own target with a note, no call for the site',/tag filter could not be read/.test(s4.note)&&s4.oid==='50'&&!/Site four/.test(s4.title),{s4,q4});
     SITE.mtfail=false;SITE.fail='';SITE.evil=false;
+  }
+  /* 11 (2.24.0): the Site picker's Group index: Default view, search, sections from the author's words (the rest in Other), the chosen
+     row marked with a check apart from the status colours, a match inside a folded section shown, Default view gives each object its
+     own target back. The groups here: Item 0 to Item 4 */
+  if(TYPE==='site'){
+    const cfgIx={style:'index',sections:'Sites: item 1, item 2; Monitoring groups: item 3',deflabel:'Default view'};
+    reset("<i class='"+CFGC+"' data-c='"+encodeURIComponent(JSON.stringify(cfgIx))+"'></i>");
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(1200);
+    const ix=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), b=r.querySelector('.msi-b');
+      const vis=e=>e.offsetParent!==null;
+      return {dir:getComputedStyle(b).flexDirection,secs:[].filter.call(r.querySelectorAll('.msi-sec'),s=>s.style.display!=='none').map(s=>s.getAttribute('data-sec')+':'+[].filter.call(s.querySelectorAll('.msi-r'),vis).length+(s.querySelector('.msi-g').style.display==='none'?'(folded)':'')),
+        first:(r.querySelector('.msi-r')||{}).textContent,search:!!r.querySelector('input.msi-q'),on:[].map.call(r.querySelectorAll('.msi-r.on'),x=>x.textContent),
+        onBg:(r.querySelector('.msi-r.on')||{style:{}}).style.background,badge:[].map.call(r.querySelectorAll('.msi-r b'),x=>x.textContent).join('|'),site:(window.top.__mssite||{}).id||''};});
+    const i0=await ix();
+    check('Group index: a column with Default view first, a search field, the author’s sections and Other ('+i0.secs.join(', ')+')',
+      i0.dir==='column'&&/^Default view$/.test(i0.first.replace(/✓/,''))&&i0.search&&i0.secs.join()==='Sites:2,Monitoring groups:1,Other:2'&&i0.on.length===1&&/Default view/.test(i0.on[0]),i0);
+    await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');[].find.call(r.querySelectorAll('.msi-r'),x=>/Item 1/.test(x.textContent)).click();});await p.waitForTimeout(600);
+    const i1=await ix();
+    check('Group index: a row chooses the site; it stays marked with a check and an accent, apart from the down badge ('+i1.badge+')',
+      i1.site!==''&&i1.on.length===1&&/✓/.test(i1.on[0])&&/Item 1/.test(i1.on[0])&&/rgba/.test(i1.onBg)&&/\d+ down/.test(i1.badge),i1);
+    await frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), h=[].find.call(r.querySelectorAll('.msi-h'),x=>/Monitoring/.test(x.textContent));h.click();});await p.waitForTimeout(200);
+    const i2=await ix();
+    await frame().evaluate(()=>{const q=document.querySelector('#mapitem_7 .msi-q');q.value='item 3';q.dispatchEvent(new Event('input'));});await p.waitForTimeout(200);
+    const i3=await ix();
+    check('Group index: a section folds; a search shows the match inside it and hides the rest',i2.secs.indexOf('Monitoring groups:0(folded)')>-1&&i3.secs.join()==='Monitoring groups:1',{i2:i2.secs,i3:i3.secs});
+    await frame().evaluate(()=>{const q=document.querySelector('#mapitem_7 .msi-q');q.value='';q.dispatchEvent(new Event('input'));document.querySelector('#mapitem_7 .msi-r[data-id=""]').click();});await p.waitForTimeout(600);
+    const i4=await ix();
+    check('Group index: Default view gives the objects their own targets back',i4.site===''&&i4.on.length===1&&/Default view/.test(i4.on[0]),i4);
+    SITE.list401=true;await p.evaluate(()=>{try{window.__mssite.cache={};}catch(e){}});
+    reset("<i class='"+CFGC+"' data-c='"+encodeURIComponent(JSON.stringify({style:'index'}))+"'></i>");
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(1200);
+    const i5=await frame().evaluate(()=>(document.querySelector('#mapitem_7 .msi-n')||{}).textContent||'');
+    SITE.list401=false;
+    check('Site picker: PRTG refuses the list (not signed in): "Sign in to PRTG to switch sites."',/Sign in to PRTG to switch sites/.test(i5),i5);
   }
   console.log(results.every(Boolean)?'ALL PASS':'FAILED: '+results.filter(x=>!x).length);
   await b.close();

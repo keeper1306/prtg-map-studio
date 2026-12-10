@@ -1772,12 +1772,19 @@ function hex(v){
         clearInterval(iv);if(window.__mlsEd===ME){window.__mlsEd=null;if(window.__mls&&window.__mls.redraw)window.__mls.redraw();}
       },400);
     }
-    var mb=U.menu(U.r1,'Motion',function(pop){
-      U.pfCheck(pop,'Animate: it flows along the line','flow');
-      showWhen(U,U.pfSelect(pop,'Speed',[['0.8','Fast'],['1.4','Normal'],['3','Slow']],'flowSec').parentNode,function(e){return !!e.flow;});
-      showWhen(U,U.pfCheck(pop,'Pause it when the system asks for reduced motion','calm').parentNode,function(e){return !!e.flow;});
+    /* 2.24.0: Motion always shows (the owner missed it: before, it was hidden while the look could not move, e.g. a solid line).
+       Ticking Animate on a plain solid line makes it dashed, so it can flow; another look that cannot move says which can */
+    U.menu(U.r1,'Motion',function(pop){
+      var cb=U.pfCheck(pop,'Animate: it flows along the line','flow');
+      cb.addEventListener('change',function(){
+        var e=U.E();
+        if(cb.checked&&!EXP.lkAnimOk(e)&&lkIsPlain(e)){U.d.dash='dashed';U.change();U.sync();}
+      });
+      U.note(pop,'Only a dashed or dotted line, or the Beads, Chevron or Dash sweep look, can flow. Animate makes a solid line dashed; for another look pick one of those in Look.');
+      showWhen(U,pop.lastChild,function(e){return !EXP.lkAnimOk(e);});
+      showWhen(U,U.pfSelect(pop,'Speed',[['0.8','Fast'],['1.4','Normal'],['3','Slow']],'flowSec').parentNode,function(e){return !!e.flow&&EXP.lkAnimOk(e);});
+      showWhen(U,U.pfCheck(pop,'Pause it when the system asks for reduced motion','calm').parentNode,function(e){return !!e.flow&&EXP.lkAnimOk(e);});
     });
-    showWhen(U,mb.parentNode,function(e){return EXP.lkAnimOk(e);});
   }
   function barQuick(U){
     U.numBox(U.r2,'Width','width',1,16);

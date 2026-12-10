@@ -31,6 +31,9 @@
       textBox(U,pop,'Only names with one of these words (comma between them)','only',200,'Leave empty for all');
       textBox(U,pop,'Leave out names with one of these words','hide',200,'');
       pfSeg(pop,'Shown as',STYLES,'style');
+      var ix=function(e){return e.style==='index';};
+      vis(U,textBox(U,pop,'Sections of the Group index (empty: one list)','sections',400,'Sites: site; Monitoring groups: monitoring, probe'),ix);
+      note(pop,'A section: its name, a colon, then words (comma between them); a semicolon before the next one. A site goes in the first section with one of its words in its name, the rest in Other. Give the object a tall, narrow box beside the objects it changes.');vis(U,pop.lastChild,ix);
       textBox(U,pop,'Words before the buttons (empty: none)','label',40,'');
       textBox(U,pop,'The first button (each object’s own target)','deflabel',40,'Default');
       U.pfCheck(pop,'A dot in each site’s worst status colour','dots');

@@ -14,7 +14,7 @@ window.__MSK["site"]=function(ITEMID,ED){
      the objects for 25 s. Only in View Map: PRTG's Map Designer and hover preview show sample buttons. Since 2.20.1 also on public
      links (owner's request; PRTG may refuse the data there). It needs no PRTG object of its own. ---------- */
   var SRCS=[['top','Top-level groups'],['all','All groups'],['probes','Probes']];
-  var STYLES=[['buttons','Buttons'],['menu','A drop-down list']];
+  var STYLES=[['buttons','Buttons'],['menu','A drop-down list'],['index','Group index']];   /* 2.24.0: Group index (owner's request) */
   var SHADOWS=[['none','None'],['soft','Soft'],['strong','Strong']];
   var BASE={src:'top',style:'buttons',only:'',hide:'',label:'Site',deflabel:'Default',dots:true,alarms:true,size:13,
     fill:'#FFFFFF',fillA:0,bw:0,bcolor:'#CBD5E1',radius:16,shadow:'none',text:'#1F2937',chip:'#FFFFFF',chipLine:'#CBD5E1',on:'#1F5FA8',onText:'#FFFFFF',publicGear:false};
@@ -50,6 +50,7 @@ window.__MSK["site"]=function(ITEMID,ED){
     put('src',has(SRCS,o.src)?o.src:undefined);put('style',has(STYLES,o.style)?o.style:undefined);put('look',lookByName(o.look)?o.look:undefined);
     ['only','hide'].forEach(function(k){v=txt(o[k],200);if(v!==undefined)put(k,v.replace(/["]/g,''));});
     ['label','deflabel'].forEach(function(k){v=txt(o[k],40);if(v!==undefined)put(k,v.replace(/["]/g,''));});
+    v=txt(o.sections,400);if(v!==undefined)put('sections',v.replace(/["]/g,''));   /* 2.24.0: the Group index's sections */
     ['fill','bcolor','text','chip','chipLine','on','onText'].forEach(function(k){put(k,hex(o[k]));});
     put('fillA',int(o.fillA,0,100));put('bw',int(o.bw,0,20));put('radius',int(o.radius,0,40));put('size',int(o.size,10,28));
     put('shadow',has(SHADOWS,o.shadow)?o.shadow:undefined);
@@ -150,9 +151,80 @@ window.__MSK["site"]=function(ITEMID,ED){
     if(SITES===null)return 'Reading the sites\u2026';
     return (words(c.only).length||words(c.hide).length)?'No sites match this filter.':'No sites found.';
   }
+  /* ---------- 2.24.0: Group index (owner's request): a vertical list beside the map's objects. Default view, a search field, then the
+     sites in sections the author names in Sites ("Sites: site; Monitoring groups: monitoring, probe": a site goes in the first section
+     with one of its words in the name; the others in "Other"; no sections: one plain list). Full-width rows; the chosen one with a
+     light accent and a check, kept apart from the status colours (dot, "12 down" badge). Sections fold; a search shows the matches
+     inside folded ones. The search text and the folded sections are kept while PRTG redraws the map (this page only) ---------- */
+  var QRY='', FOLD={};
+  function secsOf(c,list){
+    var defs=String(c.sections||'').split(';').map(function(p){var k=p.indexOf(':');if(k< 1)return null;return {name:p.slice(0,k).replace(/^\s+|\s+$/g,''),words:words(p.slice(k+1)),items:[]};})
+      .filter(function(s){return s&&s.name&&s.words.length;}), rest={name:'Other',items:[]};
+    if(!defs.length)return [{name:'',items:list.slice()}];
+    list.forEach(function(x){
+      var ln=x.name.toLowerCase(), i;
+      for(i=0;i< defs.length;i++){if(defs[i].words.some(function(w){return ln.indexOf(w)>-1;})){defs[i].items.push(x);return;}}
+      rest.items.push(x);
+    });
+    if(rest.items.length)defs.push(rest);
+    return defs.filter(function(s){return s.items.length;});
+  }
+  function idxRow(c,id,name,o,x){
+    var acc=c.on;
+    return '<button type="button" class="msi-p msi-r'+(o?' on':'')+'" data-id="'+esc(id)+'" data-n="'+esc(String(name).toLowerCase())+'"'+(o?' aria-current="true"':'')+' title="'+esc(name)+'" style="display:flex;align-items:flex-start;gap:.5em;width:100%;box-sizing:border-box;margin:0;padding:.42em .6em;border:0;border-radius:'+Math.min(c.radius,10)+'px;'+
+      (o?'background:'+rgbaOf(acc,.16)+';box-shadow:inset 3px 0 0 '+acc+';font-weight:500;':'background:transparent;')+'color:'+c.text+';font:inherit;text-align:left;line-height:1.3;cursor:pointer">'+
+      '<span style="flex:none;width:1em;color:'+acc+';font-weight:700">'+(o?'\u2713':'')+'</span>'+
+      (x&&c.dots?'<i style="flex:none;width:.6em;height:.6em;margin-top:.35em;border-radius:50%;background:'+STC[x.st]+';box-shadow:0 0 0 1px rgba(255,255,255,.6)"></i>':'')+
+      '<span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere">'+esc(name)+'</span>'+
+      (x&&c.alarms&&x.down?'<b style="flex:none;margin-left:auto;font-weight:500;font-size:.78em;padding:.12em .5em;border-radius:8px;background:#E30613;color:#FFFFFF;white-space:nowrap">'+x.down+' down</b>':'')+'</button>';
+  }
+  function idxFilter(box){
+    var q=QRY.toLowerCase().replace(/^\s+|\s+$/g,'');
+    [].forEach.call(box.querySelectorAll('.msi-sec'),function(sec){
+      var rows=sec.querySelectorAll('.msi-r'), n=0, g=sec.querySelector('.msi-g'), name=sec.getAttribute('data-sec');
+      [].forEach.call(rows,function(r){var ok=!q||r.getAttribute('data-n').indexOf(q)>-1;r.style.display=ok?'':'none';if(ok)n++;});
+      sec.style.display=(q&&!n)?'none':'';
+      g.style.display=(q?n>0:!FOLD[name])?'':'none';   /* a match inside a folded section shows */
+      var a=sec.querySelector('.msi-h i');if(a)a.textContent=(g.style.display==='none')?'\u25b8':'\u25be';
+    });
+  }
+  function drawIndex(c,list,box,live,cur){
+    var h='', secs=secsOf(c,list), foc=(box.ownerDocument.activeElement&&box.ownerDocument.activeElement.className==='msi-q'&&box.contains(box.ownerDocument.activeElement))?box.ownerDocument.activeElement.selectionStart:-1;
+    if(c.label)h+='<div class="msi-l" style="font-weight:600;padding:.15em .6em .25em;color:'+c.text+'">'+esc(c.label)+'</div>';
+    h+=idxRow(c,'',c.deflabel||'Default view',!cur,null);
+    h+='<input class="msi-q" type="search" placeholder="Find a site or group" aria-label="Find a site or group" value="'+esc(QRY)+'" style="display:block;width:100%;box-sizing:border-box;margin:.35em 0;padding:.38em .6em;border:1px solid '+c.chipLine+';border-radius:'+Math.min(c.radius,10)+'px;background:'+c.chip+';color:'+c.text+';font:inherit">';
+    secs.forEach(function(s){
+      h+='<div class="msi-sec" data-sec="'+esc(s.name)+'">';
+      if(s.name)h+='<button type="button" class="msi-h" aria-expanded="'+(!FOLD[s.name])+'" style="display:flex;align-items:center;gap:.4em;width:100%;box-sizing:border-box;margin:.35em 0 .1em;padding:.2em .6em;border:0;background:transparent;color:'+c.text+';font:inherit;font-size:.82em;font-weight:600;letter-spacing:.03em;text-transform:uppercase;opacity:.8;text-align:left;cursor:pointer"><i style="font-style:normal;width:1em">\u25be</i><span style="flex:1">'+esc(s.name)+'</span><span style="font-weight:400">'+s.items.length+'</span></button>';
+      h+='<div class="msi-g">';
+      s.items.forEach(function(x){h+=idxRow(c,x.id,x.name,x.id===cur,x);});
+      h+='</div></div>';
+    });
+    if(live&&!list.length)h+='<span class="msi-n" style="opacity:.75;padding:.3em .6em">'+esc(noSites(c))+'</span>';
+    box.innerHTML=h;
+    idxFilter(box);
+    var q=box.querySelector('.msi-q');
+    if(foc>=0){q.focus();try{q.setSelectionRange(foc,foc);}catch(e){}}
+    [].forEach.call(box.querySelectorAll('button,input'),function(b){b.addEventListener('mousedown',function(e){e.stopPropagation();});b.addEventListener('keydown',function(e){e.stopPropagation();});});
+    q.addEventListener('input',function(){QRY=q.value;idxFilter(box);});
+    [].forEach.call(box.querySelectorAll('.msi-h'),function(b){
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var n=b.parentNode.getAttribute('data-sec');FOLD[n]=!FOLD[n];b.setAttribute('aria-expanded',String(!FOLD[n]));idxFilter(box);});
+    });
+    if(!live)return;
+    [].forEach.call(box.querySelectorAll('.msi-r'),function(b){
+      b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var id=b.getAttribute('data-id'), n='';list.forEach(function(x){if(x.id===id)n=x.name;});sitePick(id,n);});
+    });
+  }
+  function boxFlow(box,ix){   /* the index is a column that scrolls; the others a wrapping row */
+    var st=box.style;
+    st.flexDirection=ix?'column':'';st.flexWrap=ix?'nowrap':'';st.alignItems=ix?'stretch':'';st.alignContent=ix?'flex-start':'';
+    st.justifyContent=ix?'flex-start':'';st.overflowY=ix?'auto':'';st.gap=ix?'1px':'';st.padding=ix?'6px':'';
+  }
   function draw(c,list){
     var box=root.querySelector('.msi-b'), S=siteStore(), live=siteLive(), cur=live?S.id:'', h='', i;
     if(!box)return;
+    boxFlow(box,c.style==='index');
+    if(c.style==='index'){drawIndex(c,list,box,live,cur);return;}
     var pill='display:inline-flex;align-items:center;gap:6px;padding:.3em .85em;border-radius:'+c.radius+'px;border:1px solid '+c.chipLine+';background:'+c.chip+
       ';color:'+c.text+';cursor:pointer;font:inherit;line-height:1.3;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;';
     var on='background:'+c.on+';border-color:'+c.on+';color:'+c.onText+';';
@@ -1022,6 +1094,9 @@ window.__MSK["site"]=function(ITEMID,ED){
       textBox(U,pop,'Only names with one of these words (comma between them)','only',200,'Leave empty for all');
       textBox(U,pop,'Leave out names with one of these words','hide',200,'');
       pfSeg(pop,'Shown as',STYLES,'style');
+      var ix=function(e){return e.style==='index';};
+      vis(U,textBox(U,pop,'Sections of the Group index (empty: one list)','sections',400,'Sites: site; Monitoring groups: monitoring, probe'),ix);
+      note(pop,'A section: its name, a colon, then words (comma between them); a semicolon before the next one. A site goes in the first section with one of its words in its name, the rest in Other. Give the object a tall, narrow box beside the objects it changes.');vis(U,pop.lastChild,ix);
       textBox(U,pop,'Words before the buttons (empty: none)','label',40,'');
       textBox(U,pop,'The first button (each object\u2019s own target)','deflabel',40,'Default');
       U.pfCheck(pop,'A dot in each site\u2019s worst status colour','dots');
