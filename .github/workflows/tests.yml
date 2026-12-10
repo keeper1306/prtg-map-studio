@@ -1,0 +1,77 @@
+# Map Studio's automatic tests (2.31.1).
+# Runs tests/run-tests.js against the stand-in PRTG (tests/mock-prtg.py) on every push to main and connectors.
+# Free on purpose: only GitHub's standard hosted runner (ubuntu-latest), never a larger or self-hosted runner,
+# and nothing here reaches a real PRTG (the tests use the stand-in and test-only values). No secrets are used.
+# A warning, not a gate: releases do not wait for it. When a run on main fails, the "report" job opens one issue
+# labelled ci-failure (or comments on the one already open); a later passing run on main closes it.
+# Branches named ci-selftest/... report the same way, only to prove that this works (then they are deleted).
+name: Tests
+
+on:
+  push:
+    branches: [main, connectors, 'ci-selftest/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the test tools
+        working-directory: tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run the tests
+        working-directory: tests
+        run: node run-tests.js
+
+  report:
+    needs: test
+    if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/ci-selftest/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    concurrency:
+      group: ci-failure-report   # one report at a time, so two failing runs cannot open two issues
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.test.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      BRANCH: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Open, update or close the ci-failure issue
+        run: |
+          gh label create ci-failure --color B60205 --description "The automatic tests failed on main" 2>/dev/null || true
+          open=$(gh issue list --label ci-failure --state open --json number --jq '.[0].number // empty')
+          short=${SHA:0:7}
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" --comment "The tests pass again on \`$BRANCH\` (commit $short): $RUN_URL"
+            fi
+          elif [ "$RESULT" = "failure" ]; then
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "Still failing on \`$BRANCH\` (commit $short): $RUN_URL"
+            else
+              printf 'The automatic tests failed on `%s` (commit %s).\n\nFailed run: %s\n\nReleases were not held back (the tests are a warning). This issue closes by itself when a later run passes.\n' "$BRANCH" "$short" "$RUN_URL" > body.md
+              gh issue create --title "Tests failed on $BRANCH" --label ci-failure --body-file body.md
+            fi
+          else
+            echo "The test job ended as '$RESULT' (cancelled or skipped): no issue change."
+          fi
