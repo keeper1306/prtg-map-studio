@@ -5034,7 +5034,7 @@ try{
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
-        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
+        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),need:slotNeed(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
       }

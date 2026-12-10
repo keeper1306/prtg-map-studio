@@ -489,7 +489,11 @@ try{
       q.appendChild(document.createTextNode('.'));n.appendChild(q);
     }
     if(smp.length)names(smp,'pstand',(smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' from a stand-in sensor, marked \u201Csample\u201D above. Click one to choose its sensor; published as it is, it shows the stand-in\u2019s values with a \u201CNo sensor connected\u201D label: ');
+    /* 3.0.0 (ChatGPT's review): a device picture on Root shows "Choose a device", not data from all of PRTG: say so apart */
+    var rootp=rootd.filter(function(i){return i.object.need==='device';});
+    rootd=rootd.filter(function(i){return rootp.indexOf(i)<0;});
     if(rootd.length)names(rootd,'proot',(rootd.length===1?'1 object shows all of PRTG':rootd.length+' objects show all of PRTG')+' (real data) until you choose its group or device. Click one to choose it: ');
+    if(rootp.length)names(rootp,'proot',(rootp.length===1?'1 device picture shows \u201CChoose a device\u201D':rootp.length+' device pictures show \u201CChoose a device\u201D')+' until you give it a device, or a PRTG tag in its gear (Icon menu) to follow the Site picker. Click one to choose it: ');
     box.appendChild(n);
   }
   /* 1.15.6: ask PRTG whether each object can show on its target (one small preview request per object and target, cached), and warn

@@ -1293,6 +1293,23 @@ async function waitForServer() {
     });
     check('2.33.0: Multi-site overview: device pictures tagged switch, firewall, server, accesspoint; Device status is a card', u330.tags === 'switch,firewall,server,accesspoint' && /^banner:/.test(u330.card), u330);
     check('2.33.4: Multi-site overview: the Assign counter counts objects, not sensors (' + u330.chip + ')', /^\d+ of \d+ objects · Assign$/.test(u330.chip) && /group, device or sensor/.test(u330.chipTip), u330);
+    /* 3.0.0 (ChatGPT's review of 2.33.4): Review tells the Multi-site overview's data objects on Root apart from its device
+       pictures, which show "Choose a device" rather than data from all of PRTG */
+    const u300r = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
+      const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
+      $('ptname').value = 'Review wording test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
+      $('pushreview').click();
+      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
+      await wait(200);
+      const ps = [].map.call(document.querySelectorAll('#pushnotes .proot'), (q) => ({ t: q.textContent, n: q.querySelectorAll('button').length }));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
+      return { ps };
+    });
+    const rData = u300r.ps.find((q) => /show all of PRTG/.test(q.t)), rPics = u300r.ps.find((q) => /device pictures show \u201CChoose a device\u201D/.test(q.t));
+    check('3.0.0: Review: Multi-site overview says 4 objects show all of PRTG and 4 device pictures show Choose a device',
+      u300r.ps.length === 2 && !!rData && rData.n === 4 && /^4 objects show all of PRTG/.test(rData.t) && !!rPics && rPics.n === 4 && /^4 device pictures/.test(rPics.t) && /tag/.test(rPics.t), u300r);
     /* 2.32.0 (owner): Look has its own button in the right bar, and its panel starts with the dividing lines (greyed until a layout
        has cells); with a template's layout, ticking it adds the lines */
     const u320 = await page.evaluate(async () => {
