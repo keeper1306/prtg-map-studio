@@ -473,21 +473,22 @@ try{
     var bg=p.some(function(i){return i.kind==='object'&&/map-studio-object-bg\.htm$/i.test(String(i.object.value||''));}),
         smp=p.filter(function(i){return i.kind==='object'&&i.object.standin;}), msgs=[];   /* 2.25.3: the canvas's rule (Root is real data) */
     if(bg)msgs.push('The Background object does not change the map’s background by itself. After publishing, open the map in PRTG, click the Background object’s gear and pick a colour, a pattern or a picture.');
-    if(!msgs.length&&!smp.length)return;
+    var rootd=p.filter(function(i){return i.kind==='object'&&i.object.rootDefault;});   /* a template's group object still on all of PRTG */
+    if(!msgs.length&&!smp.length&&!rootd.length)return;
     var n=document.createElement('div');n.className='note pst warn';n.id='pushnotes';
     msgs.forEach(function(t){var q=document.createElement('p');q.textContent=t;n.appendChild(q);});
-    if(smp.length){
-      /* 2.25.3: each name opens that object on the canvas with the device tree, ready for its sensor */
-      var q=document.createElement('p');q.className='pstand';
-      q.appendChild(document.createTextNode((smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' from a stand-in sensor, marked \u201Csample\u201D above. Click one to choose its sensor; published as it is, it shows the stand-in\u2019s values with a \u201CNo sensor connected\u201D label: '));
-      smp.forEach(function(i,k){
+    /* 2.25.3: each name opens that object on the canvas with the device tree, ready for its sensor */
+    function names(list,cls,text){
+      var q=document.createElement('p');q.className=cls;q.appendChild(document.createTextNode(text));
+      list.forEach(function(i,k){
         var b=document.createElement('button');b.type='button';b.className='linkbtn';b.textContent=i.object.label||i.name;
         b.addEventListener('click',function(){if(!(window.DASHAPI&&DASHAPI.assign&&DASHAPI.assign(i.id)))review();});
         if(k)q.appendChild(document.createTextNode(', '));q.appendChild(b);
       });
-      q.appendChild(document.createTextNode('.'));
-      n.appendChild(q);
+      q.appendChild(document.createTextNode('.'));n.appendChild(q);
     }
+    if(smp.length)names(smp,'pstand',(smp.length===1?'1 object still shows sample data':smp.length+' objects still show sample data')+' from a stand-in sensor, marked \u201Csample\u201D above. Click one to choose its sensor; published as it is, it shows the stand-in\u2019s values with a \u201CNo sensor connected\u201D label: ');
+    if(rootd.length)names(rootd,'proot',(rootd.length===1?'1 object shows all of PRTG':rootd.length+' objects show all of PRTG')+' (real data) until you choose its group or device. Click one to choose it: ');
     box.appendChild(n);
   }
   /* 1.15.6: ask PRTG whether each object can show on its target (one small preview request per object and target, cached), and warn

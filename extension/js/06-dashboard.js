@@ -936,7 +936,9 @@ try{
   }
   /* 2.25.0: the canvas toolbar says how many objects have their own sensor, with Assign taking you to the next one without */
   function sensNeeds(){return D.items.filter(function(it){return it.type==='prtgobj'&&it.p&&(it.p.slot||it.p.targetDefault)&&DASHAPI.takesData&&DASHAPI.takesData(it.id);});}
-  function sensOpen(it){return isStandIn(it);}
+  /* still to choose: a stand-in, or the Root (all of PRTG) a template starts a group object on; only the stand-in shows sample data */
+  function isRootDefault(it){var tg=it&&it.p&&it.p.target;return !!it&&it.type==='prtgobj'&&!!it.p.targetDefault&&!!tg&&String(tg.id)==='0'&&!!DASHAPI.takesData&&DASHAPI.takesData(it.id);}
+  function sensOpen(it){return isStandIn(it)||isRootDefault(it);}
   /* select an object still on a stand-in and open the device tree for its sensor (the toolbar's Assign, and Review's names) */
   function sensGo(it){
     try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(e){}
@@ -4521,7 +4523,7 @@ try{
       renderAll();commit();
       return ids;
     };
-    DASHAPI.assign=function(id){var it=byId(id);if(!isStandIn(it))return false;sensGo(it);return true;};   /* 2.25.3: Review's names */
+    DASHAPI.assign=function(id){var it=byId(id);if(!isStandIn(it)&&!isRootDefault(it))return false;sensGo(it);return true;};   /* 2.25.3: Review's names */
     DASHAPI.select=function(id){if(!byId(id))return;D.sel=id;updateSel();buildList();buildForm();};
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};
     /* 1.22.0: an object changed with its own bar on the canvas (nothing in the side panel), and whether an item shows PRTG data */
@@ -4907,7 +4909,7 @@ try{
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
-        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
+        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
       }

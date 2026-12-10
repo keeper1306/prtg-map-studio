@@ -1100,7 +1100,7 @@ async function waitForServer() {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id);
       const m = /^(\d+) of (\d+) sensors/.exec($('dsenschip').textContent || ''), open = m ? (+m[2] - +m[1]) : -1;
       const its = DASHAPI.pushItems().filter((r) => r.object), sb = its.filter((r) => r.object.standin);
-      const out = { open, standin: sb.length, root: its.filter((r) => r.object.targetDefault && !r.object.standin).length, fileNames: sb.filter((r) => /^Map Studio /.test(r.object.label)).length };
+      const out = { open, standin: sb.length, root: its.filter((r) => r.object.rootDefault).length, fileNames: sb.filter((r) => /^Map Studio /.test(r.object.label)).length };
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
       const pt = $('pushto'), nw = pt.querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
       $('ptname').value = 'Stand-in test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
@@ -1108,7 +1108,7 @@ async function waitForServer() {
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
       await wait(200);
       const names = [].map.call(document.querySelectorAll('#pushnotes .pstand button'), (b) => b.textContent);
-      out.names = names.length; out.namesFile = names.filter((x) => /^Map Studio /.test(x)).length;
+      out.names = names.length; out.rootNames = document.querySelectorAll('#pushnotes .proot button').length; out.namesFile = names.filter((x) => /^Map Studio /.test(x)).length;
       out.rowsSample = (($('pushlist').textContent.match(/\(sample: no sensor chosen\)/g)) || []).length;
       out.go0 = $('pushgo').disabled;
       $('dundo').click(); await wait(800);   /* the canvas changes under the review */
@@ -1120,7 +1120,7 @@ async function waitForServer() {
     });
     check('2.25.3: layout preview and result count alike; chip and Review count stand-ins alike, by canvas name, each opening its object; a changed canvas marks the review out of date',
       !!pvN && !!toN && pvN[1] === toN[1] && pvN[2] === toN[2] &&
-      u253.open > 0 && u253.open === u253.standin && u253.names === u253.open && u253.rowsSample === u253.open && !u253.namesFile && !u253.fileNames &&
+      u253.open > 0 && u253.open === u253.standin + u253.root && u253.names === u253.standin && u253.rootNames === u253.root && u253.rowsSample === u253.standin && !u253.namesFile && !u253.fileNames &&
       u253.go0 === false && u253.go1 === true && u253.stale && u253.assigned, Object.assign({ note: u250.pv.note, toast: u250.toast }, u253));
 
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
