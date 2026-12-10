@@ -1188,6 +1188,46 @@ async function waitForServer() {
     });
     check('2.19.0: the Network topology template brings 14 lines, drawn on the canvas in the Link style’s look; 2.21.2: in the status colours, with a tip, and the Link style’s bar redraws them',
       u219t.pairs === 14 && u219t.lines === 14 && u219t.styled && u219t.drawn >= 14 && u219t.stops === '#B8C419' && /Link style in the top right corner/.test(u219t.tip) && u219t.arc && u219t.hitArc === 14, u219t);
+    /* 2.26.0: a text box on a line: double-click a line, type, Enter; it sits on the line, follows when an end moves, keeps where it
+       was dragged, is published as an ordinary Text, goes with its line, and one Undo brings both back */
+    const u260 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), J = () => JSON.parse(DASHAPI.layoutText()).items, key = (k, o) => document.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: k, bubbles: true }, o || {})));
+      window.confirm = () => true;
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
+      DASHAPI.applyTemplate('Network topology'); await wait(1500);
+      const src = J().find((i) => i.lk && i.lk.length), a = src.id, b = src.lk[0], n0 = J().length;
+      const h = document.querySelector('#dcanvas svg.dlkhit .dlk-hit[data-k="' + a + '_' + b + '"]');
+      const out = { hit: !!h, tip: h && h.textContent };
+      h.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); await wait(300);
+      const ta = document.querySelector('textarea.txedit'); out.typing = !!ta;
+      ta.value = 'Uplink 10G'; ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait(400);
+      const T = () => J().find((i) => i.p && i.p.onLine), A = () => J().find((i) => i.id === a), B = () => J().find((i) => i.id === b);
+      const ctr = (i) => [i.x + i.w / 2, i.y + i.h / 2];
+      let t = T(); out.text = t && t.p.cfg.txt; out.n1 = J().length - n0; out.w = t && t.w;
+      const between = (p, q, r) => p[0] >= Math.min(q[0], r[0]) - 2 && Math.max(q[0], r[0]) + 2 >= p[0] && p[1] >= Math.min(q[1], r[1]) - 2 && Math.max(q[1], r[1]) + 2 >= p[1];
+      out.onLine1 = between(ctr(t), ctr(A()), ctr(B()));
+      out.pub = DASHAPI.pushItems().filter((r) => /Uplink(%20| )10G/.test(r.html || '')).length;
+      /* move one end: the text follows */
+      const t0 = ctr(t); DASHAPI.select(a); await wait(100); for (let i = 0; i < 6; i++) key('ArrowRight', { shiftKey: true }); await wait(300);
+      document.dispatchEvent(new CustomEvent('dashrender')); await wait(300);
+      t = T(); out.followed = Math.abs(ctr(t)[0] - t0[0]) > 10 && between(ctr(t), ctr(A()), ctr(B()));
+      /* drag the text itself: it stays where it was put, relative to the line */
+      DASHAPI.select(t.id); await wait(100); for (let i = 0; i < 3; i++) key('ArrowDown', { shiftKey: true }); await wait(300);
+      t = T(); out.off = t.p.onLineOff && t.p.onLineOff.dy;
+      /* a layout leaves it alone */
+      /* remove the line: its text goes too; one Undo brings both back */
+      const nA = J().length; DASHAPI.select(null);
+      document.querySelector('#dcanvas svg.dlkhit .dlk-hit[data-k="' + a + '_' + b + '"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); await wait(150);
+      out.tBtn = !!document.querySelector('#dcanvas .dlk-t');
+      key('Delete'); await wait(400);
+      out.gone = !T() && J().length === nA - 1;
+      document.getElementById('dundo').click(); await wait(600);
+      out.back = !!T() && T().p.cfg.txt === 'Uplink 10G';
+      return out;
+    });
+    check('2.26.0: a text box on a line: double-click a line, type; it sits on the line, follows an end, keeps where it was dragged, is published as a Text, goes with the line, Undo brings it back',
+      u260.hit && /Double-click this line to give it a text/.test(u260.tip) && u260.typing && u260.text === 'Uplink 10G' && u260.n1 === 1 && u260.w > 40 &&
+      u260.onLine1 && u260.pub === 1 && u260.followed && Math.abs(u260.off - 30) <= 1 && u260.tBtn && u260.gone && u260.back, u260);
     await start();
     const lkIds = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));

@@ -57,7 +57,7 @@
       U.syncs.push(function(){
         var T=U.E().texts||{}, n=Object.keys(T).length, ab=LSEL?LSEL.split('_'):null;
         info.textContent=LSEL?('The marked line, from '+subName(ab[0])+' to '+subName(ab[1])+'.'):
-          (onMap?'Click a line on the map to give it its own text.':'Open the map in PRTG and click a line there while this bar is open.')+
+          (onMap?'Click a line on the map to give it its own text.':'In Map Studio, double-click a line to give it its own text box (an ordinary Text, easier to see and change). Texts set here are for lines clicked on the map in PRTG.')+
           (n?' '+n+(n===1?' line has':' lines have')+' a text.':'');
         tin.style.display=rm.style.display=LSEL?'':'none';
         if(LSEL&&TOPDOC.activeElement!==U.host)tin.value=T[LSEL]||'';

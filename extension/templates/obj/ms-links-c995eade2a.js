@@ -314,7 +314,23 @@ function lblThumb(st){
     function msClock(svg){try{var w=window,c;try{if(window.top&&window.top.document)w=window.top;}catch(x){}c=w.__msClock||(w.__msClock=Date.now());if(svg&&svg.setCurrentTime&&!svg.__msClk){svg.__msClk=1;svg.setCurrentTime((Date.now()-c)/1000);}}catch(e){}}
     /* 1.24.0: a PRTG line knows the two items it joins (fromsubid, tosubid; id connection_from_to, measured on PRTG 26.4 in View
        Map and the Map Designer): "from_to" keys the line's own text */
-    function keyOf(l){var a=l.getAttribute('fromsubid'), b=l.getAttribute('tosubid'), m;if(a&&b)return a+'_'+b;m=/connection_(\d+)_(\d+)/.exec(l.id||'');return m?m[1]+'_'+m[2]:'';}
+    /* 2.26.0: a line in the status colours (connectionlineGradient) carries no ids, so it is known by its two ends: PRTG draws it from
+       the centre of one item to the centre of the other (measured on 26.4, map 7318: ten such lines, none with fromsubid) */
+    var CEN=null;
+    function centres(){
+      if(CEN)return CEN;CEN=[];
+      var sv=document.getElementById('mapsvg'), m=sv&&sv.getScreenCTM&&sv.getScreenCTM();if(!m)return CEN;
+      [].forEach.call(document.querySelectorAll('[id^="mapelement_"]'),function(x){var r=x.getBoundingClientRect();CEN.push([x.id.split('_').pop(),((r.left+r.right)/2-m.e)/m.a,((r.top+r.bottom)/2-m.f)/m.d]);});
+      return CEN;
+    }
+    function near(x,y){var c=centres(), i, d, best='', bd=14;for(i=0;c.length>i;i++){d=Math.abs(c[i][1]-x)+Math.abs(c[i][2]-y);if(bd>d){bd=d;best=c[i][0];}}return best;}
+    function keyOf(l){
+      var a=l.getAttribute('fromsubid'), b=l.getAttribute('tosubid'), m;if(a&&b)return a+'_'+b;
+      m=/connection_(\d+)_(\d+)/.exec(l.id||'');if(m)return m[1]+'_'+m[2];
+      a=near(parseFloat(l.getAttribute('x1')),parseFloat(l.getAttribute('y1')));b=near(parseFloat(l.getAttribute('x2')),parseFloat(l.getAttribute('y2')));
+      return (a&&b&&a!==b)?a+'_'+b:'';
+    }
+    function textOf(k){var t=C.texts, q;if(!C.lbl||!t||!k)return '';q=k.split('_');return t[k]||t[q[1]+'_'+q[0]]||'';}   /* either way round */
     /* the text in the middle of a line: in a pill, a filled pill or as text only, as Map Studio's connector labels */
     /* where along the line its text goes: the middle of the part not covered by the two items it joins (PRTG draws the line from
        centre to centre, and the items lie over it) */
@@ -354,6 +370,7 @@ function lblThumb(st){
     function draw(){
       if(dead)return;
       var svg=document.getElementById('mapsvg'), lines, g, old, i, l, x1, y1, x2, y2, paint, o, w=C.width, ds, sum, p, round, ce, lk, key, LB=[], ED=window.__mlsEd||null;
+      CEN=null;   /* the items may have moved since the last drawing */
       if(!svg)return;
       if(svg.closest&&svg.closest('#mapeditor'))return; /* the editor keeps PRTG's own lines, so a link can still be removed */
       if(mo)mo.disconnect();
@@ -383,7 +400,7 @@ function lblThumb(st){
             g.insertAdjacentHTML('beforeend',lk.defs+lk.body);
             p=el('path',{d:o,fill:'none',stroke:'none'});g.appendChild(p);
             capOn(g,p,false,C.start,w,ce[0]);capOn(g,p,true,C.end,w,ce[1]);
-            if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
+            if(textOf(key))LB.push([textOf(key),p,paint,key]);
             continue;
           }
           if(C.glow)g.appendChild(el('path',{d:o,fill:'none',stroke:paint,'stroke-width':f(w*2.2),'stroke-linecap':'round','class':'mls-glow'}));
@@ -392,7 +409,7 @@ function lblThumb(st){
           g.appendChild(p);
           capOn(g,p,false,C.start,w,paint);
           capOn(g,p,true,C.end,w,paint);
-          if(C.lbl&&C.texts&&key&&C.texts[key])LB.push([C.texts[key],p,paint,key]);
+          if(textOf(key))LB.push([textOf(key),p,paint,key]);
         }
         for(i=0;i< LB.length;i++)if(LB[i][0])lblOn(g,LB[i][1],LB[i][0],LB[i][2],LB[i][3]);   /* the texts over every line */
         for(i=0;i< LB.length;i++)if(!LB[i][0])g.appendChild(LB[i][1]);              /* and the places to click on top of them */
@@ -1754,7 +1771,7 @@ function hex(v){
       U.syncs.push(function(){
         var T=U.E().texts||{}, n=Object.keys(T).length, ab=LSEL?LSEL.split('_'):null;
         info.textContent=LSEL?('The marked line, from '+subName(ab[0])+' to '+subName(ab[1])+'.'):
-          (onMap?'Click a line on the map to give it its own text.':'Open the map in PRTG and click a line there while this bar is open.')+
+          (onMap?'Click a line on the map to give it its own text.':'In Map Studio, double-click a line to give it its own text box (an ordinary Text, easier to see and change). Texts set here are for lines clicked on the map in PRTG.')+
           (n?' '+n+(n===1?' line has':' lines have')+' a text.':'');
         tin.style.display=rm.style.display=LSEL?'':'none';
         if(LSEL&&TOPDOC.activeElement!==U.host)tin.value=T[LSEL]||'';

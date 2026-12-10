@@ -1043,7 +1043,7 @@ try{
      drawn as PRTG draws them (centre to centre, under the items) in an <svg id="mapsvg">, and the Link style on the canvas restyles
      them with its own drawing code, as on the map. Publish sends them as PRTG's own lines (07-push.js). */
   function lkOk(it){
-    if(!it||isLine(it))return false;
+    if(!it||isLine(it)||isLineText(it))return false;   /* 2.26.0: a line's text box is not an end of a line */
     if(it.type==='prtgobj'&&it.p&&(it.p.tpl==='links'||it.p.tpl==='bg'))return false;   /* invisible on the map */
     if(it.type==='frame'&&it.p&&(it.p.cellFrame||it.p.layLine||(it.p.group===false&&!it.p.shape)))return false;   /* layout frames and backgrounds */
     return true;
@@ -1069,13 +1069,69 @@ try{
     });
   }
   /* a copy keeps only the lines to other copied items (a frame copied with its contents) */
-  function lkRemap(c,map){if(!c.lk)return;c.lk=c.lk.filter(function(v){return map[v]!=null;}).map(function(v){return map[v];});if(!c.lk.length)delete c.lk;}
-  function lkDrop(ids){var s={};ids.forEach(function(i){s[i]=1;});D.items.forEach(function(x){if(x.lk){x.lk=x.lk.filter(function(v){return !s[v];});if(!x.lk.length)delete x.lk;}});}
+  function lkRemap(c,map){
+    if(c.p&&typeof c.p.onLine==='string'){var q=c.p.onLine.split('_');if(map[q[0]]!=null&&map[q[1]]!=null)c.p.onLine=lblKey(map[q[0]],map[q[1]]);else{delete c.p.onLine;delete c.p.onLineOff;delete c.p.onLineMid;}}   /* 2.26.0 */
+    if(!c.lk)return;c.lk=c.lk.filter(function(v){return map[v]!=null;}).map(function(v){return map[v];});if(!c.lk.length)delete c.lk;}
+  function lkDrop(ids){var s={};ids.forEach(function(i){s[i]=1;});D.items.forEach(function(x){if(x.lk){x.lk=x.lk.filter(function(v){return !s[v];});if(!x.lk.length)delete x.lk;}});lblDrop();}
+  /* ---------- 2.26.0: a text box on a line ----------
+     A Text object glued to a line (p.onLine: the two objects' ids, lower first). It sits in the middle of the part of the line between
+     the two objects, plus where it was dragged to (p.onLineOff), sizes itself to its words and goes when the line goes. It is published
+     as an ordinary Text object, so it shows wherever a Text does (View Map, Map Designer, public links) and its words can be typed on
+     the map; it does not depend on how PRTG draws the line (a status-coloured line does not say which objects it joins). */
+  function lblKey(a,b){a=+a;b=+b;return a<b?a+'_'+b:b+'_'+a;}
+  function isLineText(it){return !!it&&it.type==='prtgobj'&&!!it.p&&it.p.tpl==='text'&&typeof it.p.onLine==='string';}
+  function lblOf(k){var s=String(k).split('_'), n=lblKey(s[0],s[1]), i;for(i=0;i<D.items.length;i++)if(isLineText(D.items[i])&&D.items[i].p.onLine===n)return D.items[i];return null;}
+  function lblEnds(it){var s=it.p.onLine.split('_'), a=byId(+s[0]), b=byId(+s[1]);return (a&&b&&lkHas(a,b))?[a,b]:null;}
+  function lblDrop(){D.items=D.items.filter(function(x){return !isLineText(x)||!!lblEnds(x);});}
+  /* the middle of the part of the line not covered by its two objects (PRTG draws it centre to centre, under them) */
+  function lblMid(a,b){
+    var A=lkCtr(a), B=lkCtr(b), dx=B[0]-A[0], dy=B[1]-A[1];
+    function out(r,t,st){var k, x, y;for(k=0;k<100;k++){x=A[0]+dx*t;y=A[1]+dy*t;if(!(x>=r.x&&r.x+r.w>=x&&y>=r.y&&r.y+r.h>=y))return t;t+=st;}return t;}
+    var ta=out(a,0,0.01), tb=out(b,1,-0.01), t=(tb>ta)?(ta+tb)/2:0.5;
+    return [A[0]+dx*t,A[1]+dy*t];
+  }
+  var lblCtx=null;
+  function lblSize(it){
+    var c=it.p.cfg||{}, fs=+c.size||13, pad=c.pad==null?4:+c.pad, bw=+c.bw||0, L=String(c.txt==null?'Text':c.txt).split('\n'), w=0;
+    try{lblCtx=lblCtx||document.createElement('canvas').getContext('2d');lblCtx.font=(c.italic?'italic ':'')+(c.weight||'600')+' '+fs+'px '+familyStack(c.font||'Roboto');}catch(e){lblCtx=null;}
+    L.forEach(function(l){w=Math.max(w,lblCtx?lblCtx.measureText(c.upper?l.toUpperCase():l).width:l.length*fs*0.6);});
+    return [Math.ceil(Math.max(fs,w)+pad*2+fs+bw*2+4),Math.ceil(L.length*fs*1.3+pad*2+bw*2+4)];
+  }
+  /* keep every line's text box on its line: an end moved, so it follows; or it was dragged itself, so where it sits now is kept */
+  function lblSync(){
+    D.items.forEach(function(it){
+      if(!isLineText(it))return;
+      var e=lblEnds(it);if(!e)return;
+      var m=lblMid(e[0],e[1]), z=lblSize(it), o=it.p.onLineOff||{dx:0,dy:0}, lm=it.p.onLineMid, cx=it.x+it.w/2, cy=it.y+it.h/2, rs=false, nx, ny;
+      if(lm&&Math.abs(lm[0]-m[0])<0.5&&Math.abs(lm[1]-m[1])<0.5&&(Math.abs(cx-m[0]-o.dx)>1||Math.abs(cy-m[1]-o.dy)>1)){o={dx:Math.round(cx-m[0]),dy:Math.round(cy-m[1])};it.p.onLineOff=o;}
+      it.p.onLineMid=[Math.round(m[0]*10)/10,Math.round(m[1]*10)/10];
+      if(it.w!==z[0]||it.h!==z[1]){it.w=z[0];it.h=z[1];rs=true;}
+      nx=Math.round(m[0]+o.dx-it.w/2);ny=Math.round(m[1]+o.dy-it.h/2);
+      if(nx!==it.x||ny!==it.y||rs){it.x=nx;it.y=ny;if(rs)refreshItem(it);else place(it);}
+    });
+  }
+  /* give a line its text box (or open the one it has), and type its words at once */
+  function lblAdd(k){
+    var s=String(k).split('_'), key=lblKey(s[0],s[1]), it=lblOf(key), a=byId(+s[0]), b=byId(+s[1]), m;
+    if(it){lkSel=null;select(it.id);lkDraw();txEdit(it);return;}
+    if(!a||!b||!lkHas(a,b))return;
+    addItem('tpl:text');it=byId(D.sel);if(!isTextObj(it))return;
+    it.parent=null;it.p.onLine=key;it.p.onLineOff={dx:0,dy:0};
+    gearSet(it,{kind:'plain',txt:'Text',size:13,weight:'600',color:'#1D2433',fill:'#FFFFFF',fillA:100,bw:2,bcolor:'#94A3B8',radius:12,pad:2,align:'center',valign:'middle'});
+    m=lblMid(a,b);it.p.onLineMid=[Math.round(m[0]*10)/10,Math.round(m[1]*10)/10];
+    var z=lblSize(it);it.w=z[0];it.h=z[1];it.x=Math.round(m[0]-it.w/2);it.y=Math.round(m[1]-it.h/2);
+    lkSel=null;refreshItem(it);lkDraw();buildForm();
+    committed=snapModel();updateUndoBtns();   /* one step with the add: one Undo takes the text box away */
+    txEdit(it);
+  }
   var LKNS='http://www.w3.org/2000/svg', lkSvg=null, lkSel=null, lkRunSig='', lkPend=false;
   var lkX=el_('button','dlk-x');lkX.type='button';lkX.title='Remove this line (Delete key)';lkX.setAttribute('aria-label','Remove this line');lkX.textContent='×';
   lkX.addEventListener('mousedown',function(e){e.stopPropagation();e.preventDefault();});
   lkX.addEventListener('click',function(e){e.stopPropagation();lkRemoveSel();});
-  function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_');lkSel=null;lkDel(+s[0],+s[1]);if(lkTidy())renderAll();lkDraw();buildForm();commit();toastDash('Line removed');}
+  var lkT=el_('button','dlk-t');lkT.type='button';lkT.title='Add a text to this line (or double-click the line)';lkT.setAttribute('aria-label','Add a text to this line');lkT.textContent='T';   /* 2.26.0 */
+  lkT.addEventListener('mousedown',function(e){e.stopPropagation();e.preventDefault();});
+  lkT.addEventListener('click',function(e){e.stopPropagation();if(lkSel)lblAdd(lkSel);});
+  function lkRemoveSel(){if(!lkSel)return;var s=lkSel.split('_'), had=!!lblOf(lkSel);lkSel=null;lkDel(+s[0],+s[1]);lblDrop();if(lkTidy()||had)renderAll();lkDraw();buildForm();commit();toastDash(had?'Line and its text removed':'Line removed');}
   function lkCtr(it){return [it.x+it.w/2,it.y+it.h/2];}
   /* 2.21.2: as on the map, a line takes the status colour of each end (PRTG's gradient), from each object's target in PRTG */
   var LKST={};
@@ -1094,9 +1150,9 @@ try{
   /* where the Link style is, in words, for the line's tip */
   function lkTip(){
     var ls=lkStyleItem(), w;
-    if(!ls)return 'Click to select this line, then press Delete or the red × to remove it. To change the look of every line, add a Link style.';
+    if(!ls)return 'Double-click this line to give it a text. Click to select it, then press Delete or the red × to remove it. To change the look of every line, add a Link style.';
     w=(ls.y+ls.h/2<D.h/2?'top ':'bottom ')+(ls.x+ls.w/2>D.w/2?'right':'left');
-    return 'The look of every line is set by the Link style in the '+w+' corner: click it, then use its bar. Click a line to select it; Delete or the red × removes it.';
+    return 'Double-click this line to give it a text. The look of every line is set by the Link style in the '+w+' corner: click it, then use its bar. Click a line to select it; Delete or the red × removes it.';
   }
   function lkStyleItem(){for(var i=0;i<D.items.length;i++){var x=D.items[i];if(x.type==='prtgobj'&&x.p&&x.p.tpl==='links')return x;}return null;}
   /* 2.21.0: lines need a Link style for their look, so the first line brings one, in the canvas's top right corner (its gear sets
@@ -1134,11 +1190,16 @@ try{
         e.stopPropagation();e.preventDefault();
         select(null);lkSel=h.getAttribute('data-k');lkDraw();
       });
+      lkHit.addEventListener('dblclick',function(e){   /* 2.26.0: a text on the line */
+        var h=e.target.closest&&e.target.closest('.dlk-hit');if(!h)return;
+        e.stopPropagation();e.preventDefault();lblAdd(h.getAttribute('data-k'));
+      });
     }
     [lkSvg,lkHit].forEach(function(s){s.setAttribute('width',D.w);s.setAttribute('height',D.h);s.setAttribute('viewBox','0 0 '+D.w+' '+D.h);});
     [].slice.call(lkSvg.querySelectorAll('line.connectionline,.dlk-hit,.dlk-on,linearGradient.dlkg')).forEach(function(n){n.parentNode.removeChild(n);});
     lkLines=[];
     if(lkSel&&!P.some(function(p){return p.a.id+'_'+p.b.id===lkSel;}))lkSel=null;
+    lblSync();
     for(i=0;i<P.length;i++){
       var A=lkCtr(P[i].a), B=lkCtr(P[i].b), k=P[i].a.id+'_'+P[i].b.id, gr=document.createElementNS(LKNS,'linearGradient'), s1, s2;
       gr.id='dlkg_'+k;gr.setAttribute('class','dlkg');gr.setAttribute('gradientUnits','userSpaceOnUse');gr.setAttribute('x1',A[0]);gr.setAttribute('y1',A[1]);gr.setAttribute('x2',B[0]);gr.setAttribute('y2',B[1]);
@@ -1157,8 +1218,9 @@ try{
     if(ls&&window.OBJAPI&&OBJAPI.linkRun){if(sig!==lkRunSig||!window.__mls){lkRunSig=sig;OBJAPI.linkRun((ls.p&&ls.p.cfg)||{});}else if(window.__mls.redraw)window.__mls.redraw();}
     else if(lkRunSig||window.__mls){lkRunSig='';if(window.__mls&&window.__mls.stop)window.__mls.stop();window.__mls=null;}
     if(lkSel){var q=lkSel.split('_'), a=byId(+q[0]), b=byId(+q[1]), m=[(lkCtr(a)[0]+lkCtr(b)[0])/2,(lkCtr(a)[1]+lkCtr(b)[1])/2];
-      lkX.style.left=m[0]+'px';lkX.style.top=m[1]+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);}
-    else if(lkX.parentNode)lkX.parentNode.removeChild(lkX);
+      lkX.style.left=m[0]+'px';lkX.style.top=m[1]+'px';lkX.style.setProperty('--ps',String(1/scale));if(lkX.parentNode!==canvas)canvas.appendChild(lkX);
+      lkT.style.left=(m[0]+30/scale)+'px';lkT.style.top=m[1]+'px';lkT.style.setProperty('--ps',String(1/scale));lkT.title=lblOf(lkSel)?'Change this line\u2019s text (or double-click the line)':'Add a text to this line (or double-click the line)';if(lkT.parentNode!==canvas)canvas.appendChild(lkT);}
+    else{if(lkX.parentNode)lkX.parentNode.removeChild(lkX);if(lkT.parentNode)lkT.parentNode.removeChild(lkT);}
     lkHits();requestAnimationFrame(lkHits);   /* again once the Link style has drawn */
   }
   /* each line's place to hover and click: the path the Link style drew for it (found by its two ends), else the straight line */
@@ -2367,7 +2429,7 @@ try{
   }
   /* 1.13.4: an item inside a cell's own frame still counts as sitting in the layout */
   function layFree(x){if(x.parent==null)return true;var f=byId(x.parent);return !!(f&&f.p&&f.p.cellFrame);}
-  function layItems(){return D.items.filter(function(x){return layFree(x)&&!(x.p&&(x.p.cellFrame||x.p.layLine))&&!(x.type==='frame'&&x.p.group===false&&!x.p.shape);});}
+  function layItems(){return D.items.filter(function(x){return !isLineText(x)&&layFree(x)&&!(x.p&&(x.p.cellFrame||x.p.layLine))&&!(x.type==='frame'&&x.p.group===false&&!x.p.shape);});}
   /* the title banner a layout with a title row puts in its first cell (p.layBanner), so it can be edited right away */
   function layBanner(){var b=null;D.items.forEach(function(x){if(!b&&x.type==='banner'&&x.p&&x.p.layBanner)b=x;});return b||layTitleItem();}
   /* 2.25.0: a title the canvas already has (a template's title text across the top, or a banner) takes the title row, so a layout
@@ -4215,7 +4277,7 @@ try{
       if(fbar){fbar.style.opacity='';fbar.style.pointerEvents='';}
       if(sc)sc.removeEventListener('scroll',onScroll);
       var x=byId(it.id);
-      if(save&&x&&v!==old){var c2=JSON.parse(JSON.stringify(gearCfg(x)||{}));c2.txt=v;gearSet(x,c2);refreshItem(x);gearRefresh(x);buildList();commit();}
+      if(save&&x&&v!==old){var c2=JSON.parse(JSON.stringify(gearCfg(x)||{}));c2.txt=v;gearSet(x,c2);refreshItem(x);if(isLineText(x))lblSync();gearRefresh(x);buildList();commit();}
     }
     function onScroll(){end(true);}
     ['mousedown','click','dblclick','keyup'].forEach(function(ev){ta.addEventListener(ev,function(e){e.stopPropagation();});});
@@ -4523,6 +4585,7 @@ try{
       renderAll();commit();
       return ids;
     };
+    DASHAPI.lineText=function(a,b){if(!byId(a)||!byId(b))return null;lblAdd(a+'_'+b);var t=lblOf(lblKey(a,b));return t?t.id:null;};   /* 2.26.0 */
     DASHAPI.assign=function(id){var it=byId(id);if(!isStandIn(it)&&!isRootDefault(it))return false;sensGo(it);return true;};   /* 2.25.3: Review's names */
     DASHAPI.select=function(id){if(!byId(id))return;D.sel=id;updateSel();buildList();buildForm();};
     DASHAPI.deselect=function(){if(D.sel!==null)select(null);};

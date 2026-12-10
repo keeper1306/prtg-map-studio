@@ -10,7 +10,7 @@ window.MSTPL=[
   {"t":"graph","file":"map-studio-object-graph.htm","cat":"Map Studio","name":"Map Studio Graph - style it with its gear","title":"Graph","code":"obj/ms-graph-f22a7559c8.js","kinds":["s","d","g","p"],"w":520,"h":300},
   {"t":"icon","file":"map-studio-object-icon.htm","cat":"Map Studio","name":"Map Studio Icon - style it with its gear","title":"Icon","code":"obj/ms-icon-4b26d469c2.js","kinds":["d","g","p","s"],"w":40,"h":40},
   {"t":"ind","file":"map-studio-object-ind.htm","cat":"Map Studio","name":"Map Studio Industrial - style it with its gear","title":"Industrial","code":"obj/ms-ind-ae27fc92aa.js","kinds":["s"],"w":280,"h":230},
-  {"t":"links","file":"map-studio-object-links.htm","cat":"Map Studio","name":"Map Studio Link style - style it with its gear","title":"Link style","code":"obj/ms-links-57155782e8.js","kinds":[],"w":48,"h":48},
+  {"t":"links","file":"map-studio-object-links.htm","cat":"Map Studio","name":"Map Studio Link style - style it with its gear","title":"Link style","code":"obj/ms-links-c995eade2a.js","kinds":[],"w":48,"h":48},
   {"t":"panel","file":"map-studio-object-panel.htm","cat":"Map Studio","name":"Map Studio Sensor panel - style it with its gear","title":"Sensor panel","code":"obj/ms-panel-4370884a06.js","kinds":["s"],"w":440,"h":760},
   {"t":"shape","file":"map-studio-object-shape.htm","cat":"Map Studio","name":"Map Studio Shape - style it with its gear","title":"Shape","code":"obj/ms-shape-d9aa08e4e6.js","kinds":[],"w":200,"h":110},
   {"t":"site","file":"map-studio-object-site.htm","cat":"Map Studio","name":"Map Studio Site picker - style it with its gear","title":"Site picker","code":"obj/ms-site-ea075fbe86.js","kinds":[],"w":560,"h":44},
