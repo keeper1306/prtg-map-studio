@@ -6,7 +6,7 @@
      the objects for 25 s. Only in View Map: PRTG's Map Designer and hover preview show sample buttons. Since 2.20.1 also on public
      links (owner's request; PRTG may refuse the data there). It needs no PRTG object of its own. ---------- */
   var SRCS=[['top','Top-level groups'],['all','All groups'],['probes','Probes']];
-  var STYLES=[['buttons','Buttons'],['menu','A drop-down list'],['index','Group index']];   /* 2.24.0: Group index (owner's request) */
+  var STYLES=[['buttons','Buttons'],['menu','A drop-down list'],['index','Group index'],['banner','Banner']];   /* 2.29.0: Banner: a title and the site being shown (the owner's Sensor overview mockup) */   /* 2.24.0: Group index (owner's request) */
   var SHADOWS=[['none','None'],['soft','Soft'],['strong','Strong']];
   var BASE={src:'top',style:'buttons',only:'',hide:'',label:'Site',deflabel:'Default',dots:true,alarms:true,size:13,
     fill:'#FFFFFF',fillA:0,bw:0,bcolor:'#CBD5E1',radius:16,shadow:'none',text:'#1F2937',chip:'#FFFFFF',chipLine:'#CBD5E1',on:'#1F5FA8',onText:'#FFFFFF',publicGear:false};
@@ -189,6 +189,16 @@
       b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var id=b.getAttribute('data-id'), n='';list.forEach(function(x){if(x.id===id)n=x.name;});sitePick(id,n);});
     });
   }
+  /* 2.29.0: Banner: the words before the buttons as a title, "Showing" and the chosen site (or Default view) under it; it follows the
+     choice made in a Site picker on the map. Where PRTG shows sample objects (Map Designer, hover preview), a "Sample data" tag. */
+  function drawBanner(c,list,box,live,cur){
+    var S=siteStore(), nm='', st=box.style;
+    if(cur){list.forEach(function(x){if(x.id===cur)nm=x.name;});if(!nm)nm=S.name;}
+    st.flexWrap='nowrap';st.alignItems='center';st.justifyContent='space-between';st.gap='12px';st.padding='8px 16px';
+    box.innerHTML='<div style="flex:1;min-width:0"><div class="msi-l" style="font-weight:700;font-size:1.7em;line-height:1.2;color:'+c.text+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.label||'Sensor overview')+'</div>'+
+      '<div class="msi-sh" style="margin-top:.2em;color:'+c.text+';opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Showing '+esc(nm||((c.deflabel&&c.deflabel!=='Default')?c.deflabel:'Default view'))+'</div></div>'+
+      (live?'':'<span style="flex:none;font-size:.82em;padding:.3em .8em;border-radius:999px;border:1px solid '+c.chipLine+';color:'+c.text+';opacity:.85">Sample data</span>');
+  }
   function boxFlow(box,ix){   /* the index is a column that scrolls; the others a wrapping row */
     var st=box.style;
     st.flexDirection=ix?'column':'';st.flexWrap=ix?'nowrap':'';st.alignItems=ix?'stretch':'';st.alignContent=ix?'flex-start':'';
@@ -199,6 +209,7 @@
     if(!box)return;
     boxFlow(box,c.style==='index');
     if(c.style==='index'){drawIndex(c,list,box,live,cur);return;}
+    if(c.style==='banner'){drawBanner(c,list,box,live,cur);return;}
     var pill='display:inline-flex;align-items:center;gap:6px;padding:.3em .85em;border-radius:'+c.radius+'px;border:1px solid '+c.chipLine+';background:'+c.chip+
       ';color:'+c.text+';cursor:pointer;font:inherit;line-height:1.3;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;';
     var on='background:'+c.on+';border-color:'+c.on+';color:'+c.onText+';';

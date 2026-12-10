@@ -28,5 +28,6 @@
       U.pfSeg(pop,'Caption under the number',[['of','of N sensors'],['none','None']],'cap');
       U.pfCheck(pop,'Grey out the states that have none','quiet');
       U.pfSelect(U.pop,'Box height',[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']],'boxH');
+      U.pfSelect(U.pop,'Boxes',[['','Filled with the status colour'],['line','Cards with a coloured top line']],'bstyle');
     });
   }

@@ -3471,6 +3471,7 @@ try{
     return o;
   }
   var SSHOWS=[['counts','Counts of sensors by state'],['devices','One tile per device'],['groups','One tile per group']], SORDERS=[['worst','Worst first'],['name','By name']];   /* 1.26.0 */
+  var SBSTY=[['','Filled with the status colour'],['line','Cards with a coloured top line']];   /* 2.29.0 */
   var SBOXH=[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']];
   function statusCss(S,cls,L){
     var r='.'+cls, c=gFrameCss({engine:'ring'},cls,L), muted=(L.muted||L.headColor), fillA=(L.cardA==null?100:L.cardA),
@@ -3486,6 +3487,12 @@ try{
     c.push(r+' .stile .sn{font-family:'+familyStack(L.font)+';font-weight:600;font-size:30px;font-size:clamp(16px,min(30cqh,calc(40cqw / var(--n,4))),72px);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;}');
     c.push(r+' .stile .sc{font-family:'+familyStack(L.font)+';font-size:11px;font-size:clamp(9px,min(6cqh,calc(11cqw / var(--n,4))),14px);line-height:1.15;opacity:.85;white-space:normal;max-width:100%;}');
     c.push(r+' .stile.q0{background:'+q0+';color:'+muted+';}');
+    if(S.bstyle==='line'){   /* 2.29.0: a card in the look's colours with the status colour as a line along its top (the owner's Sensor overview mockup) */
+      var lt=(String(L.text).charAt(0)==='#')?L.text:'#1F2937';
+      c.push(r+' .stile{background:'+hexA(lt,.06)+';color:'+L.text+';box-shadow:inset 0 3px 0 var(--bg);align-items:flex-start;text-align:left;padding:'+fpx(8)+' '+fpx(14)+';}');
+      c.push(r+' .stile .sl{color:'+muted+';font-weight:500;}');
+      c.push(r+' .stile.q0{background:'+hexA(lt,.04)+';box-shadow:inset 0 3px 0 '+hexA(lt,.2)+';}');
+    }
     c.push(r+' .snone{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:'+muted+';font-size:13px;}');
     /* 1.26.0: one tile per device or group: name and its worst state, as many columns as fit */
     c.push(r+' .sbody.sgrid{grid-template-columns:repeat(auto-fill,minmax('+fpx(150)+',1fr));grid-auto-rows:'+(SBH?fpx(SBH):'minmax('+fpx(52)+',1fr)')+';align-content:start;overflow:hidden;}');
@@ -7624,6 +7631,7 @@ try{
         pop.appendChild(h('div','pf-h','Caption under the number'));
         var cg=grPicGrid('scap',function(){return SC.cap;},function(v){SC.cap=v;},null,obDo);pop.appendChild(cg);OB.syncs.push(function(){cg.syncPick();});
         pfSel(pop,'Box height',function(){return SC.boxH||'';},function(v){if(v)SC.boxH=v;else delete SC.boxH;},SBOXH);
+        pfSel(pop,'Boxes',function(){return SC.bstyle||'';},function(v){if(v)SC.bstyle=v;else delete SC.bstyle;},SBSTY);
       }));
     }else if(TYPE==='tile'){
       var fam_=tlFam();
@@ -8856,6 +8864,7 @@ try{
     });
     st1.appendChild(inChk('Grey out a tile with nothing in it (except Up)',function(){return !!SC.quiet;},function(v){SC.quiet=v;}));
     st1.appendChild(inSel('Box height',function(){return SC.boxH||'';},function(v){if(v)SC.boxH=v;else delete SC.boxH;},SBOXH));
+    st1.appendChild(inSel('Boxes',function(){return SC.bstyle||'';},function(v){if(v)SC.bstyle=v;else delete SC.bstyle;},SBSTY));
     st1.appendChild(inPick('Caption under the number','scap',function(){return SC.cap;},function(v){SC.cap=v;}));
     var st2=section('Which sensors');secIf(st2,isStatus);
     st2.appendChild(inText('Only sensors with this tag',function(){return SC.reqTag;},function(v){SC.reqTag=v;},'for example: bandwidthsensor'));

@@ -11,6 +11,7 @@ module.exports={
     cap:['enum',['of','none']],
     quiet:['bool'],
     boxH:['enum',['','small','medium','large'],null,''],
+    bstyle:['enum',['','line'],null,''],   /* 2.29.0: '' filled boxes, 'line' cards with a coloured top line */
     show:['enum',['counts','devices','groups']],
     order:['enum',['worst','name']],
     calm:['bool']

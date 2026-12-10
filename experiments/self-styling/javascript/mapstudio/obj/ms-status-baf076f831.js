@@ -393,6 +393,12 @@ window.__MSK["status"]=function(ITEMID,ED){
     c.push(r+' .stile .sn{font-family:'+familyStack(L.font)+';font-weight:600;font-size:30px;font-size:clamp(16px,min(30cqh,calc(40cqw / var(--n,4))),72px);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;}');
     c.push(r+' .stile .sc{font-family:'+familyStack(L.font)+';font-size:11px;font-size:clamp(9px,min(6cqh,calc(11cqw / var(--n,4))),14px);line-height:1.15;opacity:.85;white-space:normal;max-width:100%;}');
     c.push(r+' .stile.q0{background:'+q0+';color:'+muted+';}');
+    if(S.bstyle==='line'){   /* 2.29.0: a card in the look's colours with the status colour as a line along its top (the owner's Sensor overview mockup) */
+      var lt=(String(L.text).charAt(0)==='#')?L.text:'#1F2937';
+      c.push(r+' .stile{background:'+hexA(lt,.06)+';color:'+L.text+';box-shadow:inset 0 3px 0 var(--bg);align-items:flex-start;text-align:left;padding:'+fpx(8)+' '+fpx(14)+';}');
+      c.push(r+' .stile .sl{color:'+muted+';font-weight:500;}');
+      c.push(r+' .stile.q0{background:'+hexA(lt,.04)+';box-shadow:inset 0 3px 0 '+hexA(lt,.2)+';}');
+    }
     c.push(r+' .snone{grid-column:1/-1;display:flex;align-items:center;justify-content:center;color:'+muted+';font-size:13px;}');
     /* 1.26.0: one tile per device or group: name and its worst state, as many columns as fit */
     c.push(r+' .sbody.sgrid{grid-template-columns:repeat(auto-fill,minmax('+fpx(150)+',1fr));grid-auto-rows:'+(SBH?fpx(SBH):'minmax('+fpx(52)+',1fr)')+';align-content:start;overflow:hidden;}');
@@ -455,6 +461,7 @@ window.__MSK["status"]=function(ITEMID,ED){
 
   function anyClassOf(m){return 'pany_'+slugOf(m.name);}
   function tClassOf(S){return 'ptl_'+slugOf(S.name);}
+  function hexA(c,a){var x=String(c).replace('#','');if(x.length!==6)return c;return 'rgba('+parseInt(x.substr(0,2),16)+','+parseInt(x.substr(2,2),16)+','+parseInt(x.substr(4,2),16)+','+a+')';}
   function readableOn(hex){var x=String(hex||'#000000').replace('#',''),r=parseInt(x.substr(0,2),16)||0,g=parseInt(x.substr(2,2),16)||0,b=parseInt(x.substr(4,2),16)||0;return (0.299*r+0.587*g+0.114*b)< 150?'#FFFFFF':'#0F172A';}
 var ids=['txt','nowrap','liveedit','fam','loadfont','size','unit','weight','spacing','italic','upper','underline','talign',
 'color','bg','usebg','bgalpha','lw','lh','padx','pady','radius','bwidth','bcolor','shadow','shx','shy','shb',
@@ -578,7 +585,7 @@ function hex(v){
    }
    };
   var BASECLS=["map_object","map_graph","pst_sensor_status"];
-  var SPEC={"site":["bool",null,null,true],"tiles":["list",["up","warning","down","ack","paused","unusual","unknown","total","pctup"]],"cap":["enum",["of","none"]],"quiet":["bool"],"boxH":["enum",["","small","medium","large"],null,""],"show":["enum",["counts","devices","groups"]],"order":["enum",["worst","name"]],"calm":["bool"]};
+  var SPEC={"site":["bool",null,null,true],"tiles":["list",["up","warning","down","ack","paused","unusual","unknown","total","pctup"]],"cap":["enum",["of","none"]],"quiet":["bool"],"boxH":["enum",["","small","medium","large"],null,""],"bstyle":["enum",["","line"],null,""],"show":["enum",["counts","devices","groups"]],"order":["enum",["worst","name"]],"calm":["bool"]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Minimal dark","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -1955,6 +1962,7 @@ function hex(v){
       U.pfSeg(pop,'Caption under the number',[['of','of N sensors'],['none','None']],'cap');
       U.pfCheck(pop,'Grey out the states that have none','quiet');
       U.pfSelect(U.pop,'Box height',[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']],'boxH');
+      U.pfSelect(U.pop,'Boxes',[['','Filled with the status colour'],['line','Cards with a coloured top line']],'bstyle');
     });
   }
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */
