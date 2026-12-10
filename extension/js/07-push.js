@@ -61,7 +61,8 @@ try{
     box.className=PRES.state==='warn'?'err':PRES.state;
     box.querySelector('b').textContent=PRTITLE[PRES.what][PRES.state];
     box.querySelector('span').textContent=PRES.text||'';
-    box.querySelector('small').textContent=PRES.tip||'';
+    var ed=(PRES.what==='push'&&(PRES.state==='ok'||PRES.state==='warn'))?'You can also change the objects on the map itself: open the map in PRTG with View Map, point to an object and press its gear. Changes there are saved for everyone.':'';   /* 2.31.0 (owner) */
+    box.querySelector('small').textContent=(PRES.tip||'')+((PRES.tip&&ed)?' ':'')+ed;
     box.hidden=false;
   }
   function result(what,state,text,tip){

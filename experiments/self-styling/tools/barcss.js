@@ -10,6 +10,7 @@ const PCSS=[
  '.t i{font-style:normal;font-size:10px}',
  '.t:disabled{opacity:.45;cursor:default;background:transparent;color:#1d2433}',
  '.st{padding:0 6px;font-size:11.5px;color:#6c7183;white-space:nowrap}.st.ok{color:#1E7B34}.st.err{color:#B42318;cursor:pointer}',
+ '.lv{flex:0 1 auto;min-width:0;padding:0 4px;font-size:11px;color:#6c7183;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',   /* 2.31.0: Editing live map */
  '.t.x{font-size:18px;padding:0 8px;color:#5F6674}',
  '.sep{width:1px;height:20px;background:#DDE1E8;margin:0 4px}',
  '.lab{display:inline-flex;align-items:center;gap:4px}.lab>b{font-size:10.5px;font-weight:500;color:#6c7183}',

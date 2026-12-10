@@ -373,6 +373,8 @@
         closePops();change();sync();
       });
       if(!pub)check(r1,'Show the gear on public links','publicGear','Allow styling on public links (changes stay on their screen)');
+      /* 2.31.0 (owner): say that this is the real map, so a change here is a change for everyone (not on a public link: there it stays on that screen) */
+      if(!pub){var lv=el('span','lv','Editing live map · changes save for everyone');lv.title='This is the map itself, not a copy: what you change here is saved on PRTG for everyone who opens it. Map Studio can open the map too.';r1.appendChild(lv);}
       stEl=el('span','st');stEl.setAttribute('aria-live','polite');r1.appendChild(stEl);
       stEl.addEventListener('click',function(){if(R.err){R.err=null;saveNow();}});   /* after a refusal: try again */
       var x=el('button','t x','×');x.type='button';x.title='Close';r1.appendChild(x);
