@@ -2076,8 +2076,11 @@ function hex(v){
   function siteDevShow(t,name,tag){
     var a=root.querySelector('a.pst');
     siteLoad(null);(SITE.shown||(SITE.shown={}))[root.id]=SITE.id;
-    if(a&&!SF.dev0)SF.dev0={title:a.getAttribute('title'),dot:a.getAttribute('data-original-title'),href:a.getAttribute('href')};
+    if(!SF.dev0)SF.dev0={title:a&&a.getAttribute('title'),dot:a&&a.getAttribute('data-original-title'),href:a&&a.getAttribute('href'),cls:root.className};
     siteTarget(t?{id:t.id,st:t.st}:{id:'0',st:0});
+    /* a device or a group (Root) gets PRTG's has... classes, several at once (hasgreen hasred): all of them give way to the one state class
+       of the device shown (measured on the lab PRTG: Root's map_objectstate_hasred stayed and coloured an Up device red) */
+    root.className=SF.dev0.cls.replace(/(^|\s)map_objectstate_\w+/g,'')+' map_objectstate_sens'+(t?(STSUF[t.st]||'x'):'x');
     if(a&&t){a.setAttribute('title',t.name);if(a.hasAttribute('data-original-title'))a.setAttribute('data-original-title',t.name);if(SF.dev0&&SF.dev0.href!=null)a.setAttribute('href','/device.htm?id='+encodeURIComponent(t.id));}
     siteNote('');SF.on=SITE.id;SF.tid=t?t.id:'0';SF.dtag=tag;SF.sig='dev|'+SITE.id+'|'+tag;siteTitle(null);siteRedraw();
     var b=root.querySelector('.pst-b');if(b){if(t)b.removeAttribute('data-none');else b.setAttribute('data-none','No '+tag+' in '+(name||'this site'));}
@@ -2086,6 +2089,7 @@ function hex(v){
   function siteDevBack(){
     var a=root.querySelector('a.pst'), d=SF.dev0, b=root.querySelector('.pst-b');
     if(a&&d)[['title',d.title],['data-original-title',d.dot],['href',d.href]].forEach(function(p){if(p[1]==null)a.removeAttribute(p[0]);else a.setAttribute(p[0],p[1]);});
+    if(d&&d.cls!=null)root.className=d.cls;
     if(b)b.removeAttribute('data-none');root.removeAttribute('data-mssdev');SF.dtag='';
   }
   /* PRTG's own plugins started again with other JSON (as the Gauge does for its main channel) */
