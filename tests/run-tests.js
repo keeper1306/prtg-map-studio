@@ -1112,7 +1112,7 @@ async function waitForServer() {
       out.rowsSample = (($('pushlist').textContent.match(/\(sample: no sensor chosen\)/g)) || []).length;
       out.go0 = $('pushgo').disabled;
       $('dundo').click(); await wait(800);   /* the canvas changes under the review */
-      out.go1 = $('pushgo').disabled; out.stale = !!document.querySelector('#pushlist .pstale');
+      out.go1 = $('pushgo').disabled; out.why = $('pushgo').title; out.stale = !!document.querySelector('#pushlist .pstale');
       $('dredo').click(); await wait(800);
       const b = document.querySelector('#pushnotes .pstand button'); if (b) b.click(); await wait(400);
       const sel = DASHAPI.selected(); out.assigned = !!sel && sb.some((r) => r.id === sel.id); out.tree = !($('dtree') || { classList: { contains: () => true } }).classList.contains('folded');
@@ -1121,7 +1121,7 @@ async function waitForServer() {
     check('2.25.3: layout preview and result count alike; chip and Review count stand-ins alike, by canvas name, each opening its object; a changed canvas marks the review out of date',
       !!pvN && !!toN && pvN[1] === toN[1] && pvN[2] === toN[2] &&
       u253.open > 0 && u253.open === u253.standin + u253.root && u253.names === u253.standin && u253.rootNames === u253.root && u253.rowsSample === u253.standin && !u253.namesFile && !u253.fileNames &&
-      u253.go0 === false && u253.go1 === true && u253.stale && u253.assigned, Object.assign({ note: u250.pv.note, toast: u250.toast }, u253));
+      u253.go0 === false && u253.go1 === true && u253.why === 'Press Review first' && u253.stale && u253.assigned, Object.assign({ note: u250.pv.note, toast: u250.toast }, u253));
 
     /* 2.18.0: the All maps template: a title and a Map directory as cards, each card with a sketch, in the template's look */
     const u218 = await page.evaluate(async () => {

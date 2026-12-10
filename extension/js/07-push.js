@@ -4153,7 +4153,7 @@ try{
     if(!S.reviewed||S.busy||box.hidden||!window.DASHAPI||!DASHAPI.pushItems)return;
     var c=classify(plan()), rm=removeTicked()&&c.removed.length>0;
     if(sig(c,rm)===S.reviewed)return;
-    S.reviewed=null;goOff();box.classList.add('stale');
+    S.reviewed=null;S.cls=null;goOff();box.classList.add('stale');   /* S.cls too: Publish then says "Press Review first" */
     var p=document.createElement('p');p.className='psum pstale';p.textContent='The canvas changed since this review, so this list may be out of date. Press Review again to see what Publish will do.';
     box.insertBefore(p,box.firstChild);
     updateButtons();
