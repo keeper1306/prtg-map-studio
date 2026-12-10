@@ -13,7 +13,8 @@
   var SITE=TOPW.__mssite||(TOPW.__mssite={id:'',name:'',subs:[],cache:{}});
   if(!SITE.cache)SITE.cache={};if(!SITE.subs)SITE.subs=[];
   var SF={orig:null,title:null,on:'',sig:'',seq:0,busy:false,tid:'',o0:null,mt:'',lt:0};
-  var SENS=(typeof SITESENS!=='undefined'&&SITESENS);   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
+  var SENS=(typeof SITESENS!=='undefined'&&SITESENS);
+  var SDEV=(typeof SITEDEV!=='undefined'&&SITEDEV);   /* 2.33.0: a Device picture shows the device with its tag (stag) in the site */   /* 2.22.0: an object on one sensor (Gauge, Tile, Graph, Industrial) shows the same sensor in the site */
   /* 2.31.2: !!document.defaultView: after PRTG's reload of the map the old page is still on the picker's list (its nodes still count as
      connected in their own document) but has no window; its calls never finish, and the new page waited on them through the shared cache */
   function siteOk(){return !!document.defaultView&&!(typeof ED==='object'&&ED)&&!inPreview()&&!inDesigner()&&location.protocol!=='about:'&&!!TOPW.fetch;}   /* 2.20.1: public links too (owner's request) */
@@ -123,6 +124,7 @@
     if(SF.orig&&cs.length===SF.orig.length)cs.forEach(function(c,i){c.nodeValue=SF.orig[i];});
     var had=SF.o0&&SF.tid;
     if(SF.o0)siteTarget(null);
+    if(SDEV)siteDevBack();
     SF.on='';SF.sig='';SF.tid='';siteTitle(null);siteRedraw();
     if(had)plugBack();
   }
@@ -152,6 +154,36 @@
     /* 2.23.2: another sensor's lines as plain text; its own lines back as PRTG first filled them */
     HID.forEach(function(h){[].forEach.call(root.querySelectorAll(h[0]),function(n,i){if(t)n.textContent=t[h[1]]==null?'':String(t[h[1]]);else n.innerHTML=o.hid[h[1]+i]||'';});});
     delete root.__gfull;
+  }
+  /* 2.33.0 (owner): a Device picture follows the Site picker by a PRTG tag. PRTG cannot say which device in a site is "the firewall",
+     so the picture carries a tag (its gear) and shows the site's device with that tag; of several, the one in the worst state, then
+     by name. No such device: the grey picture with "No <tag> in <site>". The name, its tooltip and its link follow the device. */
+  function siteDevTag(c){var m=/[^\s,;()]+/.exec(String((c&&c.stag)||''));return m?m[0].slice(0,40):'';}
+  var DEVRANK={5:9,14:8,13:7,4:6,10:5,1:4,2:4,6:4,7:2,8:2,9:2,11:2,12:2,3:1};
+  function siteDevFind(id,tag){
+    var u='/api/table.json?content=devices&id='+encodeURIComponent(id)+'&columns=objid,device,status_raw&count=2500&filter_tags='+encodeURIComponent('@tag('+tag+')');
+    return siteGet(u).then(function(b){
+      var L=(JSON.parse(b||'{}').devices||[]).filter(function(x){return x&&x.objid!=null;}), best=null;
+      L.forEach(function(x){var r=DEVRANK[x.status_raw]||3, n=siteText(x.device_raw!=null?x.device_raw:x.device);
+        if(!best||r>best.r||(r===best.r&&n.localeCompare(best.name)<0))best={r:r,id:String(x.objid),st:x.status_raw,name:n};});
+      if(best)best.n=L.length;
+      return best;
+    });
+  }
+  function siteDevShow(t,name,tag){
+    var a=root.querySelector('a.pst');
+    siteLoad(null);(SITE.shown||(SITE.shown={}))[root.id]=SITE.id;
+    if(a&&!SF.dev0)SF.dev0={title:a.getAttribute('title'),dot:a.getAttribute('data-original-title'),href:a.getAttribute('href')};
+    siteTarget(t?{id:t.id,st:t.st}:{id:'0',st:0});
+    if(a&&t){a.setAttribute('title',t.name);if(a.hasAttribute('data-original-title'))a.setAttribute('data-original-title',t.name);if(SF.dev0&&SF.dev0.href!=null)a.setAttribute('href','/device.htm?id='+encodeURIComponent(t.id));}
+    siteNote('');SF.on=SITE.id;SF.tid=t?t.id:'0';SF.dtag=tag;SF.sig='dev|'+SITE.id+'|'+tag;siteTitle(null);siteRedraw();
+    var b=root.querySelector('.pst-b');if(b){if(t)b.removeAttribute('data-none');else b.setAttribute('data-none','No '+tag+' in '+(name||'this site'));}
+    root.setAttribute('data-mssdev',t?(t.n>1?t.n+' devices tagged '+tag+' in '+name+': the worst shows':'tagged '+tag):'none');
+  }
+  function siteDevBack(){
+    var a=root.querySelector('a.pst'), d=SF.dev0, b=root.querySelector('.pst-b');
+    if(a&&d)[['title',d.title],['data-original-title',d.dot],['href',d.href]].forEach(function(p){if(p[1]==null)a.removeAttribute(p[0]);else a.setAttribute(p[0],p[1]);});
+    if(b)b.removeAttribute('data-none');root.removeAttribute('data-mssdev');SF.dtag='';
   }
   /* PRTG's own plugins started again with other JSON (as the Gauge does for its main channel) */
   function plugStart(txts){
@@ -194,7 +226,16 @@
     if(!siteOk()||!document.documentElement.contains(root))return;
     var c=siteCfg(), id=siteId(), name=SITE.name, seq=++SF.seq;
     if(!id||c.site===false){siteRestore();return;}
+    if(SDEV&&!siteDevTag(c)){siteRestore();return;}   /* no tag: always its own device */
     if(SF.on!==id&&(SITE.shown||{})[root.id]!==id)siteLoad(name);   /* PRTG's reload of the map: the same site as before, no label */
+    if(SDEV){
+      var tag=siteDevTag(c);
+      siteDevFind(id,tag).then(function(t){
+        if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
+        siteDevShow(t,name,tag);
+      },function(e){siteFail(seq,'The devices of '+name+' could not be read from PRTG ('+String(e&&e.message||e)+'). This shows its own device.');});
+      return;
+    }
     siteMapTag().then(function(mt){
       if(seq!==SF.seq||siteId()!==id||!document.documentElement.contains(root))return;
       SF.mt=mt;
@@ -237,6 +278,7 @@
     if(SF.busy||!siteOk())return;
     var c=siteCfg();
     if(SF.on&&(c.site===false||!siteId())){setTimeout(siteRestore,0);return;}
+    if(SDEV){var tg=siteDevTag(c);if(SF.on&&!tg){setTimeout(siteRestore,0);return;}if(siteId()&&c.site!==false&&tg&&tg!==SF.dtag)setTimeout(siteRun,0);return;}
     if(siteId()&&c.site!==false){var tid=SENS?SF.tid:siteId();if(SENS&&!tid){setTimeout(siteRun,0);return;}var tp=siteTemplates(c,tid), u=[];if(tp)tp.forEach(function(x){u=u.concat(x.urls);});if(tp&&siteId()+'|'+tid+'|'+u.join('|')!==SF.sig)setTimeout(siteRun,0);}
   };
   if(siteOk()){

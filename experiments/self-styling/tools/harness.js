@@ -17,7 +17,7 @@ const SENS=ST.map((s,i)=>({objid:2000+i,name:'Sensor '+i,sensor:'Sensor '+i,devi
   priority:3,message:'OK',group:'Group',probegroupdevice:'Probe > Group > device-'+i,basetype:'device',totalsens:3,upsens:2,downsens:i%2,warnsens:0,pausedsens:0,
   unusualsens:0,undefinedsens:0,partialdownsens:0,downacksens:0}));
 /* 2.23.2: following the Site picker: the calls made, the map's tag filter, a failing site, a sensor text with HTML in it */
-const SITEQ=[], SITE={fail:'',mtag:'',evil:false,mtfail:false,slow:''};
+const SITEQ=[], SITE={fail:'',mtag:'',evil:false,mtfail:false,slow:'',devnone:false};
 function tableJson(attrs){
   const content=(/content=['"](\w+)['"]/.exec(attrs)||[])[1]||'sensors';
   if(SITE.evil&&content==='sensors')return JSON.stringify({sensors:SENS.map(s=>Object.assign({},s,{message:'<img src=x onerror="window.top.__pwn=1">bad',lastcheck:'<img src=x onerror="window.top.__pwn=2">12/9/2026 [5 s ago]'}))});
@@ -104,6 +104,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       SITEQ.push(u.search);
       if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
       if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));   /* 2.31.2: a site PRTG is slow to answer */
+      if(SITE.devnone&&u.searchParams.get('content')==='devices')return r.fulfill({contentType:'application/json',body:'{"devices":[]}'});   /* 2.33.0: no device with the tag */
       if(SITE.list401&&/^(groups|probes)$/.test(u.searchParams.get('content')||''))return r.fulfill({status:401,body:'no'});
       return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
     }
@@ -400,7 +401,25 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
   }
   /* 10 (2.23.2): an object that follows the Site picker. The picker is stood in for by setting the site on the top page and calling
      the followers, as types/site does */
-  if(/function siteRun\(/.test(raw+fs.readdirSync(path.join(__dirname,'..','javascript','mapstudio','obj')).filter(f=>f.startsWith('ms-'+TYPE+'-')).map(f=>fs.readFileSync(path.join(__dirname,'..','javascript','mapstudio','obj',f),'utf8')).join(''))){
+  /* 2.33.0: a Device picture follows the site only by a tag (below), so the general checks are not for the Icon */
+  if(TYPE==='icon'){
+    const pick=async(id,name)=>{await p.evaluate(([id,name])=>{const S=window.__mssite;S.id=id;S.name=name;S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});},[id,name]);await p.waitForTimeout(900);};
+    const dv=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), a=r.querySelector('a.pst'), b=r.querySelector('.pst-b');
+      return {oid:r.getAttribute('objectid'),title:a&&a.getAttribute('title'),href:a&&a.getAttribute('href'),name:(r.querySelector('.pst-n')||{}).textContent,none:b&&b.getAttribute('data-none'),after:b?getComputedStyle(b,'::after').content:''};});
+    reset();await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    SITEQ.length=0;await pick('9001','Site one');const d0=await dv();
+    check('Device picture without a tag: keeps its own device when a site is picked, asks PRTG nothing',d0.oid==='50'&&SITEQ.filter(q=>/content=devices/.test(q)).length===0,{d0,q:SITEQ});
+    await pick('','');
+    reset("<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify({style:'device',dp:'firewall',text:'both',npos:'below',stag:'firewall'}))+"'></i>");
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(900);const own=await dv();
+    SITEQ.length=0;await pick('9001','Site one');const d1=await dv(), q1=SITEQ.filter(q=>/content=devices/.test(q)&&/id=9001/.test(q)&&/filter_tags=%40tag\(firewall\)/.test(q));
+    check('Device picture tagged firewall: shows the site’s device with that tag, worst first (name, link, target) ('+d1.name+')',q1.length===1&&d1.oid!=='50'&&/^device-\d$/.test(d1.name||'')&&d1.href==='/device.htm?id='+d1.oid&&d1.title===d1.name,{d1,q1});
+    SITE.devnone=true;await pick('9002','Site two');const d2=await dv();SITE.devnone=false;
+    check('Device picture: no device with the tag in the site: grey, "No firewall in Site two"',d2.oid==='0'&&d2.none==='No firewall in Site two'&&/No firewall in Site two/.test(d2.after),d2);
+    await pick('','');const d3=await dv();
+    check('Device picture: Default view gives its own device back (target, name, link)',d3.oid===own.oid&&d3.title===own.title&&d3.href===own.href&&!d3.none,{own,d3});
+  }
+  if(TYPE!=='icon'&&/function siteRun\(/.test(raw+fs.readdirSync(path.join(__dirname,'..','javascript','mapstudio','obj')).filter(f=>f.startsWith('ms-'+TYPE+'-')).map(f=>fs.readFileSync(path.join(__dirname,'..','javascript','mapstudio','obj',f),'utf8')).join(''))){
     const pick=async(id,name)=>{await p.evaluate(([id,name])=>{const S=window.__mssite;S.id=id;S.name=name;S.map='2252';S.cache={};S.subs.forEach(s=>{try{s.f();}catch(e){}});},[id,name]);await p.waitForTimeout(900);};
     const look=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), n=r.querySelector('.mss-note'), t=r.querySelector('.gtitle');
       const hid=[].map.call(r.querySelectorAll('.tmsg,.eqs-msg,.tlu-lc,.eqs-lc'),e=>({imgs:e.querySelectorAll('img').length,text:e.textContent}));

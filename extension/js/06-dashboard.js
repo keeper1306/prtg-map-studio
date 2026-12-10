@@ -2376,9 +2376,11 @@ try{
       {t:'status',cell:[5,2,19,2],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['up','warning','down','paused'],cap:'of',showTitle:false,bstyle:'line'}},
       {t:'donut',cell:[5,4,8,5],label:'Sensor states (a probe or group)',cfg:{showTitle:true,title:'Sensor states'}},
       {t:'sunburst',cell:[13,4,11,5],label:'Sensor hierarchy (a probe or group)',cfg:{showTitle:true,title:'Sensor hierarchy'}},
-      {t:'text',cell:[5,9,8,1],cfg:{kind:'plain',txt:'Device status',size:16}}]
-      .concat([['Core switch','switch-fabric'],['Firewall','firewall'],['Server','rack3'],['Access point','access-point']].map(function(d,k){
-        return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below'}};}))
+      /* 2.33.0: the section is a card like the others (a Banner text takes the look's card), its title at the top left; the pictures lie on it */
+      {t:'text',cell:[5,9,8,5],cfg:{kind:'banner',txt:'Device status',size:16,align:'left',valign:'top'}}]
+      /* 2.33.0: each picture follows the chosen site by a PRTG tag (the site's device with that tag, the worst of several) */
+      .concat([['Core switch','switch-fabric','switch'],['Firewall','firewall','firewall'],['Server','rack3','server'],['Access point','access-point','accesspoint']].map(function(d,k){
+        return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device; in a site: tagged '+d[2]+')',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below',stag:d[2]}};}))
       .concat([{t:'table',cell:[13,9,11,5],label:'Sensor readings (a probe or group)',cfg:{cols:['sensor','device','group','status','lastvalue'],count:8,showTitle:true,title:'Sensor readings'}}])},
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[

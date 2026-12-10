@@ -5725,6 +5725,7 @@ try{
         c.push(r0+' .dp-art{filter:grayscale(1)!important;opacity:.4;}');
         c.push(r0+' .dp-b,'+r0+' .gl,'+r0+' .pst-n,'+r0+' .pst-w{display:none!important;}');
         c.push(r0+' .pst-b::after{content:"Choose a device";color:'+muted+';font-size:.86em;font-style:italic;white-space:nowrap;}');
+        c.push(r0+' .pst-b[data-none]::after{content:attr(data-none);}');   /* 2.33.0: following the site by a tag, and the site has no such device */
       }
       if(st.id==='tile'){c.push(r+' .gl{stroke:var(--ci);}');c.push(r+' .ic-tile{fill:var(--t);stroke:var(--tb);stroke-width:1.5;}');}
     }

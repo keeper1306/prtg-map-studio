@@ -180,7 +180,7 @@ function buildKit(t){
     '  var M0='+JSON.stringify(M0,null,1).replace(/\n\s*/g,'\n   ')+';\n  var BASECLS='+JSON.stringify(BASECLS)+';\n  var SPEC='+spec+';\n  var LOOKNAMES='+JSON.stringify(looks)+';\n'+
     common('core','kit')+(T.extra?read('types/'+t+'/'+T.extra):'')+common('save','sizer','bar','kitbar')+
     /* 2.19.0: the types that follow the Site picker (and list the sensors behind a number when T.site is 'drill') */
-    (T.site?'  var DRILLON='+(T.site==='drill')+';\n'+(T.site==='sensor'?'  var SITESENS=true;\n':'')+common('site'):'')+read('types/'+t+'/menus.js')+common('tail');
+    (T.site?'  var DRILLON='+(T.site==='drill')+';\n'+(T.site==='sensor'?'  var SITESENS=true;\n':'')+(T.site==='device'?'  var SITEDEV=true;\n':'')+common('site'):'')+read('types/'+t+'/menus.js')+common('tail');
   js=finish(js);
   /* the escaping and the designer-safe spacing must not change what the copied code does: run the finished copy in Node and
      compare what it builds with Map Studio's own file, for the default and for each look */

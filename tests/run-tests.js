@@ -1281,6 +1281,16 @@ async function waitForServer() {
         table: rd('table').indexOf('tLoad(') > -1 };
     })();
     check('2.31.2: device picture on Root says Choose a device; 8 site followers show Loading', u312.choose && u312.follow === 7 && u312.table, u312);
+    /* 2.33.0 (owner): the Multi-site overview's device pictures follow the site by a tag, and the Device status section is a card */
+    const u330 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      DASHAPI.applyTemplate('Multi-site overview'); await wait(2000);
+      const it = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl);
+      return { tags: it.filter((i) => i.p.tpl === 'icon').map((i) => (i.p.cfg || {}).stag).join(','),
+        card: it.filter((i) => i.p.tpl === 'text').map((i) => (i.p.cfg || {}).kind + ':' + i.w + 'x' + i.h).join(',') };
+    });
+    check('2.33.0: Multi-site overview: device pictures tagged switch, firewall, server, accesspoint; Device status is a card', u330.tags === 'switch,firewall,server,accesspoint' && /^banner:/.test(u330.card), u330);
     /* 2.32.0 (owner): Look has its own button in the right bar, and its panel starts with the dividing lines (greyed until a layout
        has cells); with a template's layout, ticking it adds the lines */
     const u320 = await page.evaluate(async () => {
