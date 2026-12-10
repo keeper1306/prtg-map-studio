@@ -1341,7 +1341,7 @@ body:not(.dash) #dfbar{display:none !important}   /* 1.29.1: the canvas bar neve
 #dlaypop .ly-t{border:2px solid var(--bd-g20);border-radius:8px;padding:2px;background:var(--bg-f4f6f9);cursor:pointer;line-height:0;overflow:hidden}   /* 1.29.1: its picture made the panel scroll sideways */
 #dlaypop .ly-t:hover{border-color:var(--bd-9bd0e8)}
 #dlaypop .ly-t.on{border-color:var(--bd-cyan);background:var(--bg-e6f3fa)}
-#dlaypop .ly-t svg{width:100%;height:auto}
+#dlaypop .ly-t svg{width:100%;height:auto}#dlaypop .ly-t img.ly-pic{display:block;width:100%;height:auto;aspect-ratio:112/64;border-radius:5px}   /* 2.30.0: the templates' own pictures */
 /* 1.5.70: the slim bar on the right of the Map designer, and the panel that slides out of it over the canvas */
 #drail{display:none}
 body.dash main{grid-template-columns:350px minmax(0,1fr) auto 60px}
@@ -2972,5 +2972,6 @@ body[data-dstep="pub"] #dpane-pub{padding-bottom:40px}
 <script src="js/09-objects.js" defer></script>
 <script src="js/10-dashtabs.js" defer></script>
 <script src="js/11-start.js" defer></script>
+<script src="js/12-tmplpics.js" defer></script>
 </body>
 </html>

@@ -2368,16 +2368,33 @@ try{
         ['Distribution 1','switch',5,8],['Distribution 2','switch',12,8],['Distribution 3','switch',19,8],
         ['Access switch','switch-compact',4,11],['Wireless','access-point',8,11],['Servers','rack3',12,11],['Branch office','building',16,11],['Campus','buildings3',20,11]]
         .map(function(d){return {t:'icon',cell:[d[2]+1,d[3],2,2],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'name',npos:'below'}};}))},   /* 2.27.0: the name under the picture, the object as wide as the picture, so the lines meet the pictures */
+    /* 2.30.0: the owner's Sensor overview mockup: a Group index sidebar, a banner with the chosen site, state cards, donut, sunburst, devices and sensors.
+       Everything but the device pictures follows the site picked in the sidebar. */
+    {name:'Sensor overview',about:'Pick a site on the left, see its sensors',look:'Dashboard dark',slots:[
+      {t:'site',cell:[0,0,5,14],label:'Sites and groups (picks the site the others show)',cfg:{style:'index',label:'Sites and groups',src:'top'}},
+      {t:'site',cell:[5,0,19,2],label:'Banner: the site being shown',cfg:{style:'banner',label:'Sensor overview'}},
+      {t:'status',cell:[5,2,19,2],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['up','warning','down','paused'],cap:'of',showTitle:false,bstyle:'line'}},
+      {t:'donut',cell:[5,4,8,5],label:'Sensor states (a probe or group)',cfg:{showTitle:true,title:'Sensor states'}},
+      {t:'sunburst',cell:[13,4,11,5],label:'Sensor hierarchy (a probe or group)',cfg:{showTitle:true,title:'Sensor hierarchy'}},
+      {t:'text',cell:[5,9,8,1],cfg:{kind:'plain',txt:'Device status',size:16}}]
+      .concat([['Core switch','switch-fabric'],['Firewall','firewall'],['Server','rack3'],['Access point','access-point']].map(function(d,k){
+        return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device)',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below'}};}))
+      .concat([{t:'table',cell:[13,9,11,5],label:'Sensor readings (a probe or group)',cfg:{cols:['sensor','device','group','status','lastvalue'],count:8,showTitle:true,title:'Sensor readings'}}])},
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
       TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
       {t:'mapdir',cell:[0,1,24,13],cfg:{style:'cards',title:''}}]}
   ];
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
+  var TPICS={'NOC wallboard':'noc','Network sunburst':'sunburst','Server and virtualization':'servers','Data center environment':'datacenter','Process overview (OT)':'process',
+    'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
+    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Sensor overview':'sensorov','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
+    var pic=TPICS[T.name], P=(typeof MSTMPLPICS==='object'&&MSTMPLPICS)||{};   /* 2.30.0: the owner's template previews (extension/img/tmpl, 12-tmplpics.js) */
+    if(pic&&P[pic])w.firstChild.innerHTML='<img class="ly-pic" alt="" src="'+P[pic]+'">';
     return w;
   }
   function tmplBlock(pop){
