@@ -2408,10 +2408,13 @@ try{
     TEMPLATES.forEach(function(T){grid.appendChild(tmplCard(T));});
     g.appendChild(grid);pop.appendChild(g);
   }
-  function tmplApply(T){
-    if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
+  /* 3.1.0: opt (the Step by step guide): size {w,h} for the canvas first, targets[i] for slot i ({id,name,dflt}), toast instead of the template's */
+  function tmplApply(T,opt){
+    opt=opt||{};
+    if(D.items.length&&!window.confirm((opt.guide?'Put the map from the guide':'Put the template \u201C'+T.name+'\u201D')+' on the canvas instead of what is there now? Ctrl+Z brings it back.'))return false;
     var before0=committed, depth0=undoStack.length;   /* 2.26.3: the whole replacement is one Undo step (it was one per object) */
     D.items=[];D.sel=null;
+    if(opt.size&&opt.size.w>=320&&opt.size.h>=240&&(opt.size.w!==D.w||opt.size.h!==D.h)){D.w=opt.size.w;D.h=opt.size.h;var iw=document.getElementById('dw'),ih=document.getElementById('dh');if(iw)iw.value=String(D.w);if(ih)ih.value=String(D.h);applyScale();}
     D.layout={id:-1,gap:16,margin:24,custom:tmplLayout(T)};
     ADDQUIET=true;
     try{
@@ -2426,6 +2429,8 @@ try{
       /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
          one that needs a sensor keeps the stand-in sensor any new object gets */
       if(s.label&&!/\(a sensor\)/.test(s.label)&&(tplOf(s.t)||{kinds:[]}).kinds.indexOf('g')>=0){it.p.target={id:0,name:'Root'};it.p.targetDefault=true;}
+      var tg=opt.targets&&opt.targets[i];
+      if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=!!tg.dflt;}
       layPut(it,cells[i],i);made++;sid[i]=it.id;
       if(s.keep)kept.push([it,s.keep]);
     });
@@ -2439,7 +2444,9 @@ try{
     D.sel=null;renderAll();buildForm();commit();
     undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
     try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
-    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
+    if(opt.toast)toastDash(opt.toast+(miss.length?' Missing here: '+miss.join(', ')+'.':''));
+    else toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
+    return {made:made,miss:miss};
   }
   /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
   function tmplChecklist(pop){
@@ -4107,6 +4114,7 @@ try{
       if(k==='close'){emptyClosed=true;e.hidden=true;return;}
       if(k==='tmpl'){railOpen('tmpl');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
       else if(k==='want'){try{document.dispatchEvent(new CustomEvent('openwant'));}catch(x){}}   /* 2.7.0 */
+      else if(k==='guide'){try{document.dispatchEvent(new CustomEvent('openguide'));}catch(x){}}   /* 3.1.0: Step by step (13-guide.js) */
       else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
       else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}
     });
@@ -4691,6 +4699,9 @@ try{
       return null;
     }
     DASHAPI.applyTemplate=function(name){var T=TEMPLATES.filter(function(x){return x.name===name;})[0];if(T){tmplApply(T);return true;}return false;};
+    /* 3.1.0: the Step by step guide (13-guide.js): its answers as a template of its own ({name, look, slots}), applied as one Undo step */
+    DASHAPI.applyGuided=function(T,opt){var o=opt||{};o.guide=true;return tmplApply(T,o)||null;};
+    DASHAPI.mapLooks=function(){return ((window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[]).map(function(x){return {name:x.name,dark:!!x.dark,thumb:layLookThumb(x)};});};
     /* 2.23.0: Device icons: a click on a picture adds it at once (a Status icon in the Device picture style, with the object's name
        under it), at the first free spot from the top left of what is in view, so the next click puts the next one beside it */
     DASHAPI.addDevicePic=function(dp){

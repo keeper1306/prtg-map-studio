@@ -13,6 +13,8 @@ Design PRTG maps and live map objects, then publish them to your own PRTG server
 
 Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish them straight to your own PRTG server.
 
+- Step by step: answer a few questions (what the map is for, what it shows, the screen, the look) and Map Studio builds
+  the map for you, its objects already set on matching sensors.
 - Design on a canvas: layouts, ready-made templates (Multi-site overview, Network topology, NOC wallboard, data center,
   OT process overview, All maps and more) and a choice of looks, light and dark.
 - Live map objects: tables, gauges, graphs, donuts, sunbursts, status counts, tiles, a Sensor panel, Industrial (OT)
@@ -21,12 +23,15 @@ Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish 
 - A Site picker: choose a site on the PRTG map and the other objects follow it. Device pictures can follow it too, by a
   PRTG tag.
 - Draw the lines between objects in Map Studio; they are published as PRTG's own lines, with text on them if you like.
-- Every object shows PRTG's own live status and has a gear on the PRTG map to change its look later.
+- Every object shows PRTG's own live status and has a gear on the PRTG map: after publishing you can keep adjusting
+  what each object shows and how it looks right in PRTG's View Map. Adding, removing or moving objects stays in Map Studio.
 - Publish to a new or an existing map, review what will change first, and undo a publish.
 - Works with the PRTG sign-in you already have in your browser. Your data stays between your browser and your PRTG server.
 
 Map objects are installed on the PRTG server with a script the extension writes for you. After an update that changes
 objects, Map Studio tells you which ones, and the same script brings them up to date.
+
+New in 3.1: Step by step, a guided way to build a map, and an Open in View Map button after publishing.
 
 New in 3.0: the Site picker and the Multi-site overview template, device pictures, lines drawn in Map Studio, the Sensor
 panel, top lists, link usage in percent, world maps as backgrounds, clearer colour menus and many fixes.

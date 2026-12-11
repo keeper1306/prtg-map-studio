@@ -648,7 +648,7 @@ async function waitForServer() {
       return { st, full, empty, btns, step };
     });
     check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers four ways to start',
-      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,tmpl,want,obj,map' && u32.step === 'add', u32);
+      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,guide,tmpl,want,obj,map' && u32.step === 'add', u32);
 
     /* 1.32.1: the canvas asks PRTG for every channel of a gauge (PRTG's 5 rows can leave out the sensor's main channel) */
     await page.evaluate(async () => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:gauge'); await new Promise((ok) => setTimeout(ok, 2500)); });
@@ -788,7 +788,8 @@ async function waitForServer() {
       const $ = (id) => document.getElementById(id), box = $('pushresult'), pt = $('pushto'), r = box.getBoundingClientRect(), p = $('panel').getBoundingClientRect();
       return { card: pt.querySelector('.pt-l').textContent, cardCls: pt.className, shown: !box.hidden && r.height > 0, inView: r.top >= p.top && r.bottom <= p.bottom + 1,
         cls: box.className, title: box.querySelector('b').textContent, text: box.querySelector('span').textContent,
-        band: $('prtgmsg').hidden, under: $('pushmsg').textContent, list: $('pushlist').hidden, go: $('pushgo').disabled, draft: $('ddraft').textContent };
+        band: $('prtgmsg').hidden, under: $('pushmsg').textContent, list: $('pushlist').hidden, go: $('pushgo').disabled, draft: $('ddraft').textContent,
+        vm: !$('pushview').hidden && box.contains($('pushview')) ? $('pushview').getAttribute('href') + '|' + $('pushview').textContent : '', map: $('pushmap').value };
     });
     const toStep = (k) => page.evaluate(async (k) => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: k })); await new Promise((ok) => setTimeout(ok, 200)); }, k);
     await start(); await addGauge('a.htm'); await toStep('pub');
@@ -802,6 +803,9 @@ async function waitForServer() {
     check('1.39.2: before publishing the card says "Publish to"; after it "Published to", with the result in view by the button and nowhere else; the list goes',
       a.card === 'Publish to' && !a.shown && !a.go && b.card === '✓ Published to' && /done/.test(b.cardCls) && b.shown && b.inView && b.cls === 'ok' &&
       b.title === '✓ Published' && /^Added 11 items/.test(b.text) && b.band && b.under === '' && b.list && b.go, { a, b });
+    check('3.1.0: after publishing, an Open in View Map button opens the map in PRTG',
+      !a.vm && b.vm === location0(b.map), b.vm);
+    function location0(m) { return BASE + '/map.htm?id=' + m + '|Open in View Map'; }
     await page.click('#pushreview');
     const same = await seen();
     await toStep('add'); await toStep('pub');
@@ -811,6 +815,7 @@ async function waitForServer() {
     await page.evaluate(() => PUSHAPI.undo());
     await page.waitForFunction(() => !PUSHAPI.state.busy, null, { timeout: 30000 });
     const un = await seen();
+    check('3.1.0: after Undo there is no Open in View Map button', !un.vm, un.vm);
     check('1.39.2: after Undo the card and the result say undone, and the canvas is a draft again',
       un.card === '✓ Undone on' && un.title === '✓ Undone' && /Removed 11 items/.test(un.text) && /^Draft/.test(un.draft), un);
     await start(); await addGauge('a.htm'); await toStep('pub');
@@ -959,6 +964,55 @@ async function waitForServer() {
       u27.open0 && u27.choices.split('|').length === 11 && u27.q1 === 'web' && u27.q0 === 11 && u27.groups === 2 && u27.card && /web01/.test(u27.where) && u27.rows === 3 && u27.its.length === 3 &&
       u27.its[0].t === 'gauge' && String(u27.its[0].tg) === '9001' && u27.its[1].t === 'gauge' && String(u27.its[1].tg) === '9002' && u27.its[2].t === 'tile' && (u27.its[2].dflt || String(u27.its[2].tg) === '0') && u27.its[0].slot === 'CPU load (a sensor)' &&
       u27.its[0].title === 'CPU load' && /a sensor/.test(u27.its[2].slot) && !u27.sel && u27.nodes === 3 && !u27.overlap && u27.folded && u27.reopened, u27);
+
+    /* 3.1.0: Step by step: the first choice on the start card opens the guide; its answers become a map on the canvas (title, objects,
+       look, Map directory), one Undo takes it all back, and the last screen says the objects can also be changed in PRTG's View Map */
+    const u310 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (s) => document.querySelector(s);
+      window.confirm = () => true;
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
+      await wait(100);
+      const n0 = DASHAPI.objectLayout().length, card = $('#dempty'); card.hidden = false;
+      const first = $('#dempty .de-row button'), cardTxt = first.getAttribute('data-go') + '|' + first.querySelector('b').textContent;
+      const cols = getComputedStyle($('#dempty .de-row')).gridTemplateColumns.split(' ').length;
+      first.click(); await wait(150);
+      const dlg = $('#msguide'), open = !!dlg && dlg.open, h = () => dlg.querySelector('h2').textContent;
+      const next = () => [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Next')[0];
+      const h1 = h(), nextOff = next().disabled;
+      dlg.querySelector('.gd-c').click(); await wait(50);
+      const purposeOn = dlg.querySelector('.gd-c[aria-checked="true"] b').textContent;
+      next().click(); await wait(800);
+      const h2 = h(), rows = dlg.querySelectorAll('.gd-row').length;
+      next().click(); await wait(50);
+      const h3 = h(); dlg.querySelectorAll('.gd-c')[0].click(); await wait(50);
+      const sizeTxt = dlg.querySelector('.gd-c[aria-checked="true"] span').textContent;
+      next().click(); await wait(50);
+      const h4 = h(), lookOn = dlg.querySelector('.gd-lk[aria-checked="true"]').textContent, looks = dlg.querySelectorAll('.gd-lk').length;
+      next().click(); await wait(50);
+      const h5 = h(), topicsOn = [].filter.call(dlg.querySelectorAll('.gd-t'), (b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-k')).join();
+      const ticks = [].filter.call(dlg.querySelectorAll('.gd-sugs input'), (i) => i.checked).length;
+      next().click(); await wait(50);
+      const h6 = h(), title = dlg.querySelector('#gdtitle').value;
+      dlg.querySelector('.gd-chk input').click();
+      [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Build the map')[0].click();
+      await wait(800);
+      const h7 = h(), done = dlg.querySelector('.gd-body').textContent;
+      const L = DASHAPI.objectLayout(), its = L.map((o) => { DASHAPI.select(o.id); return DASHAPI.selected(); }); DASHAPI.deselect();
+      const txt = its.filter((s) => s.p.tpl === 'text').map((s) => s.p.cfg.txt).join(), lk = [...new Set(its.filter((s) => s.p.tpl !== 'text').map((s) => (s.p.cfg || {}).look))].join();
+      const dir = document.querySelectorAll('#dcanvas .dmapdir, #dcanvas [data-kind="mapdir"]').length, z = DASHAPI.size();
+      [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Keep editing here')[0].click(); await wait(50);
+      const closed = !dlg.open;
+      $('#dundo').click(); await wait(150);
+      const afterUndo = DASHAPI.objectLayout().length;
+      return { cardTxt, cols, open, h1, nextOff, purposeOn, h2, rows, h3, sizeTxt, h4, lookOn, looks, h5, topicsOn, ticks, h6, title, h7,
+        done: done.slice(0, 400), n: L.length, txt, lk, dir, z, closed, afterUndo, n0 };
+    });
+    check('3.1.0: Step by step is the first choice on the start card; its six steps build the map (title, the topics’ objects, the look), the last screen tells about View Map and one Undo takes it all back',
+      u310.cardTxt === 'guide|Step by step' && u310.cols === 5 && u310.open && u310.h1 === 'What is this map for?' && u310.nextOff && u310.purposeOn === 'A wall screen' &&
+      u310.h2 === 'What should it show?' && u310.rows > 1 && u310.h3 === 'Where will it be shown?' && u310.h4 === 'Choose a look' && u310.lookOn === 'Dashboard dark' && u310.looks > 4 &&
+      u310.h5 === 'What goes on it?' && u310.topicsOn === 'avail,alarms' && u310.ticks > 1 && u310.h6 === 'A title, and extras' && u310.title === 'Network status' &&
+      u310.h7 === 'Your map is on the canvas' && /View Map/.test(u310.done) && /gear/.test(u310.done) && u310.n === u310.ticks + 1 && u310.txt === 'Network status' &&
+      u310.lk === 'Dashboard dark' && u310.closed && u310.afterUndo === u310.n0, u310);
 
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */

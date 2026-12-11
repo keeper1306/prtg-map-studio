@@ -295,6 +295,7 @@ try{
     ];
     function tplT(t){return (window.MSTPL||[]).filter(function(T){return T.t===t;})[0]||null;}
     var KIND={sensor:'s',device:'d',group:'g',probe:'p'};
+    window.WANTAPI={W:W,tplT:tplT,targetFor:function(s,p,cache){return targetFor(s,p,cache);}};   /* 3.1.0: the Step by step guide uses the same topics and the same way to find sensors */
     function sv(p){return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+p+'</svg>';}
     var box=document.createElement('section');box.id='wantbox';box.setAttribute('aria-label','Choose what to monitor');
     box.innerHTML='<button type="button" class="wb-h" aria-expanded="true"><span>Choose what to monitor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>'+

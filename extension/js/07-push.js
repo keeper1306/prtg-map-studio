@@ -63,6 +63,9 @@ try{
     box.querySelector('span').textContent=PRES.text||'';
     var ed=(PRES.what==='push'&&(PRES.state==='ok'||PRES.state==='warn'))?'You can also change the objects on the map itself: open the map in PRTG with View Map, point to an object and press its gear. Changes there are saved for everyone.':'';   /* 2.31.0 (owner) */
     box.querySelector('small').textContent=(PRES.tip||'')+((PRES.tip&&ed)?' ':'')+ed;
+    /* 3.1.0: and a button that opens the map there (PRTG's map page opens on View Map) */
+    var vm=$('pushview'), org=rawBase()||pageOrigin()||'';
+    if(vm){vm.hidden=!(ed&&/^\d+$/.test(PRES.map)&&org);if(!vm.hidden)vm.href=org+'/map.htm?id='+PRES.map;}
     box.hidden=false;
   }
   function result(what,state,text,tip){
@@ -4400,6 +4403,21 @@ try{
     return http('GET','/api/table.json',{content:'sensors',id:String(id),columns:'objid,device,sensor,type',count:2000}).then(function(t){
       var j=parseJson(t,'The list of sensors');
       return ((j&&j.sensors)||[]).map(function(r){return {id:r.objid,name:String(r.sensor||'')+(r.device?' on '+r.device:''),sname:String(r.sensor||''),type:String(r.type||'')};});
+    });
+  };
+  /* 3.1.0: the probes, groups and devices of the device tree, each with the entries above it, for the Step by step guide (13-guide.js) */
+  PUSHAPI.treeList=function(){
+    return exTree().then(function(){
+      if(!TR.loaded)return null;
+      var out=[];
+      Object.keys(TR.nodes).forEach(function(k){
+        var n=TR.nodes[k], up=[], p;
+        if(!n||n.type==='sensor')return;
+        p=(n.parent!=null)?TR.nodes[n.parent]:null;
+        while(p){up.push({id:p.id,name:p.id===0?'Root':p.name,type:p.type});p=(p.parent!=null)?TR.nodes[p.parent]:null;}
+        out.push({id:n.id,name:n.id===0?'Root':n.name,type:n.type,up:up,path:up.slice().reverse().filter(function(x){return x.id!==0;}).map(function(x){return x.name;}).join(' \u203A ')});
+      });
+      return out;
     });
   };
   PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
