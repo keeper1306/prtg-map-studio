@@ -150,7 +150,7 @@ try{
       radios(g,L.map(function(x){return {k:x.name,n:x.name,thumb:x.thumb};}),A.look,function(o){A.look=o.k;render();},function(o){
         var b=el('button','gd-lk');b.innerHTML=o.thumb;b.appendChild(el('span',null,o.n));return b;});
       setTimeout(function(){var on=g.querySelector('[aria-checked="true"]');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'});},0);
-      body.appendChild(el('p','gd-note','You can change it later for the whole map with Look, on the left of the canvas.'));
+      body.appendChild(el('p','gd-note','You can change it later for the whole map with Look, in the bar on the right of the canvas.'));
     },
     objects:function(body){
       var tp=el('div','gd-topics');tp.setAttribute('aria-label','Topics');body.appendChild(tp);
@@ -252,8 +252,10 @@ try{
     var p=A.where.root?null:A.where, title=String(titleOf()||'').trim();
     defaults();
     busy=true;foot();setMsg('Finding the sensors…');
+    var run=A;   /* 3.2.2 (Gemini): closing the guide while it searches cancels the build */
     resolve().then(function(map){
       busy=false;setMsg('');
+      if(run!==A||!dlg||!dlg.open)return;
       var list=chosen(), tgs=list.map(function(x){return map[x.key]||null;});
       if(!list.length){step=STEPS.map(function(s){return s[0];}).indexOf('objects');render();return;}   /* nothing left that can show data: say so in the Objects step */
       var slots=[], targets=[], y0=0, x0=0, cells, std=0;
@@ -272,7 +274,8 @@ try{
       var r=DASHAPI.applyGuided(T,{size:sizeOf(),open:A.size==='map'&&pst().map,targets:targets,toast:'Built by the guide: '+list.length+(list.length===1?' object':' objects')+' in the look “'+T.look+'”.'});
       if(!r)return;   /* the canvas had something on it and the owner said no */
       var total=(DASHAPI.pushItems?DASHAPI.pushItems().length:slots.length);
-      built={made:slots.length,std:std,objs:list.length,title:!!title,total:total,bg:Math.max(0,total-slots.length)};
+      var nmiss=(r.miss||[]).length;   /* 3.2.2: objects that were not added (not installed) are not counted */
+      built={made:slots.length-nmiss,std:std,objs:list.length-nmiss,title:!!title,total:total,bg:Math.max(0,total-slots.length)};
       step=STEPS.length-1;render();
     },function(){busy=false;setMsg('');foot();});
   }
@@ -286,7 +289,7 @@ try{
     if(k==='done'){
       btn('Keep editing here','btn ghost',close);
       f.appendChild(el('span','gd-sp'));
-      var go=pst().map, lab=go?'Review and publish\u2026':(pst().connected?'Choose a map in step 1, then publish':'Connect to PRTG to publish');
+      var go=pst().connected, lab=   /* 3.2.2 (Gemini): connected with no map open, Publish makes the new map */go?'Review and publish\u2026':(pst().connected?'Choose a map in step 1, then publish':'Connect to PRTG to publish');
       btn(lab,'btn',function(){
         close();try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:go?'pub':'map'}));}catch(e){}
         /* 3.2.1: straight to Review (it lists, it writes nothing); Publish stays its own button there */
@@ -324,7 +327,7 @@ try{
   document.addEventListener('openguide',function(){
     if(!dlg)make();
     A=fresh();step=0;built=null;busy=false;
-    if(!pst().connected){tree=null;treeErr='';}
+    tree=null;treeErr='';   /* 3.2.2 (Gemini): read again each time, so another server or a changed tree never shows an old list */
     render();
     if(!dlg.open)dlg.showModal();
     render();

@@ -1092,6 +1092,25 @@ async function waitForServer() {
       v321.rows.length === 6 && v321.rows[0] === '+Shows “CPU Load on web01”' && v321.rows[1] === '+Shows “Memory on web01”' && /^-No matching sensor under “web01”/.test(v321.rows[2]) &&
       v321.dest2.isNew && /make a new map/.test(v321.done2) && !/Every device as a tile/.test(v321.wall) && /Sensors by status/.test(v321.wall), v321);
 
+    /* 3.2.2 (owner): a layout cell that holds an object shows no outline until the mouse is over it; empty cells keep theirs */
+    const v322 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true;
+      DASHAPI.applyTemplate('NOC wallboard'); await wait(1500);
+      const pop = document.getElementById('dlaypop'); if (pop) pop.hidden = true;
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1, bubbles: true }));
+      const ov = document.getElementById('dlayov'), I = [...ov.querySelectorAll('i[data-k]')], bc = (n) => getComputedStyle(n).borderTopColor;
+      const full = I.filter((n) => n.classList.contains('full')), empty = I.filter((n) => n.classList.contains('empty'));
+      const out = { cells: I.length, full: full.length, all: ov.classList.contains('all'), fullCol: full[0] && bc(full[0]) };
+      const r = full[0].getBoundingClientRect();
+      document.dispatchEvent(new MouseEvent('mousemove', { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true })); await wait(200);
+      out.hov = full[0].classList.contains('hov'); out.hovCol = bc(full[0]); out.other = full[1] ? full[1].classList.contains('hov') : false;
+      document.getElementById('dwrap').dispatchEvent(new MouseEvent('mouseleave')); await wait(200);
+      out.left = full[0].classList.contains('hov');
+      return out;
+    });
+    check('3.2.2: layout cells that hold an object show their outline only under the mouse',
+      v322.cells > 0 && v322.full > 0 && !v322.all && /rgba\(0, 0, 0, 0\)|transparent/.test(v322.fullCol) && v322.hov && !/rgba\(0, 0, 0, 0\)/.test(v322.hovCol) && !v322.other && !v322.left, v322);
+
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */
     const u28 = await page.evaluate(async () => {

@@ -64,7 +64,7 @@ try{
     var ed=(PRES.what==='push'&&(PRES.state==='ok'||PRES.state==='warn'))?'You can also change the objects on the map itself: open the map in PRTG with View Map, point to an object and press its gear. Changes there are saved for everyone.':'';   /* 2.31.0 (owner) */
     box.querySelector('small').textContent=(PRES.tip||'')+((PRES.tip&&ed)?' ':'')+ed;
     /* 3.1.0: and a button that opens the map there (PRTG's map page opens on View Map) */
-    var vm=$('pushview'), org=rawBase()||pageOrigin()||'';
+    var vm=$('pushview'), org=base()||pageOrigin()||'';   /* 3.2.2 (Gemini): base() keeps the new UI's /api/v1, as exLibs() does */
     if(vm){vm.hidden=!(ed&&/^\d+$/.test(PRES.map)&&org);if(!vm.hidden)vm.href=org+'/map.htm?id='+PRES.map;}
     box.hidden=false;
   }
@@ -149,7 +149,7 @@ try{
     tokenPromise=from('/index.htm').then(function(t){return t||from('/welcome.htm');});
     return tokenPromise;
   }
-  /* your login, if PRTG asked for one: a username with a passhash, or an API token. Only ever sent, never stored. */
+  /* your login, if PRTG asked for one: a username with a passhash, or an API token. Sent with each call; kept in this browser only when Remember is ticked. */
   function authParams(){
     var u=String(($('pushuser')||{}).value||'').trim(), k=String(($('pushsecret')||{}).value||'').trim(), o={};
     if(!k)return o;
@@ -3211,7 +3211,7 @@ try{
       sortby:/^-?\w{1,20}$/,links:/^(true|false)$/,sortable:/^(true|false)$/,refreshable:/^(true|false)$/,tabletitle:/^[^<>"\\\u0000-\u001F]{1,40}$/,count:/^\d{1,3}$/};   /* 2.6.0: any top list, its own name */
     if(!d||d.type!=='pm-table'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;
-    for(k in d.params){if(!ok[k]||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
+    for(k in d.params){if(!Object.prototype.hasOwnProperty.call(ok,k)||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
     if(p.content!=='topdata'||!p.id)return;
     sampleGet({kind:'table',label:'top list',path:'/controls/table.htm',params:p}).then(function(r){
       src.postMessage({type:'pm-table-r',id:d.id,ok:!!(!r.error&&r.status>=200&&r.status<300),html:r.body||''},'*');
@@ -3256,7 +3256,7 @@ try{
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;
     if(path!=='/api/historicdata.json'&&path!=='/api/table.json')return;
-    for(k in d.params){if(!ok[k]||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
+    for(k in d.params){if(!Object.prototype.hasOwnProperty.call(ok,k)||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
     sampleGet({kind:'history',label:'history',path:path,params:p}).then(function(r){
       var j=null;try{j=JSON.parse(r.body);}catch(x){}
       src.postMessage({type:'pm-hist-r',id:d.id,ok:!!(j&&!r.error&&r.status>=200&&r.status<300),json:j},'*');

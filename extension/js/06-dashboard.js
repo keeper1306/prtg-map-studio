@@ -2476,6 +2476,20 @@ try{
   function layHasBanner(T){return !!(T&&T[4]&&T[4].banner);}
   D.layout=null;D.layShow=true;D.layFrames=false;D.layFrameLook='Light card';D.layLook='';D.layLines=false;D.layLineColor='#3B82F6';D.layLineW=3;D.layLineMode='all';
   var layOv=document.createElement('div');layOv.id='dlayov';wrap.appendChild(layOv);
+  /* 3.2.2 (owner): a cell that already holds an object shows its outline only under the mouse (also while dragging into it);
+     empty cells keep theirs, and all show while the Layout panel is open or a layout is previewed */
+  var layHov=null;
+  function layHover(e){
+    if(layOv.hidden||!layOv.firstChild){layHov=null;return;}
+    layOv.classList.toggle('all',!!(layPop&&!layPop.hidden));
+    var r=layOv.getBoundingClientRect(), k=-1, cells, x, y;
+    if(e&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){x=(e.clientX-r.left)/scale;y=(e.clientY-r.top)/scale;cells=layCells();k=layCellAt(cells,x,y);}
+    var n=k>=0?layOv.querySelector('i[data-k="'+k+'"]'):null;
+    if(n===layHov)return;
+    if(layHov)layHov.classList.remove('hov');layHov=n;if(n)n.classList.add('hov');
+  }
+  document.addEventListener('mousemove',function(e){if(D.layout&&D.layShow)layHover(e);},true);
+  wrap.addEventListener('mouseleave',function(){layHover(null);});
   function layCells(cw,ch){   /* cw, ch: the cells of another canvas size (1.15.6, layReflow); the canvas's own size by default */
     var L=D.layout, T, m, g, W, H, out=[];
     if(!L||!(T=(L.custom||LAYOUTS[L.id])))return out;
@@ -2701,7 +2715,8 @@ try{
     if(layOv.hidden)return;
     cells=layCells();
     layItems().forEach(function(x){var k=layCellOf(cells,x);if(k>=0)occ[k]=1;});
-    for(i=0;i<cells.length;i++)html+='<i class="'+(occ[i]?'':'empty')+'" style="left:'+(cells[i].x*scale)+'px;top:'+(cells[i].y*scale)+'px;width:'+(cells[i].w*scale)+'px;height:'+(cells[i].h*scale)+'px"></i>';
+    layOv.classList.toggle('all',!!(layPop&&!layPop.hidden));   /* 3.2.2: every outline while the Layout panel is open */
+    for(i=0;i<cells.length;i++)html+='<i data-k="'+i+'" class="'+(occ[i]?'full':'empty')+'" style="left:'+(cells[i].x*scale)+'px;top:'+(cells[i].y*scale)+'px;width:'+(cells[i].w*scale)+'px;height:'+(cells[i].h*scale)+'px"></i>';
     layOv.innerHTML=html;
     if(LAYPV&&LAYPV.plan){var nb=document.createElement('b');nb.className='lypvn';nb.textContent=LAYPV.note;layOv.appendChild(nb);layOutMarks(LAYPV.plan.out);}
   }
