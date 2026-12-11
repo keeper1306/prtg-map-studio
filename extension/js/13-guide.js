@@ -24,13 +24,47 @@ try{
   function purpose(){return PURPOSES.filter(function(p){return p.k===A.purpose;})[0]||null;}
   function topicOf(k){return WANTAPI.W.filter(function(w){return w.k===k;})[0]||null;}
   function canvasSize(){var z=DASHAPI.size?DASHAPI.size():null;return z&&z.w?z:{w:1920,h:1080};}
-  function fresh(){return {purpose:null,where:ROOT,size:null,look:null,topics:[],off:{},title:null,sub:'',dir:false,site:false};}
+  function fresh(){return {purpose:null,where:ROOT,size:null,look:null,topics:[],off:{},touched:{},res:null,title:null,sub:'',dir:false,site:false};}
+  /* 3.2.1 (ChatGPT's check of 3.1.0): the purpose's defaults are settled in one place, so Build it now from any step and the full
+     path give the same look and size (the shortcut left the look empty: Done said look \u201Cnull\u201D) */
+  function defaults(){var p=purpose();if(!A.look)A.look=(p&&p.look)||'Dashboard light';if(!A.size)A.size=pst().map?'map':'tv';}
+  function scopeName(){return A.where.root?'all of PRTG':A.where.name;}
+  function oneDevice(){return !A.where.root&&(A.where.type==='device'||A.where.type==='sensor');}
 
   /* the suggestions of the chosen topics, each once (two topics may suggest the same object) */
   function suggestions(){
     var seen={}, out=[];
-    A.topics.forEach(function(k){var w=topicOf(k);if(!w)return;w.s.forEach(function(s){var key=s.t+'|'+s.d;if(seen[key])return;seen[key]=1;if(WANTAPI.tplT(s.t))out.push({key:key,s:s});});});
+    A.topics.forEach(function(k){var w=topicOf(k);if(!w)return;w.s.forEach(function(s){
+      var key=s.t+'|'+s.d;if(seen[key])return;seen[key]=1;
+      if(oneDevice()&&s.cfg&&s.cfg.show==='devices')return;   /* 3.2.1: \u201CEvery device as a tile\u201D on one device has no devices to show */
+      if(WANTAPI.tplT(s.t))out.push({key:key,s:s});
+    });});
     return out;
+  }
+  /* 3.2.1: what each suggestion will show, found before building and shown in the Objects step: its sensor under the chosen group or
+     device, or nothing. With a group or device chosen, one that finds nothing is unticked (it would show a stand-in sensor's numbers
+     under its own title, e.g. Health under Response time); ticking it again keeps it, on a stand-in sensor to replace later. */
+  function resolve(){
+    var S=suggestions(), p=A.where.root?null:A.where, key=String(A.where.id)+'|'+S.map(function(x){return x.key;}).join('/'), cache={used:{}};
+    if(A.res&&A.res.key===key)return A.res.p;
+    var r={key:key,map:{},done:false};
+    r.p=Promise.all(S.map(function(x){return WANTAPI.targetFor(x.s,p,cache).catch(function(){return null;});})).then(function(tgs){
+      S.forEach(function(x,i){
+        var tg=tgs[i];if(!tg&&x.s.need!=='s'&&!p)tg={id:0,name:'Root',dflt:true};
+        r.map[x.key]=tg||null;
+        if(!tg&&p&&!A.touched[x.key])A.off[x.key]=1;
+      });
+      r.done=true;return r.map;
+    });
+    A.res=r;return r.p;
+  }
+  function resText(x){
+    var r=A.res, tg, p=A.where.root?null:A.where;
+    if(!r||!r.done)return 'Looking for its sensor\u2026';
+    tg=r.map[x.key];
+    if(tg)return String(tg.id)==='0'?'Shows all of PRTG':('Shows \u201C'+tg.name+'\u201D');
+    if(x.s.need==='s')return p?('No matching sensor under \u201C'+p.name+'\u201D. Ticked, it starts on a stand-in sensor that you replace on the canvas.'):'Starts on a stand-in sensor: choose its sensor on the canvas afterwards.';
+    return 'Nothing under \u201C'+(p?p.name:'')+'\u201D it can show.';
   }
   function chosen(){return suggestions().filter(function(x){return !A.off[x.key];}).slice(0,MAXOBJ);}
   function titleOf(){if(A.title!=null)return A.title;var p=purpose();return (p&&p.title)||(!A.where.root?A.where.name:'');}
@@ -66,12 +100,15 @@ try{
         var n=el('p','gd-note','Map Studio is not connected to PRTG, so there is nothing to pick yet. The map will show all of PRTG, and objects that need one sensor start on a stand-in you choose later. To pick a group or device now, close the guide, connect in step 1 (Map) and open it again.');
         body.appendChild(n);return;
       }
+      var sel=el('p','gd-sel');sel.setAttribute('aria-live','polite');body.appendChild(sel);   /* 3.2.1: the choice stays in sight while a search hides its row */
+      function selDraw(){sel.textContent='';sel.appendChild(document.createTextNode('Selected: '));sel.appendChild(el('b',null,A.where.root?'All of PRTG':A.where.name));if(!A.where.root)sel.appendChild(document.createTextNode(' ('+A.where.type+(A.where.path?', '+A.where.path:'')+')'));}
+      selDraw();
       var q=el('input','gd-q');q.type='text';q.placeholder='Search a group, device or probe';q.setAttribute('aria-label','Search a group, device or probe');
       var list=el('div','gd-tree');list.setAttribute('role','radiogroup');list.setAttribute('aria-label','What the map shows');
       body.appendChild(q);body.appendChild(list);
       function row(n,sub,ty){
         var r=el('label','gd-row'), i=el('input');i.type='radio';i.name='gdwhere';i.checked=(A.where.id===n.id);
-        i.addEventListener('change',function(){A.where=n;if(A.title!=null&&A.purpose==='site')A.title=null;});
+        i.addEventListener('change',function(){A.where=n;A.res=null;A.off={};A.touched={};if(A.title!=null&&A.purpose==='site')A.title=null;selDraw();foot();});
         var t=el('span');t.appendChild(document.createTextNode(n.root?'All of PRTG':n.name));if(sub)t.appendChild(el('small',null,sub));
         r.appendChild(i);r.appendChild(t);if(ty)r.appendChild(el('span','gd-ty',ty));list.appendChild(r);
       }
@@ -98,17 +135,17 @@ try{
       },function(){treeErr='The device tree could not be loaded. The map will show all of PRTG.';if(STEPS[step][0]==='where')render();});
     },
     screen:function(body){
-      var z=canvasSize(), list=SIZES.slice();
-      if(pst().map)list.unshift({k:'map',n:'Same as the open map',w:z.w,h:z.h});
-      list.forEach(function(o){o.d=o.w+' × '+o.h+' pixels';});
-      if(!A.size)A.size=list[0].k;
+      var z=canvasSize(), list=SIZES.slice(), om=(window.PUSHAPI&&PUSHAPI.destination)?PUSHAPI.destination().open:'';
+      if(pst().map)list.unshift({k:'map',n:'The open map'+(om?', \u201C'+om+'\u201D':''),w:z.w,h:z.h,d:z.w+' × '+z.h+' pixels. Publish adds the objects to it.'});
+      list.forEach(function(o){if(!o.d)o.d=o.w+' × '+o.h+' pixels. Publish makes a new map.';});
+      defaults();
       var g=el('div','gd-ch');g.setAttribute('aria-label','Where will the map be shown?');body.appendChild(g);
       radios(g,list,A.size,function(o){A.size=o.k;render();},card);
-      body.appendChild(el('p','gd-note',pst().map?'Another size than the open map: Publish then makes a new map in that size.':'Publish makes a new map in this size.'));
+      body.appendChild(el('p','gd-note',pst().map?'The open map keeps its size and gets the objects; any other choice makes a new map in that size when you publish.':'Publish makes a new map in this size.'));
     },
     look:function(body){
       var L=DASHAPI.mapLooks();
-      if(!A.look){var p=purpose();A.look=(p&&p.look)||'Dashboard light';}
+      defaults();
       var g=el('div','gd-looks');g.setAttribute('aria-label','The look of the map');body.appendChild(g);
       radios(g,L.map(function(x){return {k:x.name,n:x.name,thumb:x.thumb};}),A.look,function(o){A.look=o.k;render();},function(o){
         var b=el('button','gd-lk');b.innerHTML=o.thumb;b.appendChild(el('span',null,o.n));return b;});
@@ -127,8 +164,9 @@ try{
       var box=el('div','gd-sugs');box.setAttribute('role','group');box.setAttribute('aria-label','Objects on the map');body.appendChild(box);
       S.forEach(function(x){
         var r=el('label','gd-row'), i=el('input'), T=WANTAPI.tplT(x.s.t), t=el('span');i.type='checkbox';i.checked=!A.off[x.key];
-        i.addEventListener('change',function(){if(i.checked)delete A.off[x.key];else A.off[x.key]=1;count();});
+        i.addEventListener('change',function(){A.touched[x.key]=1;if(i.checked)delete A.off[x.key];else A.off[x.key]=1;count();});
         t.appendChild(document.createTextNode(T?T.title:x.s.t));t.appendChild(el('small',null,x.s.d));
+        var rs=el('small','gd-res'+((A.res&&A.res.done&&!A.res.map[x.key])?' miss':''),resText(x));t.appendChild(rs);
         r.appendChild(i);r.appendChild(t);box.appendChild(r);
       });
       var c=el('p','gd-note');c.setAttribute('aria-live','polite');body.appendChild(c);
@@ -138,6 +176,7 @@ try{
         foot();
       }
       count();
+      if(!(A.res&&A.res.done))resolve().then(function(){if(STEPS[step][0]==='objects')render();});
     },
     extras:function(body){
       var f=el('div','gd-field'), l=el('label',null,'Title at the top (blank = no title)'), i=el('input');i.type='text';i.id='gdtitle';l.htmlFor='gdtitle';i.value=titleOf();i.spellcheck=false;
@@ -150,11 +189,22 @@ try{
       chk('site','A site picker on the left','For several sites: the counts, charts and lists follow the site chosen in it, so one map shows any site.');
     },
     done:function(body){
-      var p=purpose(), z=sizeOf(), ul=el('ul','gd-sum');
-      [p?p.n:'',(A.where.root?'Shows all of PRTG':'Shows '+A.where.name),z.w+' × '+z.h+' pixels, look “'+A.look+'”',
-        built.made+(built.made===1?' item':' items')+' on the canvas'+(built.std?'; '+built.std+(built.std===1?' still needs its sensor':' still need their sensor')+' (the Templates panel lists them: click one, then its sensor in the device tree)':'')]
+      var p=purpose(), z=sizeOf(), ul=el('ul','gd-sum'), parts=[], total=built.total, d=(window.PUSHAPI&&PUSHAPI.destination)?PUSHAPI.destination():null;
+      /* 3.2.1: the same count as Review (the background is an item too), in parts */
+      parts.push(built.objs+(built.objs===1?' monitoring object':' monitoring objects'));
+      if(built.title)parts.push('the title');if(A.dir)parts.push('the map tabs');if(A.site)parts.push('the site picker');if(built.bg)parts.push('the background');
+      [p?p.n:'',(A.where.root?'Shows all of PRTG':'Shows '+A.where.name),z.w+' × '+z.h+' pixels, look \u201C'+A.look+'\u201D',
+        (parts.length>1?parts.slice(0,-1).join(', ')+' and '+parts[parts.length-1]:parts[0])+': '+total+(total===1?' item':' items'),
+        built.std?(built.std+(built.std===1?' object is':' objects are')+' on a stand-in sensor until you choose one (the Templates panel lists them: click one, then its sensor in the device tree)'):'']
         .filter(Boolean).forEach(function(t){ul.appendChild(el('li',null,t));});
       body.appendChild(ul);
+      /* 3.2.1: where Publish will put it, said before leaving the guide */
+      if(d&&pst().connected){
+        var dt=el('p','gd-dest');
+        dt.textContent=d.isNew?('Publish will make a new map, \u201C'+d.name+'\u201D, at '+z.w+' × '+z.h+' pixels, and add these '+total+' items to it.'):
+          (d.name?('Publish will add these '+total+' items to the map \u201C'+d.name+'\u201D.'):'');
+        if(dt.textContent){dt.appendChild(el('small',null,'Review and publish opens the list of everything it adds or removes; nothing is written to PRTG until you press Publish there.'));body.appendChild(dt);}
+      }
       body.appendChild(el('p','gd-p','Move, resize or change anything on the canvas. Undo takes the whole map back in one step.'));
       var vm=el('div','gd-vm');vm.style.marginTop='12px';
       vm.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>';
@@ -199,11 +249,13 @@ try{
   }
   function build(){
     if(busy)return;
-    var list=chosen(), p=A.where.root?null:A.where, cache={used:{}}, title=String(titleOf()||'').trim();
-    if(!list.length){step=STEPS.map(function(s){return s[0];}).indexOf('objects');render();return;}
+    var p=A.where.root?null:A.where, title=String(titleOf()||'').trim();
+    defaults();
     busy=true;foot();setMsg('Finding the sensors…');
-    Promise.all(list.map(function(x){return WANTAPI.targetFor(x.s,p,cache).catch(function(){return null;});})).then(function(tgs){
+    resolve().then(function(map){
       busy=false;setMsg('');
+      var list=chosen(), tgs=list.map(function(x){return map[x.key]||null;});
+      if(!list.length){step=STEPS.map(function(s){return s[0];}).indexOf('objects');render();return;}   /* nothing left that can show data: say so in the Objects step */
       var slots=[], targets=[], y0=0, x0=0, cells, std=0;
       if(title){slots.push({t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:title,sub:String(A.sub||'').trim(),size:26,upper:true}});targets.push(null);y0=1;}
       if(A.dir){slots.push({t:'mapdir',cell:[0,y0,24,1],cfg:{style:'tabs',title:''}});targets.push(null);y0++;}
@@ -217,9 +269,10 @@ try{
         targets.push(tg);
       });
       var T={name:title||((purpose()||{}).n)||'New map',look:A.look||'Dashboard light',slots:slots};
-      var r=DASHAPI.applyGuided(T,{size:sizeOf(),targets:targets,toast:'Built by the guide: '+list.length+(list.length===1?' object':' objects')+' in the look “'+T.look+'”.'});
+      var r=DASHAPI.applyGuided(T,{size:sizeOf(),open:A.size==='map'&&pst().map,targets:targets,toast:'Built by the guide: '+list.length+(list.length===1?' object':' objects')+' in the look “'+T.look+'”.'});
       if(!r)return;   /* the canvas had something on it and the owner said no */
-      built={made:slots.length,std:std};
+      var total=(DASHAPI.pushItems?DASHAPI.pushItems().length:slots.length);
+      built={made:slots.length,std:std,objs:list.length,title:!!title,total:total,bg:Math.max(0,total-slots.length)};
       step=STEPS.length-1;render();
     },function(){busy=false;setMsg('');foot();});
   }
@@ -233,13 +286,17 @@ try{
     if(k==='done'){
       btn('Keep editing here','btn ghost',close);
       f.appendChild(el('span','gd-sp'));
-      var go=pst().map, lab=go?'Publish to PRTG':(pst().connected?'Choose a map in step 1, then publish':'Connect to PRTG to publish');
-      btn(lab,'btn',function(){close();try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:go?'pub':'map'}));}catch(e){}});
+      var go=pst().map, lab=go?'Review and publish\u2026':(pst().connected?'Choose a map in step 1, then publish':'Connect to PRTG to publish');
+      btn(lab,'btn',function(){
+        close();try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:go?'pub':'map'}));}catch(e){}
+        /* 3.2.1: straight to Review (it lists, it writes nothing); Publish stays its own button there */
+        if(go)setTimeout(function(){var r=document.getElementById('pushreview');if(r&&!r.disabled)r.click();},250);
+      });
       return;
     }
     if(step>0)btn('Back','btn ghost',function(){step--;render();},busy);
     var m=el('span','gd-msg gd-sp');m.setAttribute('aria-live','polite');f.appendChild(m);
-    if(k!=='purpose'&&k!=='extras')btn('Build it now','btn ghost',build,busy||!chosen().length);
+    if(k!=='purpose'&&k!=='extras')btn(k==='where'?('Build for '+(A.where.root?'all of PRTG':'\u201C'+A.where.name+'\u201D')+' now'):'Build it now','btn ghost',build,busy||!chosen().length);
     if(k==='extras')btn('Build the map','btn',build,busy||!chosen().length);
     else btn('Next','btn',function(){if(!canNext())return;step++;render();},busy||!canNext());
   }

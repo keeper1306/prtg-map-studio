@@ -2444,7 +2444,7 @@ try{
     inkFix();   /* 3.2.0 */
     D.sel=null;renderAll();buildForm();commit();
     undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
-    try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
+    try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name,open:!!opt.open}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it (3.2.1: the guide's "The open map" keeps the open map) */
     if(opt.toast)toastDash(opt.toast+(miss.length?' Missing here: '+miss.join(', ')+'.':''));
     else toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
     return {made:made,miss:miss};

@@ -1005,7 +1005,7 @@ async function waitForServer() {
       $('#dundo').click(); await wait(150);
       const afterUndo = DASHAPI.objectLayout().length;
       return { cardTxt, cols, open, h1, nextOff, purposeOn, h2, rows, h3, sizeTxt, h4, lookOn, looks, h5, topicsOn, ticks, h6, title, h7,
-        done: done.slice(0, 400), n: L.length, txt, lk, dir, z, closed, afterUndo, n0 };
+        done: done.slice(0, 1200), n: L.length, txt, lk, dir, z, closed, afterUndo, n0 };
     });
     check('3.1.0: Step by step is the first choice on the start card; its six steps build the map (title, the topics’ objects, the look), the last screen tells about View Map and one Undo takes it all back',
       u310.cardTxt === 'guide|Step by step' && u310.cols === 5 && u310.open && u310.h1 === 'What is this map for?' && u310.nextOff && u310.purposeOn === 'A wall screen' &&
@@ -1046,6 +1046,51 @@ async function waitForServer() {
     check('3.2.0: template titles are in capital letters; a light title turns light on a navy background and dark again on white; Boxes adds the outside edge to the dividing lines',
       v320.t0.u === true && !v320.t0.c && v320.t1 === '#F8FAFC' && v320.t2 === '#1D2433' && v320.t3.u === true && !v320.t3.c &&
       v320.modes === 'all,box,vt,v' && v320.nBox === v320.nAll + 4, v320);
+
+    /* 3.2.1 (ChatGPT's check of 3.1.0): Build it now keeps the purpose's look; with a device chosen, each object shows its sensor first,
+       ones that find none are left out (no stand-in numbers under the wrong title), "Every device as a tile" is not offered for one
+       device; "The open map" publishes to the open map, another size to a new map, and Done says which, with Review's count */
+    const v321 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), qa = (s) => [...document.querySelectorAll(s)];
+      window.confirm = () => true;
+      const dlg = () => document.getElementById('msguide'), btn = (t) => qa('#msguide .gd-foot button').find((b) => b.textContent.indexOf(t) === 0);
+      const dev = { id: 2100, name: 'web01', type: 'device', up: [{ id: 50, name: 'Servers', type: 'group' }, { id: 0, name: 'Root', type: 'group' }], path: 'Servers' };
+      const pick = (i) => { GUIDEAPI.open(); dlg().querySelectorAll('.gd-c')[i].click(); };
+      /* servers and applications on web01, built from step 3 (Screen) without visiting Look or Objects */
+      pick(2); await wait(50); btn('Next').click(); await wait(100);
+      const sel0 = dlg().querySelector('.gd-sel').textContent;
+      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
+      btn('Next').click(); await wait(50);
+      const openTxt = dlg().querySelector('.gd-c[aria-checked="true"] b').textContent;
+      btn('Build it now').click(); await wait(800);
+      const done = dlg().querySelector('.gd-body').textContent;
+      const its = DASHAPI.objectLayout().map((o) => { DASHAPI.select(o.id); const s = DASHAPI.selected(); return s.p.tpl + ':' + String((s.p.target || {}).id); }); DASHAPI.deselect();
+      const dest = PUSHAPI.destination(), items = DASHAPI.pushItems().length;
+      btn('Keep editing').click(); await wait(50);
+      /* the Objects step says what each one shows */
+      pick(2); await wait(50); btn('Next').click(); await wait(50);
+      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
+      btn('Next').click(); await wait(30); btn('Next').click(); await wait(30); btn('Next').click(); await wait(400);
+      const rows = qa('#msguide .gd-sugs .gd-row').map((r) => (r.querySelector('input').checked ? '+' : '-') + r.querySelector('.gd-res').textContent);
+      btn('Back').click(); await wait(30); btn('Back').click(); await wait(30);
+      qa('#msguide .gd-c').find((c) => /Wall TV/.test(c.textContent)).click(); await wait(30);
+      btn('Build it now').click(); await wait(800);
+      const dest2 = PUSHAPI.destination(), done2 = dlg().querySelector('.gd-dest') ? dlg().querySelector('.gd-dest').textContent : '';
+      btn('Keep editing').click(); await wait(50);
+      /* a wall screen for one device: no "Every device as a tile" */
+      pick(0); await wait(50); btn('Next').click(); await wait(50);
+      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
+      btn('Next').click(); await wait(30); btn('Next').click(); await wait(30); btn('Next').click(); await wait(400);
+      const wall = qa('#msguide .gd-sugs .gd-row small:first-of-type').map((s) => s.textContent).join('|');
+      GUIDEAPI.close();
+      return { sel0, openTxt, done: done.slice(0, 600), its: its.join(), dest, items, rows, dest2, done2, wall };
+    });
+    check('3.2.1: the guide shows each object’s sensor and leaves out ones without one, keeps the look on Build it now, publishes to the open map or says it makes a new one, and offers no device tiles for one device',
+      /Selected: All of PRTG/.test(v321.sel0) && /^The open map/.test(v321.openTxt) && /Dashboard light/.test(v321.done) && !/null/.test(v321.done) &&
+      v321.its === 'text:0,gauge:9001,gauge:9002,icon:2100' && !v321.dest.isNew && new RegExp(': ' + v321.items + ' items').test(v321.done) &&
+      new RegExp('add these ' + v321.items + ' items to the map').test(v321.done) &&
+      v321.rows.length === 6 && v321.rows[0] === '+Shows “CPU Load on web01”' && v321.rows[1] === '+Shows “Memory on web01”' && /^-No matching sensor under “web01”/.test(v321.rows[2]) &&
+      v321.dest2.isNew && /make a new map/.test(v321.done2) && !/Every device as a tile/.test(v321.wall) && /Sensors by status/.test(v321.wall), v321);
 
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */

@@ -688,7 +688,7 @@ try{
     return TNBOX;
   }
   document.addEventListener('mstemplate',function(e){
-    TNEW={on:true,name:tnewName(e.detail&&e.detail.name),tpl:true};
+    TNEW={on:!(e.detail&&e.detail.open),name:tnewName(e.detail&&e.detail.name),tpl:true};   /* 3.2.1: off = the choice stays, set to the open map */
     S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
     updateTarget();updateButtons();
   });
@@ -4420,6 +4420,8 @@ try{
       return out;
     });
   };
+  /* 3.2.1: where Publish will put the canvas: a new map (its name) or the open map, for the guide's last screen */
+  PUSHAPI.destination=function(){var m=$('pushmap'), o=m&&m.selectedIndex>=0?m.options[m.selectedIndex]:null, open=(o&&m.value)?o.textContent:'';return {isNew:tnewOn(),name:tnewOn()?tnewName2():open,open:open};};
   PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
   updateButtons();
   storageGet(function(items){
