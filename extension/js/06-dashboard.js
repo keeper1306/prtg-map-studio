@@ -3341,7 +3341,7 @@ try{
       var bw=el_('div','gp-btns'), bn=document.createElement('button');bn.type='button';bn.className='btn ghost';bn.textContent='No background';
       bn.addEventListener('click',function(){bgSet(null);bgPopBuild();toastDash('Background removed');});bw.appendChild(bn);pop.appendChild(bw);
     }
-    var n2=el_('p','gp-note');n2.textContent='The map’s own colour in PRTG is set with Background under Build. Patterns use only CSS; honeycomb and circuit are small SVG pictures inside that CSS.';pop.appendChild(n2);
+    var n2=el_('p','gp-note');n2.textContent='The PRTG map’s own colour and picture are set with the Background tile in the Design step, or with the Background object on the map in PRTG. Patterns use only CSS; honeycomb and circuit are small SVG pictures inside that CSS.';pop.appendChild(n2);
     if(railBtns.bg){railBtns.bg.style.setProperty('--bgnow',cur?bgCss(cur):'transparent');railBtns.bg.classList.toggle('hasbg',!!cur);}
   }
   var _raBg=renderAll;renderAll=function(){bgFix();_raBg.apply(this,arguments);bgNow();};
