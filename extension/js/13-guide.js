@@ -205,7 +205,7 @@ try{
     Promise.all(list.map(function(x){return WANTAPI.targetFor(x.s,p,cache).catch(function(){return null;});})).then(function(tgs){
       busy=false;setMsg('');
       var slots=[], targets=[], y0=0, x0=0, cells, std=0;
-      if(title){slots.push({t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:title,sub:String(A.sub||'').trim(),size:26}});targets.push(null);y0=1;}
+      if(title){slots.push({t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:title,sub:String(A.sub||'').trim(),size:26,upper:true}});targets.push(null);y0=1;}
       if(A.dir){slots.push({t:'mapdir',cell:[0,y0,24,1],cfg:{style:'tabs',title:''}});targets.push(null);y0++;}
       if(A.site){slots.push({t:'site',cell:[0,y0,5,14-y0],label:'Sites and groups (picks the site the others show)',cfg:{style:'index',label:'Sites and groups',src:'top'}});targets.push(null);x0=5;}
       cells=grid(list.length,x0,y0);

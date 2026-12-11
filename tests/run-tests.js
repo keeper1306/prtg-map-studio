@@ -1014,6 +1014,39 @@ async function waitForServer() {
       u310.h7 === 'Your map is on the canvas' && /View Map/.test(u310.done) && /gear/.test(u310.done) && u310.n === u310.ticks + 1 && u310.txt === 'Network status' &&
       u310.lk === 'Dashboard dark' && u310.closed && u310.afterUndo === u310.n0, u310);
 
+    /* 3.2.0 (owner): map titles in capital letters; a title stays readable when the background turns dark (or light again); the
+       dividing lines can be Boxes: all the lines and an edge all round, joined at the corners */
+    const v320 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), qa = (s) => [...document.querySelectorAll(s)];
+      window.confirm = () => true;
+      const title = () => { for (const o of DASHAPI.objectLayout()) { DASHAPI.select(o.id); const s = DASHAPI.selected(); if (s.p.tpl === 'text') { DASHAPI.deselect(); return s.p.cfg; } } DASHAPI.deselect(); return {}; };
+      DASHAPI.applyTemplate('Network sunburst'); await wait(300);
+      const t0 = title();
+      document.querySelector('.drb[data-rail="bg"]').click(); await wait(200);
+      qa('#dbgpop .gp-seg button').find((x) => x.textContent === 'Colour').click(); await wait(100);
+      qa('#dbgpop .bg-t').find((x) => x.getAttribute('data-tip') === 'Navy').click(); await wait(200);
+      const t1 = title();
+      qa('#dbgpop .bg-t').find((x) => x.getAttribute('data-tip') === 'White').click(); await wait(200);
+      const t2 = title();
+      document.querySelector('.drb[data-rail="bg"]').click(); await wait(100);
+      DASHAPI.applyTemplate('NOC wallboard'); await wait(300);
+      const t3 = title();
+      document.querySelector('.drb[data-rail="looks"]').click(); await wait(200);
+      const c = document.getElementById('dlooklines'); if (c && !c.checked) { c.click(); await wait(200); }
+      const modes = qa('.ly-lmodes [data-mode]').map((x) => x.getAttribute('data-mode')).join();
+      document.querySelector('.ly-lmodes [data-mode="all"]').click(); await wait(200);
+      const nAll = document.querySelectorAll('#dcanvas [data-id]').length;
+      document.querySelector('.ly-lmodes [data-mode="box"]').click(); await wait(200);
+      const nBox = document.querySelectorAll('#dcanvas [data-id]').length;
+      document.querySelector('.ly-lmodes [data-mode="all"]').click(); await wait(100);
+      const c2 = document.getElementById('dlooklines'); if (c2 && c2.checked) { c2.click(); await wait(200); }   /* the next checks start without lines */
+      document.querySelector('.drb[data-rail="looks"]').click(); await wait(100);
+      return { t0: { u: t0.upper, c: t0.color || '' }, t1: t1.color, t2: t2.color, t3: { u: t3.upper, c: t3.color || '' }, modes, nAll, nBox };
+    });
+    check('3.2.0: template titles are in capital letters; a light title turns light on a navy background and dark again on white; Boxes adds the outside edge to the dividing lines',
+      v320.t0.u === true && !v320.t0.c && v320.t1 === '#F8FAFC' && v320.t2 === '#1D2433' && v320.t3.u === true && !v320.t3.c &&
+      v320.modes === 'all,box,vt,v' && v320.nBox === v320.nAll + 4, v320);
+
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */
     const u28 = await page.evaluate(async () => {

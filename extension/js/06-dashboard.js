@@ -2250,7 +2250,7 @@ try{
      canvas size and follow it when it changes) with one of Map Studio's objects in each cell, set up as the mockup shows it, in the
      mockup's look. Every object starts on a stand-in (as any new object does) and the Layouts panel lists what each one should show.
      Grid 24 x 14; a cell is [x, y, w, h]. label: what the object shows, for the list of objects to choose. */
-  var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26}};};
+  var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26,upper:true}};};   /* 3.2.0: map titles in capital letters (owner) */
   var TALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
   function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
   var TEMPLATES=[
@@ -2441,6 +2441,7 @@ try{
     /* the template’s own colours on top of its look (the grey process stages); another look for the whole map replaces them */
     kept.forEach(function(x){var c=JSON.parse(JSON.stringify(gearCfg(x[0])||{})), k;for(k in x[1])c[k]=x[1][k];gearSet(x[0],c);});
     if(ML)bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
+    inkFix();   /* 3.2.0 */
     D.sel=null;renderAll();buildForm();commit();
     undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
     try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
@@ -2524,7 +2525,7 @@ try{
   /* dividing lines between the cells (p.layLine), in the middle of the gaps, like the lines between the columns of a wall dashboard */
   function layLineItems(){return D.items.filter(function(x){return x.type==='frame'&&x.p&&x.p.layLine;});}
   function layLineSegs(){
-    var T=layT(), L=D.layout, out=[], m, W, H, cs, vx={}, hy={};
+    var T=layT(), L=D.layout, out=[], m, W, H, cs, vx={}, hy={}, o=0, th;
     if(!T)return out;
     m=L.margin;W=D.w-2*m;H=D.h-2*m;cs=T[3];
     function add(map,k,a,b){(map[k]=map[k]||[]).push([a,b]);}
@@ -2537,13 +2538,22 @@ try{
     /* which lines (D.layLineMode): all, only the up-and-down ones, or those plus the top one (under the title row); a column with
        several boxes stacked in it then keeps one unbroken line beside it */
     var mode=D.layLineMode||'all', top=Infinity;
-    if(mode!=='all'){
+    /* 3.2.0 (owner): Boxes: all the lines and an edge all round, so every cell sits in a closed box; the edge is half a gap outside
+       the cells, like the lines between them, and the lines that reach the outside run on to it */
+    if(mode==='box'){th=Math.max(1,Math.min(20,+D.layLineW||3));o=Math.max(0,Math.min(Math.round((+L.gap||0)/2),m-Math.ceil(th/2)));}
+    function px(k){return mode==='box'&&k===0?m-o:(mode==='box'&&k===T[1]?m+W+o:Math.round(m+(k/T[1])*W));}
+    function py(k){return mode==='box'&&k===0?m-o:(mode==='box'&&k===T[2]?m+H+o:Math.round(m+(k/T[2])*H));}
+    if(mode!=='all'&&mode!=='box'){
       Object.keys(hy).forEach(function(k){if(+k<top)top=+k;});
       Object.keys(hy).forEach(function(k){if(mode==='v'||+k!==top)delete hy[k];});
       Object.keys(vx).forEach(function(k){vx[k]=[[merge(vx[k])[0][0],merge(vx[k]).slice(-1)[0][1]]];});
     }
-    Object.keys(vx).forEach(function(k){var x=Math.round(m+(k/T[1])*W);merge(vx[k]).forEach(function(s2){out.push([[x,Math.round(m+(s2[0]/T[2])*H)],[x,Math.round(m+(s2[1]/T[2])*H)]]);});});
-    Object.keys(hy).forEach(function(k){var y=Math.round(m+(k/T[2])*H);merge(hy[k]).forEach(function(s2){out.push([[Math.round(m+(s2[0]/T[1])*W),y],[Math.round(m+(s2[1]/T[1])*W),y]]);});});
+    Object.keys(vx).forEach(function(k){var x=Math.round(m+(k/T[1])*W);merge(vx[k]).forEach(function(s2){out.push([[x,py(s2[0])],[x,py(s2[1])]]);});});
+    Object.keys(hy).forEach(function(k){var y=Math.round(m+(k/T[2])*H);merge(hy[k]).forEach(function(s2){out.push([[px(s2[0]),y],[px(s2[1]),y]]);});});
+    if(mode==='box'){   /* the edge: top and bottom run on by half a line so the corners close */
+      var a=m-o, r=m+W+o, b=m+H+o, h2=Math.floor(th/2);
+      out.push([[a-h2,a],[r+h2,a]],[[a-h2,b],[r+h2,b]],[[a,a],[a,b]],[[r,a],[r,b]]);
+    }
     return out;
   }
   function layLinesOff(){var n=layLineItems().length;D.items=D.items.filter(function(x){return !(x.type==='frame'&&x.p&&x.p.layLine);});return n;}
@@ -2560,6 +2570,31 @@ try{
     fence:[],mapdir:['bg','card','text','muted','line','accent','onAcc']};
   var NOLOOK={geomap:1,links:1,bg:1};
   function inkOn_(h){var n=parseInt(String(h||'#000000').slice(1),16);return ((n>>16&255)*0.299+(n>>8&255)*0.587+(n&255)*0.114)>150?'#1B1E24':'#FFFFFF';}
+  /* 3.2.0 (owner): a title on a dark background must be light and readable. A plain Text (no box of its own) is drawn straight on the
+     map's background, in its look's words colour, which suits that look's own background; once the background is another (a dark one
+     chosen with a light look, or the other way round), the words get a readable colour of their own. Only words that would be hard to
+     read change (contrast under 3); a picture background is left alone (its colours are not known). Settings only: no object file changes. */
+  function hexLum_(h){var n=parseInt(String(h).slice(1),16);return [n>>16&255,n>>8&255,n&255].map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}).reduce(function(s,v,i){return s+v*[0.2126,0.7152,0.0722][i];},0);}
+  function contrast_(a,b){var x=hexLum_(a), y=hexLum_(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+  function mapBgHex(){var it=bgItem(), b=it&&it.p&&it.p.bg;if(!b)return '#FFFFFF';return (/^(color|gradient|pattern)$/.test(b.mode)&&/^#[0-9a-f]{6}$/i.test(b.base||''))?b.base:null;}
+  function inkFix(only){
+    var bg=mapBgHex(), dark, LD={}, n=0;
+    if(!bg)return 0;
+    dark=inkOn_(bg)==='#FFFFFF';
+    ((window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[]).forEach(function(x){LD[x.name]=!!x.dark;});
+    (only||D.items).forEach(function(it){
+      var T=gearT(it), c, bad;
+      if(!T||T.t!=='text')return;
+      c=gearCfg(it)||{};
+      if((c.kind&&c.kind!=='plain')||(+c.fillA>0))return;
+      if(/^#[0-9a-f]{6}$/i.test(c.color||''))bad=contrast_(c.color,bg)<3;
+      else if(c.look&&LD[c.look]!=null)bad=LD[c.look]!==dark;
+      else bad=contrast_('#1D2433',bg)<3;   /* no look: the Text's own dark words */
+      if(!bad)return;
+      c=JSON.parse(JSON.stringify(c));c.color=dark?'#F8FAFC':'#1D2433';gearSet(it,c);if(TPLED.id===it.id)gearRefresh(it);n++;
+    });
+    return n;
+  }
   function lookAll(n){
     var k=0;
     D.items.forEach(function(it){
@@ -2579,7 +2614,7 @@ try{
     var ML=mapLookOf(n);if(!ML)return;
     var nObj=lookAll(ML.label||ML.name);
     D.layLook=n;
-    bgSet(JSON.parse(JSON.stringify(ML.bg)),true);
+    bgSet(JSON.parse(JSON.stringify(ML.bg)),true);inkFix();
     layCellFrames().forEach(function(f){layLookFrame(f,ML);});   /* 1.22.0: frames are no longer added; ones a canvas already has take the look */
     var lb=layBanner(), lbu=layBUntouched(lb);
     layLookBanner(lb,ML);if(lbu)LAYBSIG[lb.id]=JSON.stringify(lb.p);
@@ -2602,6 +2637,7 @@ try{
     s+='<path d="M34.2 16V58.5M65.7 16V58.5" stroke="'+c+'" stroke-width="1.6"/>';
     if(m!=='v')s+='<path d="M5 14.3H95" stroke="'+c+'" stroke-width="1.6"/>';
     if(m==='all')s+='<path d="M5 37.5H32M36.5 37.5H63.5M68 37.5H95" stroke="'+c+'" stroke-width="1.6"/>';
+    if(m==='box')s+='<path d="M2.8 37.5H97.2M34.2 14.3V60.2M65.7 14.3V60.2M2.8 14.3H97.2" stroke="'+c+'" stroke-width="1.6"/><rect x="2.8" y="1.8" width="94.4" height="58.4" fill="none" stroke="'+c+'" stroke-width="1.6"/>';
     return s+'</svg>';
   }
   function layLinesSync(){
@@ -3001,7 +3037,7 @@ try{
       lrow.appendChild(lc);lrow.appendChild(lw);box.appendChild(lrow);
       var lmh=el_('div','gp-l');lmh.textContent='Which lines';box.appendChild(lmh);
       var lmg=el_('div','ly-grid ly-lmodes');
-      [['all','All lines'],['vt','Columns and the top line'],['v','Columns only']].forEach(function(m){
+      [['all','All lines'],['box','Boxes, with an outside edge'],['vt','Columns and the top line'],['v','Columns only']].forEach(function(m){
         var w=el_('div','ly-c'), bt=document.createElement('button'), nm=el_('span','ly-n');
         bt.type='button';bt.className='ly-t'+((D.layLineMode||'all')===m[0]?' on':'');bt.setAttribute('data-mode',m[0]);bt.setAttribute('aria-label',m[1]);bt.setAttribute('data-tip',m[1]);
         bt.innerHTML=layModeThumb(m[0]);
@@ -3222,12 +3258,12 @@ try{
   }
   function bgSet(v,live){
     var it=bgItem();
-    if(!v){if(it){D.items=D.items.filter(function(x){return x!==it;});if(D.sel===it.id)D.sel=null;renderAll();buildForm();commit();}return;}
+    if(!v){if(it){D.items=D.items.filter(function(x){return x!==it;});if(D.sel===it.id)D.sel=null;inkFix();renderAll();buildForm();commit();}return;}
     if(!it){
       it={id:D.nextId++,type:'frame',parent:null,x:0,y:0,w:D.w,h:D.h,state:null,p:extend(newFrameP('Light card'),{title:'',fam:'',group:false,mapBg:true,bw:0,radius:0,shadow:'none',padx:0,pady:0})};
-      it.ord=minOrd()-1;D.items.push(it);it.p.bg=v;renderAll();if(!live)commit();return;
+      it.ord=minOrd()-1;D.items.push(it);it.p.bg=v;if(!live)inkFix();renderAll();if(!live)commit();return;
     }
-    it.p.bg=v;refreshItem(it);if(!live)commit();
+    it.p.bg=v;refreshItem(it);if(!live){inkFix();commit();}   /* 3.2.0: titles stay readable on the new background */
   }
   var bgPop=null;
   function bgPopBuild(){
@@ -4019,6 +4055,7 @@ try{
       }
     }
     if(extra&&extra.at)layAfterAdd(it,extra.at);
+    if(!ADDQUIET&&it.p&&it.p.tpl==='text')inkFix([it]);   /* 3.2.0: a new Text on a dark map starts readable */
     D.sel=it.id;if(ADDQUIET)return;renderAll();buildForm();commit();
   }
   function dup(it){
