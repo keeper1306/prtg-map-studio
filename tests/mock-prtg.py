@@ -238,6 +238,9 @@ def _c(kind, objid, st, up=0, down=0, warn=0, paused=0):
             'warnsens': warn, 'unusualsens': 0, 'pausedsens': paused, 'undefinedsens': 0}
 COUNTS = [_c('groups', 0, 5, 57, 12, 3, 2), _c('probenodes', 1, 5, 54, 12, 3, 2), _c('devices', 40, 5, 4, 1),
           _c('groups', 2041, 5, 50, 11, 3, 2), _c('devices', 2050, 5, 4, 1, 1), _c('devices', 1028, 3, 3)]
+# 3.2.3: device tags, for the templates' tag note (Switch,Server on one device, server on another)
+COUNTS[2]['tags'] = 'Switch,Server'
+COUNTS[4]['tags'] = 'server windows'
 HEALTH = [{'objid': 1001, 'probe': 'Local Probe', 'device': 'Probe Device', 'sensor': 'System Health', 'lastvalue': '35 %'},
           {'objid': 2309, 'probe': 'Remote Probe', 'device': 'Probe Device', 'sensor': 'System Health', 'lastvalue': '100 %'}]
 SENSORS = {'1028': [{'objid': 1025, 'sensor': 'Core Health (Autonomous)', 'status_raw': 3, 'device': 'PRTG Core Server', 'lastvalue': '100 %', 'lastvalue_raw': 100},

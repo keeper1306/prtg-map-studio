@@ -2395,11 +2395,15 @@ try{
     'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
     'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
+  /* 3.2.3 (owner): a template that needs PRTG tags says so, read from its own slots (a Device picture's site tag, stag) */
+  function tmplTags(slots){var o={};(slots||[]).forEach(function(s){var c=s&&(s.cfg||s), m=/[^\s,;()]+/.exec(String((c&&c.stag)||''));if(m)o[m[0].slice(0,40)]=1;});return Object.keys(o);}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
     var pic=TPICS[T.name], P=(typeof MSTMPLPICS==='object'&&MSTMPLPICS)||{};   /* 2.30.0: the owner's template previews (extension/img/tmpl, 12-tmplpics.js) */
     if(pic&&P[pic])w.firstChild.innerHTML='<img class="ly-pic" alt="" src="'+P[pic]+'">';
+    var tg=tmplTags(T.slots);
+    if(tg.length){var n=el_('span','ly-tagneed');n.textContent='Needs PRTG tags: '+tg.join(', ');n.setAttribute('data-tip','Some objects find their device by a PRTG tag. Add these tags to the devices in PRTG (device Settings, Tags), or the objects stay on their own device.');w.appendChild(n);}
     return w;
   }
   function tmplBlock(pop){
@@ -2467,6 +2471,15 @@ try{
     h.textContent=todo?('Choose a '+(L.filter(function(x){var tg=x.p.target||{};return String(tg.id)!=='0'&&(!!x.p.targetDefault||!tg.id);}).every(function(x){return slotNeed(x)==='sensor';})?'sensor':'group, device or sensor')+' for '+todo+' of '+L.length+' objects'):'Every object shows real data';
     st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
     if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
+    var tg=tmplTags(L.map(function(x){return x.p.cfg||{};}));
+    if(tg.length){
+      var tn=el_('div','tmpl-tags'), th=el_('p','gp-note'), tl=el_('ul','tmpl-ul');
+      th.innerHTML='<b>PRTG tags this map needs.</b> When a site is picked, these pictures show the device in that site that has the tag. Add each tag to the right device in PRTG (the device\u2019s Settings, Tags), in every site.';
+      tn.appendChild(th);
+      tg.forEach(function(g){var li=document.createElement('li'), who=L.filter(function(x){return String((x.p.cfg||{}).stag||'').split(/[\s,;()]+/)[0]===g;}).map(function(x){return String(x.p.slot).replace(/\s*\([^)]*\)$/,'');}).join(', ');li.innerHTML='<code></code> <span></span> <em class="tg-n"></em>';li.querySelector('code').textContent=g;li.querySelector('span').textContent=who?('for '+who):'';li.setAttribute('data-tag',g);tl.appendChild(li);});
+      tn.appendChild(tl);box.appendChild(tn);
+      if(window.PUSHAPI&&PUSHAPI.tagCounts)PUSHAPI.tagCounts(tg).then(function(c){if(!c)return;[].forEach.call(tl.querySelectorAll('li[data-tag]'),function(li){var k=c[li.getAttribute('data-tag')]||0, e=li.querySelector('.tg-n');e.textContent=k?('on '+k+(k===1?' device':' devices')):'no device has it yet';e.className='tg-n'+(k?' ok':' none');});},function(){});
+    }
     var nt=el_('p','gp-note');
     nt.textContent='Click an object here (or on the canvas), then click its device or sensor in the device tree. '+
       (!st||!st.known?'Connect to PRTG to check that these objects are installed there.':(miss.length?('Before publishing, install with Setup (Map step): '+miss.join(', ')+'.'):'All the objects this map uses are installed in PRTG.'));

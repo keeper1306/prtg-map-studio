@@ -1111,6 +1111,24 @@ async function waitForServer() {
     check('3.2.2: layout cells that hold an object show their outline only under the mouse',
       v322.cells > 0 && v322.full > 0 && !v322.all && /rgba\(0, 0, 0, 0\)|transparent/.test(v322.fullCol) && v322.hov && !/rgba\(0, 0, 0, 0\)/.test(v322.hovCol) && !v322.other && !v322.left, v322);
 
+    /* 3.2.3 (owner): a template that needs PRTG tags says so on its card and in the Templates panel, with how many devices have each */
+    const v323 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true;
+      document.getElementById('dtmplbtn').click(); await wait(300);
+      const cards = [...document.querySelectorAll('#dlaypop .ly-tmpl .ly-c')], tagOf = (n) => { const c = cards.find((x) => (x.querySelector('.ly-n') || {}).textContent === n); return c && (c.querySelector('.ly-tagneed') || {}).textContent; };
+      const out = { connected: !!(window.PRTGSTATE && PRTGSTATE.connected), multi: tagOf('Multi-site overview'), noc: tagOf('NOC wallboard'), withTag: cards.filter((c) => c.querySelector('.ly-tagneed')).length };
+      DASHAPI.applyTemplate('Multi-site overview'); await wait(1500);
+      document.getElementById('dtmplbtn').click(); await wait(200); if (document.getElementById('dlaypop').hidden) { document.getElementById('dtmplbtn').click(); await wait(200); }
+      await wait(800);
+      const box = document.querySelector('#dlaypop .tmpl-tags');
+      out.box = box && box.textContent;
+      out.rows = box ? [...box.querySelectorAll('li')].map((l) => l.textContent.trim()) : [];
+      return out;
+    });
+    check('3.2.3: templates that need PRTG tags say so, with how many devices have each tag',
+      /Needs PRTG tags: switch, firewall, server, accesspoint/.test(v323.multi || '') && !v323.noc && v323.withTag === 1 && /PRTG tags this map needs/.test(v323.box || '') &&
+      v323.rows.length === 4 && /switch for Core switch on 1 device/.test(v323.rows[0]) && /firewall for Firewall no device has it yet/.test(v323.rows[1]) && /server .*on 2 devices/.test(v323.rows[2]), v323);
+
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */
     const u28 = await page.evaluate(async () => {

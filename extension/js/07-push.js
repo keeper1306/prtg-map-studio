@@ -4388,7 +4388,17 @@ try{
   function objStatus(id){return http('GET','/api/getobjectstatus.htm',{id:id,name:'status'}).then(function(t){var m=/<result>\s*(\d+)\s*<\/result>/.exec(String(t));if(!m)throw new Error('no status');return parseInt(m[1],10);});}
   window.PUSHAPI={objStatus:objStatus,pvFrame:pvFrame,pvPick:pvPick,state:S,connect:connect,review:review,push:push,undo:undo,normalize:normalize,csrf:csrf,renderObjList:renderObjList,livePreview:livePreview,bindFor:bindFor,pickTarget:pickTarget,
     kindsFor:function(v){return kindsOf(catEntry(v)||{value:v,cat:'',name:''});}};   /* 1.23.0: what a PRTG object file can show, for its bar */
-  PUSHAPI.topLists=topLists;   /* 2.6.0 */
+  PUSHAPI.topLists=topLists;
+  /* 3.2.3: how many devices carry each tag (one read-only call; null when not connected) */
+  PUSHAPI.tagCounts=function(tags){
+    if(!(window.PRTGSTATE&&PRTGSTATE.connected))return Promise.resolve(null);
+    return sampleGet({kind:'json',label:'device tags',path:'/api/table.json',params:{content:'devices',columns:'objid,tags',count:'5000'}}).then(function(r){
+      if(r.error||r.status<200||r.status>=300)return null;
+      var j=JSON.parse(r.body||'{}'), out={};(tags||[]).forEach(function(t){out[t]=0;});
+      (j.devices||[]).forEach(function(d){String(d.tags||'').toLowerCase().split(/[\s,]+/).forEach(function(t){if(Object.prototype.hasOwnProperty.call(out,t))out[t]++;});});
+      return out;
+    },function(){return null;});
+  };   /* 2.6.0 */
   /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an
      entry (for an object that needs a sensor of a device): for the "What do you want to show?" panel */
   PUSHAPI.treePicked=function(){
