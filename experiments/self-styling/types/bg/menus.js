@@ -143,15 +143,17 @@
     '#msb-ed .bx{position:absolute;left:0;top:0;box-sizing:border-box;border:2px dashed #2563EB}'+
     '#msb-ed .bx i{position:absolute;box-sizing:border-box;background:#fff;border:2px solid #2563EB;border-radius:3px;pointer-events:auto}'+
     '#msb-ed .bx i.nw,#msb-ed .bx i.se{cursor:nwse-resize}#msb-ed .bx i.ne,#msb-ed .bx i.sw{cursor:nesw-resize}';
-  function bgEditor(U,act){
+  function bgEditor(U,act,tries){
     var D=TOPDOC, view=D.defaultView||window;
     if(D.getElementById('msb-ed'))return;
-    if(inDesigner()||!document.getElementById('mapview')){bgSay('Move and zoom works in View Map.','err');return;}
+    if(inDesigner()){bgSay('Move and zoom works in View Map.','err');return;}
+    /* 3.2.5: PRTG takes the map out and puts the new one in about every 30 s (a gap of under a second): look again before saying no */
+    if(!document.getElementById('mapview')){if((tries||0)<8)setTimeout(function(){bgEditor(U,act,(tries||0)+1);},250);else bgSay('Move and zoom works in View Map.','err');return;}
     bgSay('Getting the picture…','');
     var p0;
     Promise.all([mapForm(),srcNow(U)]).then(function(a){p0=a[0];var S=a[1];return loadImg(S.blob).then(function(im){return [S,im];});}).then(function(x){
       var S=x[0], im=x[1], sz=mapSize(p0), fill=S.fill||hexOf(p0.bgcolor_)||'#FFFFFF', iw=im.naturalWidth, ih=im.naturalHeight;
-      var g=S.g||geomFor('fit',iw,ih,sz.w,sz.h), k=1, see=false, tm=null;
+      var g=S.g||geomFor('fit',iw,ih,sz.w,sz.h), k=1, see=false, tm=null, gone=0;
       var ov=el('div','',null,D);ov.id='msb-ed';
       var cs=el('style','',null,D);cs.textContent=EDCSS;ov.appendChild(cs);
       var st=el('div','st',null,D);st.style.width=sz.w+'px';st.style.height=sz.h+'px';st.style.background=fill;
@@ -185,7 +187,9 @@
       /* over the map on this page, which PRTG replaces every 30 to 60 s: found again each time */
       function place(){
         var mv=document.getElementById('mapview');
-        if(!mv){end();bgSay('The map is no longer on this page.','err');return;}
+        /* 3.2.5: PRTG's redraw leaves no map for under a second: keep the editor where it is; give up only after 10 s */
+        if(!mv){if(++gone>40){end();bgSay('The map is no longer on this page.','err');}return;}
+        gone=0;
         var r=mv.getBoundingClientRect();k=(r.width/sz.w)||1;
         st.style.left=r.left+'px';st.style.top=r.top+'px';st.style.transform='scale('+k+')';
         lay.style.left=r.left+'px';lay.style.top=r.top+'px';lay.style.transform='scale('+k+')';

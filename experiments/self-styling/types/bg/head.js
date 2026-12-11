@@ -90,9 +90,10 @@
   }
   function noPicture(){
     return job(function(){
-      return mapForm().then(function(p){p.usebgimage_='0';return sendForm(p);}).then(mapView).then(function(v){
-        if(v.url)throw new Error('PRTG still shows a picture: your PRTG account may not change this map\u2019s settings.');
-        liveShow(v.color,'');return v;
+      /* 3.2.5: checked in the map's settings, as setColor checks the colour: PRTG's map page can still show the old picture for a moment */
+      return mapForm().then(function(p){p.usebgimage_='0';return sendForm(p);}).then(mapForm).then(function(p){
+        if(p.usebgimage_==='1')throw new Error('PRTG still shows a picture: your PRTG account may not change this map\u2019s settings.');
+        var v={color:hexOf(p.bgcolor_),url:''};liveShow(v.color,'');return v;
       });
     });
   }
