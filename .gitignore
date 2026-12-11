@@ -3,3 +3,7 @@
 Thumbs.db
 *.log
 tests/node_modules/
+CLAUDE.md
+docs/ROADMAP.md
+docs/HISTORY.md
+docs/research/
