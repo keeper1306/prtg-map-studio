@@ -147,7 +147,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self.send(200, json.dumps(TREE), 'application/json')
             if path == '/api/table.json' and q.get('content') in ('devices', 'groups', 'probenodes'):
                 c = q.get('content')
-                return self.send(200, json.dumps({c: [r for r in COUNTS if r['kind'] == c]}), 'application/json')
+                rows = [r for r in COUNTS if r['kind'] == c]
+                ft = re.match(r'^@tag\((.*)\)$', q.get('filter_tags', ''))   # 3.4.0: one tag, as PRTG's filter_tags=@tag(x)
+                if ft:
+                    rows = [r for r in rows if ft.group(1).lower() in re.split(r'[\s,]+', r.get('tags', '').lower())]
+                return self.send(200, json.dumps({c: rows}), 'application/json')
             # 2.9.1: System Health on the Local Probe and on a remote probe (the Graph and the Gauge start on the remote one)
             if path == '/api/table.json' and q.get('content') == 'sensors' and not q.get('id') and 'System Health' in q.get('filter_name', ''):
                 return self.send(200, json.dumps({'sensors': HEALTH}), 'application/json')

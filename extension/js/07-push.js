@@ -3254,11 +3254,11 @@ try{
      1.27.1: also the list of sensors under an object (a Graph's bars), which asks for more columns and every row: before, that request
      was dropped here and the bars never drew on the canvas */
   window.addEventListener('message',function(e){
-    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors|groups|probes)$/,filter_parentid:/^\d{1,9}$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas. 2.23.5: filter_parentid was /^d.../ (no backslash) and refused every number, so the Site picker's Probes list never came on the canvas */
+    var d=e.data, path, p={}, k, src=e.source, ok={id:/^\d{1,9}$/,avg:/^\d{1,6}$/,usecaption:/^[01]$/,sdate:/^[\d-]{10,24}$/,edate:/^[\d-]{10,24}$/,content:/^(channels|sensors|groups|probes|devices)$/,filter_tags:/^@tag\([\w.\-:]{1,40}\)$/,filter_parentid:/^\d{1,9}$/,columns:/^[a-z,_]{1,120}$/,count:/^(\*|\d{1,4})$/,sortby:/^-?[a-z_]{1,30}$/};   /* 1.29.0: sortby, which All in one chart sends: before, its chart stayed empty on the canvas. 2.23.5: filter_parentid was /^d.../ (no backslash) and refused every number, so the Site picker's Probes list never came on the canvas */
     if(!d||d.type!=='pm-hist'||!src||typeof d.id!=='string'||!d.params)return;
     if(!fromOwnPreview(src))return;   /* only the content of this page's own preview frames may ask */
     path=d.path;
-    if(path!=='/api/historicdata.json'&&path!=='/api/table.json')return;
+    if(path!=='/api/historicdata.json'&&path!=='/api/table.json')return;   /* 3.4.0: also the devices with a tag, for Status counts by tag (dtag) */
     for(k in d.params){if(!Object.prototype.hasOwnProperty.call(ok,k)||!ok[k].test(String(d.params[k])))return;p[k]=String(d.params[k]);}
     sampleGet({kind:'history',label:'history',path:path,params:p}).then(function(r){
       var j=null;try{j=JSON.parse(r.body);}catch(x){}

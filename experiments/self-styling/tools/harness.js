@@ -104,6 +104,12 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       SITEQ.push(u.search);
       if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
       if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));   /* 2.31.2: a site PRTG is slow to answer */
+      /* 3.4.0: Status counts by tag: devices with a tag (switch: two, core: one of the same, anything else: none) */
+      const ftg=/^@tag\((.*)\)$/.exec(u.searchParams.get('filter_tags')||'');
+      if(TYPE==='status'&&ftg&&u.searchParams.get('content')==='devices'){
+        const A={objid:901,upsens:4490,downsens:3,partialdownsens:0,downacksens:0,warnsens:2,unusualsens:0,pausedsens:0,undefinedsens:0}, B=Object.assign({},A,{objid:902,upsens:5,downsens:0,warnsens:0});
+        return r.fulfill({contentType:'application/json',body:JSON.stringify({devices:ftg[1]==='switch'?[A,B]:(ftg[1]==='core'?[A]:[])})});
+      }
       if(SITE.devnone&&u.searchParams.get('content')==='devices')return r.fulfill({contentType:'application/json',body:'{"devices":[]}'});   /* 2.33.0: no device with the tag */
       if(SITE.list401&&/^(groups|probes)$/.test(u.searchParams.get('content')||''))return r.fulfill({status:401,body:'no'});
       return r.fulfill({contentType:'application/json',body:tableJson("content='"+(u.searchParams.get('content')||'sensors')+"'")});
@@ -199,6 +205,31 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     await inBar("var b=[].find.call(sh.querySelectorAll('.seg button'),function(x){return x.getAttribute('data-v')==='counts';});b.click();");await p.waitForTimeout(500);
     const back=await frame().evaluate(()=>document.querySelectorAll('#mapitem_7 .stile.sg').length+'/'+document.querySelectorAll('#mapitem_7 .stile').length);
     check('Status counts: a tile per device, worst first, then back to counts ('+tg.slice(0,120)+' / '+back+')',/^Item 1\|down\|Down: \d+ sensors?\|/.test(tg)&&tg.split(' ; ').length===5&&/Item 2\|warning\|Warning: 2 sensors/.test(tg)&&/^0\/\d+$/.test(back),{tg,back});
+    /* 3.4.0: only the devices with these tags: their counts, each device once, the call under the object's own target; a tag
+       with no device says so; a number too wide for a narrow tile gets smaller letters or is written short, never cut */
+    const setTag=async(v)=>{await inBar("var i=sh.querySelector('input[placeholder=\"server, application\"]');if(!i)throw new Error('no tag box');i.value=a;i.dispatchEvent(new Event('change'));",v);await p.waitForTimeout(900);};
+    await inBar("[].forEach.call(sh.querySelectorAll('label.pc'),function(l){var t=l.textContent.trim(),c=l.querySelector('input');if(/^(Up|Down|Warning)$/.test(t)&&!c.checked)c.click();});");await p.waitForTimeout(300);
+    const q0=SITEQ.length;
+    await setTag('switch, core');await p.waitForTimeout(1500);
+    const tc=await frame().evaluate(()=>[].map.call(document.querySelectorAll('#mapitem_7 .stile'),t=>(t.querySelector('.sl')||{}).textContent+'='+(t.querySelector('.sn')||{}).getAttribute('data-v')).join(','));
+    const tq=SITEQ.slice(q0).filter(x=>/filter_tags/.test(x)).map(x=>decodeURIComponent(x));
+    const saved=decodeURIComponent(((new RegExp(CFGC+"'[^>]*data-c='([^']*)'").exec(store.htmlbefore)||[])[1]||'').replace(/\s+/g,''));
+    check('Status counts by tag: only devices tagged switch or core, each once ('+tc+'); one call per tag under its own target; saved ('+tq.length+' calls)',
+      /Up=4495/.test(tc)&&/Down=3/.test(tc)&&/Warning=2/.test(tc)&&tq.length===2&&tq.every(x=>/content=devices/.test(x)&&/[?&]id=50(&|$)/.test(x))&&tq.some(x=>/@tag\(switch\)/.test(x))&&tq.some(x=>/@tag\(core\)/.test(x))&&/"dtag":"switch, ?core"/.test(saved),{tc,tq,saved:saved.slice(0,300)});
+    const W0=await frame().evaluate(()=>{const r=document.getElementById('mapitem_7');const o=[r.style.width,r.style.height];r.style.width='260px';return o;});
+    await p.waitForTimeout(700);
+    const fit=await frame().evaluate(()=>[].map.call(document.querySelectorAll('#mapitem_7 .stile'),t=>{const n=t.querySelector('.sn'),cs=getComputedStyle(t);return {v:n.textContent,full:n.getAttribute('data-v'),tip:n.title,fs:parseFloat(getComputedStyle(n).fontSize),fits:n.scrollWidth<=t.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+0.5,w:t.clientWidth};}));
+    const big=fit.find(x=>x.full==='4495')||{};
+    check('Status counts: 4495 fits a narrow tile ('+JSON.stringify(big)+')',fit.length>0&&fit.every(x=>x.fits)&&(big.v==='4495'||(big.v==='4.5k'&&big.tip==='4495')),fit);
+    await frame().evaluate((o)=>{const r=document.getElementById('mapitem_7');r.style.width=o[0];r.style.height=o[1];},W0);await p.waitForTimeout(400);
+    const wide=await frame().evaluate(()=>{const n=[].find.call(document.querySelectorAll('#mapitem_7 .stile .sn'),e=>e.getAttribute('data-v')==='4495');return n?{v:n.textContent,fs:parseFloat(getComputedStyle(n).fontSize),fits:n.scrollWidth<=n.parentNode.clientWidth}:{};});
+    check('Status counts: wider again, bigger letters again ('+JSON.stringify(wide)+')',wide.v==='4495'&&wide.fs>big.fs&&wide.fits,wide);
+    await setTag('nothing');
+    const nd=await frame().evaluate(()=>(document.querySelector('#mapitem_7 .snone')||{}).textContent||'');
+    check('Status counts by tag: "'+nd+'" when no device has the tag',nd==='No device with tag nothing',nd);
+    await setTag('');
+    const off=await frame().evaluate(()=>document.querySelectorAll('#mapitem_7 .stile').length);
+    check('Status counts: an empty tag box counts every sensor again ('+off+' tiles)',off>0&&!SITEQ.slice(q0).some(x=>false),off);
   }
   if(TYPE==='bg'){   /* 1.25.0: Color, Patterns and Undo change the map's own settings, and the map on this page at once */
     const live=()=>frame().evaluate(()=>{const m=document.getElementById('mapview');return m?[m.style.backgroundColor,m.style.backgroundImage.slice(0,40)].join('|'):'';});

@@ -331,7 +331,63 @@ window.__MSK["status"]=function(ITEMID,ED){
         root.__sgRO.observe(body);
       }
     }
+    /* 3.4.0: only the devices with these PRTG tags (dtag): their own sensor counts, read from PRTG, one call per tag, each device counted
+       once; in Map Studio's preview the tool reads them for the object (ask). No such device: a message instead of numbers */
+    function ask(path,params){
+      return new Promise(function(res,rej){
+        var id='h'+Math.random().toString(36).slice(2);
+        function on(e){var d=e.data;if(!d||d.type!=='pm-hist-r'||d.id!==id)return;window.removeEventListener('message',on);if(d.ok)res(d.json);else rej(new Error('x'));}
+        window.addEventListener('message',on);
+        window.top.postMessage({type:'pm-hist',id:id,path:path,params:params},'*');
+        setTimeout(function(){window.removeEventListener('message',on);rej(new Error('t'));},20000);
+      });
+    }
+    function getJ(path,params){
+      var q=[],k,pre;
+      if(location.protocol==='about:')return ask(path,params);
+      for(k in params)q.push(k+'='+encodeURIComponent(params[k]));
+      pre=/^\/api\/v1\//.test(location.pathname)?'/api/v1':'';
+      return fetch(pre+path+'?'+q.join('&'),{credentials:'include',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(r){if(!r.ok)throw new Error('http');return r.json();});
+    }
+    var dt=String(C.dtag||'').split(/[\s,]+/).filter(function(x){return /^[\w.\-:]{1,40}$/.test(x);}).slice(0,10);
+    if(dt.length&&!C.tagc&&C.show!=='devices'&&C.show!=='groups'){
+      var me2=String(root.getAttribute('objectid')||'0'), cols='objid,upsens,downsens,partialdownsens,downacksens,warnsens,unusualsens,pausedsens,undefinedsens';
+      if(!/^\d{1,9}$/.test(me2))me2='0';
+      if(!window.Promise||!window.fetch){say('Counting by tag needs a newer browser');return;}
+      if(root.__snRO){try{root.__snRO.disconnect();}catch(e){}root.__snRO=null;}
+      if(!body.querySelector('.stile'))say('Loading\u2026');
+      Promise.all(dt.map(function(g){return getJ('/api/table.json',{content:'devices',id:me2,columns:cols,count:'2500',filter_tags:'@tag('+g+')'});})).then(function(js){
+        var seen={}, n=0, tc={down:0,ack:0,warning:0,unusual:0,up:0,paused:0,unknown:0}, c2={}, k;
+        js.forEach(function(j){((j&&j.devices)||[]).forEach(function(d){var id=String(d.objid);if(seen[id])return;seen[id]=1;n++;
+          tc.down+=num(d.downsens)+num(d.partialdownsens);tc.ack+=num(d.downacksens);tc.warning+=num(d.warnsens);tc.unusual+=num(d.unusualsens);
+          tc.up+=num(d.upsens);tc.paused+=num(d.pausedsens);tc.unknown+=num(d.undefinedsens);});});
+        for(k in C)c2[k]=C[k];c2.tagc={n:n,c:tc};statusRuntime(root,c2);
+      },function(){say('Could not read the devices tagged '+dt.join(' or '));});
+      return;
+    }
+    /* 3.4.0: a number wider than its tile (4495 in a narrow card) gets smaller letters until it fits, down to 12 px; when even that
+       is too wide it is written short (4.5k), the whole number in its tooltip. Again whenever the tiles' box changes size */
+    function short(v){var n=parseInt(v,10);return n>=1e6?((n/1e6).toFixed(1).replace(/\.0$/,'')+'M'):((n/1e3).toFixed(1).replace(/\.0$/,'')+'k');}
+    function fitNums(){
+      [].forEach.call(body.querySelectorAll('.stile .sn'),function(e){
+        var full=e.getAttribute('data-v')||e.textContent, tl=e.parentNode, cs, w, f, i;
+        e.style.fontSize='';e.textContent=full;e.removeAttribute('title');
+        cs=getComputedStyle(tl);w=tl.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
+        if(!(w>0))return;
+        for(i=0;8>i&&e.scrollWidth>w;i++){f=parseFloat(getComputedStyle(e).fontSize)||16;if(12>=f)break;e.style.fontSize=Math.max(12,Math.floor(f*w/e.scrollWidth))+'px';}
+        if(e.scrollWidth>w&&/^\d{4,}$/.test(full)){e.textContent=short(full);e.title=full;}
+      });
+    }
     try{
+      var counts={down:0,ack:0,warning:0,unusual:0,up:0,paused:0,unknown:0}, parsed=0, i, k;
+      if(root.__snRO){try{root.__snRO.disconnect();}catch(e){}root.__snRO=null;}
+      if(C.tagc){
+        if(root.__sgRO){try{root.__sgRO.disconnect();}catch(e){}root.__sgRO=null;}
+        body.className='sbody';body.style.gridTemplateColumns='';body.style.gridAutoRows='';
+        if(!C.tagc.n){say('No device with tag '+dt.join(' or '));return;}
+        for(k in counts){counts[k]=C.tagc.c[k]||0;parsed+=counts[k];}
+        if(parsed===0){say('No sensors on the devices tagged '+dt.join(' or '));return;}
+      }else{
       var raw=C.full?'{}':findJson();
       if(!raw){say('No sensor data');return;}
       var data=JSON.parse(raw), box=(data&&data.objects)?data.objects:data, list=C.full||(box&&box.sensors);
@@ -339,10 +395,10 @@ window.__MSK["status"]=function(ITEMID,ED){
       if(root.__sgRO){try{root.__sgRO.disconnect();}catch(e){}root.__sgRO=null;}
       body.className='sbody';body.style.gridTemplateColumns='';body.style.gridAutoRows='';
       if(!list||typeof list.length!=='number'){say('No sensor data');return;}
-      var counts={down:0,ack:0,warning:0,unusual:0,up:0,paused:0,unknown:0}, parsed=0, i, k;
       for(i=0;i< list.length;i++){k=classify(list[i]);if(k){counts[k]++;parsed++;}}
       if(list.length>0&&parsed===0){say('Could not read sensor states');return;}
       if(parsed===0){say('No sensors');return;}
+      }
       clear(body);body.style.setProperty('--n',String(C.tiles.length));
       C.tiles.forEach(function(key){
         var v, label, cap='', bg, quiet=false, tile=document.createElement('div'), a, b, c2;
@@ -358,12 +414,18 @@ window.__MSK["status"]=function(ITEMID,ED){
         tile.className='stile'+(quiet?' q0':'');
         if(!quiet){tile.style.setProperty('--bg',bg);tile.style.setProperty('--fg',C.fg[key==='pctup'?'pctup':key]||C.fg.up);}
         a=document.createElement('span');a.className='sl';a.textContent=label;
-        b=document.createElement('span');b.className='sn';b.textContent=String(v);
+        b=document.createElement('span');b.className='sn';b.textContent=String(v);b.setAttribute('data-v',String(v));
         tile.appendChild(a);tile.appendChild(b);
         if(cap){c2=document.createElement('span');c2.className='sc';c2.textContent=cap;tile.appendChild(c2);}
         body.appendChild(tile);
       });
       root.setAttribute('data-status','ok');
+      fitNums();
+      if(window.ResizeObserver){
+        var w1=body.clientWidth, h1=body.clientHeight, rt1=0;
+        root.__snRO=new ResizeObserver(function(){if(body.clientWidth===w1&&body.clientHeight===h1)return;w1=body.clientWidth;h1=body.clientHeight;clearTimeout(rt1);rt1=setTimeout(fitNums,120);});
+        root.__snRO.observe(body);
+      }
     }catch(err){say('Could not read sensor states');}
   }
   var STILES=['up','warning','down','ack','paused','unusual','unknown','total','pctup'];
@@ -375,7 +437,8 @@ window.__MSK["status"]=function(ITEMID,ED){
     if(!tiles.length)tiles=['up'];
     for(k in c)fg[k]=readableOn(c[k]);
     fg.pctup=fg.up;
-    var o={tiles:tiles,quiet:!!S.quiet,cap:(S.cap==='none')?'none':'of',c:c,fg:fg};
+    var o={tiles:tiles,quiet:!!S.quiet,cap:(S.cap==='none')?'none':'of',c:c,fg:fg}, dg=String(S.dtag||'').toLowerCase().split(/[\s,;]+/).filter(function(x){return /^[\w.\-:]{1,40}$/.test(x);}).slice(0,10);
+    if(dg.length&&S.show!=='devices'&&S.show!=='groups')o.dtag=dg.join(' ');   /* 3.4.0: only the devices with these tags */
     if(S.show==='devices'||S.show==='groups'){o.show=S.show;o.order=(S.order==='name')?'name':'worst';o.calm=!!S.calm;var rh={small:64,medium:96,large:140}[S.boxH];if(rh)o.rowH=rh;}   /* 1.26.0 */
     return o;
   }
@@ -585,7 +648,7 @@ function hex(v){
    }
    };
   var BASECLS=["map_object","map_graph","pst_sensor_status"];
-  var SPEC={"site":["bool",null,null,true],"tiles":["list",["up","warning","down","ack","paused","unusual","unknown","total","pctup"]],"cap":["enum",["of","none"]],"quiet":["bool"],"boxH":["enum",["","small","medium","large"],null,""],"bstyle":["enum",["","line"],null,""],"show":["enum",["counts","devices","groups"]],"order":["enum",["worst","name"]],"calm":["bool"]};
+  var SPEC={"site":["bool",null,null,true],"tiles":["list",["up","warning","down","ack","paused","unusual","unknown","total","pctup"]],"cap":["enum",["of","none"]],"quiet":["bool"],"boxH":["enum",["","small","medium","large"],null,""],"bstyle":["enum",["","line"],null,""],"show":["enum",["counts","devices","groups"]],"order":["enum",["worst","name"]],"calm":["bool"],"dtag":["text",80]};
   var LOOKNAMES=["PRTG new UI","Clean card","Corporate blue","Executive dark","Indigo board","Slate fintech","Neon plum","Teal glass","Light card","Dark card","Minimal","Minimal dark","Wall display","Brand navy","Dashboard light","Dashboard dark"];
   /* ---------- shared by every self-styling object: which item this is, its saved settings, and the checks they pass ---------- */
   function keysOf(list){return list.map(function(x){return x[0];});}
@@ -2046,6 +2109,7 @@ function hex(v){
         });
         U.syncs.push(function(){c.checked=(E().tiles||[]).indexOf(s[0])>-1;});g.appendChild(w);
       });
+      pfText(U,pop,'Only devices with these PRTG tags (empty = all)','dtag','server, application');   /* 3.4.0 */
       U.pfSeg(pop,'Caption under the number',[['of','of N sensors'],['none','None']],'cap');
       U.pfCheck(pop,'Grey out the states that have none','quiet');
       U.pfSelect(U.pop,'Box height',[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']],'boxH');

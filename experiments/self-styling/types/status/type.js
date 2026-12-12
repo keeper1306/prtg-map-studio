@@ -14,6 +14,7 @@ module.exports={
     bstyle:['enum',['','line'],null,''],   /* 2.29.0: '' filled boxes, 'line' cards with a coloured top line */
     show:['enum',['counts','devices','groups']],
     order:['enum',['worst','name']],
-    calm:['bool']
+    calm:['bool'],
+    dtag:['text',80]   /* 3.4.0: count only the devices with these PRTG tags (space or comma separated) */
   }
 };

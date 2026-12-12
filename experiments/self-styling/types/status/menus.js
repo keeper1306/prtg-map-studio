@@ -25,6 +25,7 @@
         });
         U.syncs.push(function(){c.checked=(E().tiles||[]).indexOf(s[0])>-1;});g.appendChild(w);
       });
+      pfText(U,pop,'Only devices with these PRTG tags (empty = all)','dtag','server, application');   /* 3.4.0 */
       U.pfSeg(pop,'Caption under the number',[['of','of N sensors'],['none','None']],'cap');
       U.pfCheck(pop,'Grey out the states that have none','quiet');
       U.pfSelect(U.pop,'Box height',[['','Fill the object'],['small','Small (64 px)'],['medium','Medium (96 px)'],['large','Large (140 px)']],'boxH');

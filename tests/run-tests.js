@@ -1482,7 +1482,7 @@ async function waitForServer() {
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
       await wait(200);
       const lt = $('pushlist').textContent;
-      out.review = ['1. Internet (', '2. Firewall (', '3. Core network (', '4. Application (', 'response time: an HTTP sensor', 'Alarms along the chain: devices tagged'].filter((s) => lt.indexOf(s) > -1).length;
+      out.review = ['1. Internet: devices tagged internet or isp', '2. Firewall: devices tagged firewall', '3. Core network: devices tagged switch or core', '4. Application: devices tagged server or application', 'response time: an HTTP sensor', 'Alarms along the chain: devices tagged'].filter((s) => lt.indexOf(s) > -1).length;
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
       $('dundo').click(); await wait(800);
       out.after = J().length; out.before = before; out.gone = !J().some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
@@ -1493,6 +1493,26 @@ async function waitForServer() {
       uChain.status.join(',') === '1 \u00b7 Internet|line,2 \u00b7 Firewall|line,3 \u00b7 Core network|line,4 \u00b7 Application|line' &&
       uChain.arrows === 3 && uChain.between && uChain.graph === 1 && uChain.table === 1 && uChain.push === 11 && uChain.review === 6 &&
       uChain.gone && uChain.after === uChain.before, uChain);
+    /* 3.4.0: each card counts only the devices with its step's tags (Status counts' dtag), on the canvas through the preview frames:
+       the stand-in has switch on device 40 and server on devices 40 and 2050, nothing tagged internet, isp, firewall, core, application */
+    const chainCards = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true;
+      DASHAPI.applyTemplate('Service chain'); await wait(600);
+      return JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl === 'status').map((i) => (i.p.cfg || {}).title + '=' + (i.p.cfg || {}).dtag);
+    });
+    let chainPv = [];
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(250); chainPv = [];
+      for (const f of page.frames()) {
+        try { const x = await f.evaluate(() => { const b = document.querySelector('.sbody'); if (!b) return ''; const n = b.querySelector('.snone'); return n ? n.textContent : [].map.call(b.querySelectorAll('.stile'), (t) => t.querySelector('.sl').textContent + ' ' + t.querySelector('.sn').textContent).join(','); }); if (x && x !== 'Loading\u2026') chainPv.push(x); } catch (e) {}
+      }
+      if (chainPv.length >= 4) break;
+    }
+    chainPv.sort();
+    await page.evaluate(async () => { document.getElementById('dundo').click(); await new Promise((ok) => setTimeout(ok, 500)); });
+    check('3.4.0: Service chain cards count by their tags on the canvas (' + chainPv.join(' | ') + ')',
+      chainCards.join('|') === '1 \u00b7 Internet=internet isp|2 \u00b7 Firewall=firewall|3 \u00b7 Core network=switch core|4 \u00b7 Application=server application' &&
+      chainPv.join('|') === 'No device with tag firewall|No device with tag internet or isp|Up 4,Warning 0,Down 1|Up 8,Warning 1,Down 2', { chainCards, chainPv });
     const CT = 'internet isp firewall switch core server application';
     check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
       uChain.graphT === 2062 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
