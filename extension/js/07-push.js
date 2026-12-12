@@ -2154,10 +2154,13 @@ try{
     if(onReady){
       var handler=function(e){
         if(e.source===f.contentWindow&&e.data&&e.data.type==='pv-ready'&&e.data.seq===seq){
+          clearTimeout(gone);
           window.removeEventListener('message',handler);
           onReady();
         }
       };
+      /* 3.2.6 (Gemini): a preview that never answers (its frame was removed, or replaced by a newer document) no longer leaves its listener waiting for good */
+      var gone=setTimeout(function(){window.removeEventListener('message',handler);},20000);
       window.addEventListener('message',handler);
     }
     /* a frame still loading keeps only the latest document and gets it once loaded: an older write must never land after a newer one */
