@@ -551,7 +551,7 @@ async function waitForServer() {
       return { noSide, first, todo, head, testMaps, names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
     });
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
-      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Multi-site overview|All maps' && tp.n === 7 && tp.rows === 1 &&
+      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Multi-site overview|Service chain|All maps' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
     check('1.29.1/2.25.0: Templates panel: only templates, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
@@ -1438,7 +1438,44 @@ async function waitForServer() {
       const cfgs = it.filter((i) => i.p && i.p.tpl).map((i) => i.p.tpl + ':' + ((i.p.cfg && (i.p.cfg.style || i.p.cfg.bstyle)) || ''));
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
-    check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
+    check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 17 template pictures (3.3.0: Service chain)', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 17, u300);
+    /* 3.3.0: the Service chain template (roadmap 1.2): four status cards joined by three arrows, a graph and the alarms under them;
+       its card has its own picture and needs no PRTG tags; 10 objects plus the look's map background; Review lists its objects; one Undo takes it all back */
+    const uChain = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id); window.confirm = () => true;
+      const J = () => JSON.parse(DASHAPI.layoutText()).items, before = J().length;
+      $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
+      const card = [].find.call(document.querySelectorAll('#dlaypop .ly-tmpl .ly-c'), (c) => (c.querySelector('.ly-n') || {}).textContent === 'Service chain');
+      const out = { card: !!card, pic: !!(card && card.querySelector('img')), tags: !!(card && card.querySelector('.ly-tagneed')) };
+      $('dtmplbtn').click(); await wait(200);
+      out.ok = DASHAPI.applyTemplate('Service chain'); await wait(2000);
+      const it = J();
+      out.n = it.length;
+      out.status = it.filter((i) => i.p && i.p.tpl === 'status').map((i) => (i.p.cfg || {}).title + '|' + (i.p.cfg || {}).bstyle);
+      out.arrows = it.filter((i) => i.p && i.p.tpl === 'shape' && (i.p.cfg || {}).kind === 'arrow').length;
+      out.graph = it.filter((i) => i.p && i.p.tpl === 'graph').length; out.table = it.filter((i) => i.p && i.p.tpl === 'table').length;
+      const xs = it.filter((i) => i.p && i.p.tpl === 'status').map((i) => i.x).sort((a, b) => a - b), ax = it.filter((i) => i.p && i.p.tpl === 'shape').map((i) => i.x).sort((a, b) => a - b);
+      out.between = ax.length === 3 && ax.every((x, k) => x > xs[k] && x < xs[k + 1]);
+      out.title = it.some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
+      out.push = DASHAPI.pushItems().length;
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
+      const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
+      $('ptname').value = 'Service chain test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
+      $('pushreview').click();
+      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
+      await wait(200);
+      const lt = $('pushlist').textContent;
+      out.review = ['1. Internet (', '2. Firewall (', '3. Core network (', '4. Application (', 'response time (a sensor', 'Alarms along the chain ('].filter((s) => lt.indexOf(s) > -1).length;
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
+      $('dundo').click(); await wait(800);
+      out.after = J().length; out.before = before; out.gone = !J().some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
+      return out;
+    });
+    check('3.3.0: Service chain template: picture, no tags needed; 4 line cards in order with 3 arrows between, a graph and the alarms; Review lists them; one Undo takes it all back',
+      uChain.card && uChain.pic && !uChain.tags && uChain.ok && uChain.n === 11 && uChain.title &&
+      uChain.status.join(',') === '1 \u00b7 Internet|line,2 \u00b7 Firewall|line,3 \u00b7 Core network|line,4 \u00b7 Application|line' &&
+      uChain.arrows === 3 && uChain.between && uChain.graph === 1 && uChain.table === 1 && uChain.push === 11 && uChain.review === 6 &&
+      uChain.gone && uChain.after === uChain.before, uChain);
     /* 2.31.2 (ChatGPT's check of a published Sensor overview): a device picture still on Root says "Choose a device", not Root's
        state; the objects that follow the Site picker say "Loading <site>..." until the new site's data is there */
     const u312 = (() => {

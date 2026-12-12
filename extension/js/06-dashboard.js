@@ -2385,6 +2385,16 @@ try{
       .concat([['Core switch','switch-fabric','switch'],['Firewall','firewall','firewall'],['Server','rack3','server'],['Access point','access-point','accesspoint']].map(function(d,k){
         return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device; in a site: tagged '+d[2]+')',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below',stag:d[2]}};}))
       .concat([{t:'table',cell:[13,9,11,5],label:'Sensor readings (a probe or group)',cfg:{cols:['sensor','device','group','status','lastvalue'],count:8,showTitle:true,title:'Sensor readings'}}])},
+    /* 3.3.0: the chain from the internet to the application (roadmap 1.2): four steps as status cards joined by arrows, read left to
+       right; when only the last step is red, the trouble is the application, not the network. Under it the application's response
+       time and the alarms along the chain. Existing objects only. */
+    {name:'Service chain',about:'Internet to application: which step fails?',look:'Dashboard dark',slots:[
+      TT('Service chain','Read left to right: the first red step is where it breaks')]
+      .concat([['Internet','the internet links or the provider'],['Firewall','the firewalls'],['Core network','the core switches'],['Application','the servers of the application']].map(function(s,i){
+        return {t:'status',cell:[i*6,1,i===3?6:5,4],label:(i+1)+'. '+s[0]+' (a group or device: '+s[1]+')',cfg:{tiles:['down','warning','up'],cap:'of',showTitle:true,title:(i+1)+' \u00b7 '+s[0],bstyle:'line'}};}))
+      .concat([0,1,2].map(function(i){return {t:'shape',cell:[i*6+5,2,1,2],cfg:{kind:'arrow',dir:'right',thick:3},keep:{color:'#9A9BA3'}};}))
+      .concat([{t:'graph',cell:[0,5,14,9],label:'The application\u2019s response time (a sensor, for example HTTP)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Application response time'}},
+        {t:'table',cell:[14,5,10,9],label:'Alarms along the chain (the group that holds all four steps)',cfg:extend_({title:'Alarms along the chain',cols:['status','device','sensor','message']},TALARMS)}])},
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
       TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
@@ -2393,7 +2403,7 @@ try{
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   var TPICS={'NOC wallboard':'noc','Network sunburst':'sunburst','Server and virtualization':'servers','Data center environment':'datacenter','Process overview (OT)':'process',
     'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
-    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','All maps':'allmaps'};
+    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','Service chain':'chain','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
   /* 3.2.3 (owner): a template that needs PRTG tags says so, read from its own slots (a Device picture's site tag, stag) */
   function tmplTags(slots){var o={};(slots||[]).forEach(function(s){var c=s&&(s.cfg||s), m=/[^\s,;()]+/.exec(String((c&&c.stag)||''));if(m)o[m[0].slice(0,40)]=1;});return Object.keys(o);}
