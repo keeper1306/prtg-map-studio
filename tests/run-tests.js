@@ -1514,8 +1514,8 @@ async function waitForServer() {
       chainCards.join('|') === '1 \u00b7 Internet=internet isp|2 \u00b7 Firewall=firewall|3 \u00b7 Core network=switch core|4 \u00b7 Application=server application' &&
       chainPv.join('|') === 'No device with tag firewall|No device with tag internet or isp|Up 4,Warning 0,Down 1|Up 8,Warning 1,Down 2', { chainCards, chainPv });
     const CT = 'internet isp firewall switch core server application';
-    check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
-      uChain.graphT === 2062 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
+    check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (3.4.0: PRTG\u2019s HTTP v2 counts) (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
+      uChain.graphT === 2045 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
       uChain.cardTags === 'Needs PRTG tags: internet, isp, firewall, switch, core, server, application' &&
       uChain.tagRows.join('|') === 'internet=No device with tag internet|isp=No device with tag isp|firewall=No device with tag firewall|switch=on 1 device|core=No device with tag core|server=on 2 devices|application=No device with tag application' &&
       /find their devices by PRTG tags/.test(uChain.tagNote) && /^devices tagged internet, isp, firewall, switch, core, server, application/.test(uChain.tableLine) && uChain.byHand, uChain);

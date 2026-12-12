@@ -4406,6 +4406,8 @@ try{
      template's graph that finds its own sensor. Read-only: one call for the devices and their tags (as tagCounts), then one call per
      tagged device, lowest object id first, at most 10 devices, until one has such a sensor. Resolves {id,name} or null (not connected,
      no device with the tags, no such sensor). */
+  /* 3.4.0: PRTG's newer sensors have type names like paessler.http.http_sensor.0 (HTTP v2, in PRTG's own Server HTTP device
+     template): that counts as http */
   PUSHAPI.findSensor=function(tags,types){
     if(!(window.PRTGSTATE&&PRTGSTATE.connected))return Promise.resolve(null);
     var want={}, ty={};(tags||[]).forEach(function(x){want[String(x).toLowerCase()]=1;});(types||[]).forEach(function(x){ty[String(x).toLowerCase()]=1;});
@@ -4418,7 +4420,7 @@ try{
         if(i>=devs.length)return null;
         var d=devs[i++];
         return sampleGet({kind:'json',label:'sensors of a device',path:'/api/table.json',params:{content:'sensors',id:String(d.objid),columns:'objid,sensor,device,type,type_raw',count:'500'}}).then(J).then(function(s){
-          var hit=(s.sensors||[]).filter(function(x){var r=String(x.type_raw||'').toLowerCase();return ty[r];}).sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);})[0];
+          var hit=(s.sensors||[]).filter(function(x){var r=String(x.type_raw||'').toLowerCase();return ty[r]||ty[r.replace(/^paessler\.([a-z]+)\.\1_sensor\.\d+$/,'$1')];}).sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);})[0];
           return hit?{id:hit.objid,name:(hit.device||d.device||'')+(hit.device||d.device?' \u203A ':'')+(hit.sensor||'')}:next();
         });
       }
