@@ -1126,8 +1126,8 @@ async function waitForServer() {
       return out;
     });
     check('3.2.3: templates that need PRTG tags say so, with how many devices have each tag',
-      /Needs PRTG tags: switch, firewall, server, accesspoint/.test(v323.multi || '') && !v323.noc && v323.withTag === 1 && /PRTG tags this map needs/.test(v323.box || '') &&
-      v323.rows.length === 4 && /switch for Core switch on 1 device/.test(v323.rows[0]) && /firewall for Firewall no device has it yet/.test(v323.rows[1]) && /server .*on 2 devices/.test(v323.rows[2]), v323);
+      /Needs PRTG tags: switch, firewall, server, accesspoint/.test(v323.multi || '') && !v323.noc && v323.withTag === 2 /* 3.3.1: Service chain too */ && /PRTG tags this map needs/.test(v323.box || '') &&
+      v323.rows.length === 4 && /switch for Core switch on 1 device/.test(v323.rows[0]) && /firewall for Firewall No device with tag firewall/.test(v323.rows[1]) /* 3.3.1 wording */ && /server .*on 2 devices/.test(v323.rows[2]), v323);
 
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
        stand-in, counts and lists on Root; the Purdue shapes keep their own colour */
@@ -1439,7 +1439,7 @@ async function waitForServer() {
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
     check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 17 template pictures (3.3.0: Service chain)', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 17, u300);
-    /* 3.3.0: the Service chain template (roadmap 1.2): four status cards joined by three arrows, a graph and the alarms under them;
+    /* 3.3.0: the Service chain template: four status cards joined by three arrows, a graph and the alarms under them;
        its card has its own picture and needs no PRTG tags; 10 objects plus the look's map background; Review lists its objects; one Undo takes it all back */
     const uChain = await page.evaluate(async () => {
       const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id); window.confirm = () => true;
@@ -1458,6 +1458,23 @@ async function waitForServer() {
       out.between = ax.length === 3 && ax.every((x, k) => x > xs[k] && x < xs[k + 1]);
       out.title = it.some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
       out.push = DASHAPI.pushItems().length;
+      /* 3.3.1: the graph finds its own sensor (the lowest-id HTTP sensor on a device tagged server or application), in the same Undo
+         step; the table filters by the four steps' tags; the checklist lists the tags and says which have no device */
+      for (let i = 0; i < 40 && !(J().find((x) => x.p && x.p.tpl === 'graph') || { p: {} }).p.targetDefault === false; i++) await wait(100);
+      const gr = J().find((x) => x.p && x.p.tpl === 'graph'), tb = J().find((x) => x.p && x.p.tpl === 'table');
+      out.graphT = gr && gr.p.target && gr.p.target.id; out.graphDflt = gr && gr.p.targetDefault;
+      out.tableTags = tb && (tb.p.cfg || {}).reqTag; out.tableRoot = tb && tb.p.target && tb.p.target.id;
+      out.undoDepth = document.getElementById('dundo').disabled;
+      $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
+      for (let i = 0; i < 30 && ![].some.call(document.querySelectorAll('#dlaypop .tmpl-tags .tg-n'), (e) => e.textContent); i++) await wait(100);
+      const sc = [].find.call(document.querySelectorAll('#dlaypop .ly-tmpl .ly-c'), (c) => (c.querySelector('.ly-n') || {}).textContent === 'Service chain'); out.cardTags = sc && (sc.querySelector('.ly-tagneed') || {}).textContent;
+      out.tagRows = [].map.call(document.querySelectorAll('#dlaypop .tmpl-tags li[data-tag]'), (li) => li.getAttribute('data-tag') + '=' + li.querySelector('.tg-n').textContent);
+      out.tagNote = (document.querySelector('#dlaypop .tmpl-tags .gp-note') || {}).textContent || '';
+      out.tableLine = ([].find.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => /^Alarms along the chain/.test(b.querySelector('b').textContent)) || { querySelector: () => ({}) }).querySelector('span').textContent;
+      $('dtmplbtn').click(); await wait(200);
+      /* Assign by hand still works on the graph */
+      out.byHand = DASHAPI.setTarget(gr.id, { id: 1025, name: 'Core Health' }) && J().find((x) => x.id === gr.id).p.target.id === 1025;
+      $('dundo').click(); await wait(300);
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
       const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
       $('ptname').value = 'Service chain test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
@@ -1465,17 +1482,28 @@ async function waitForServer() {
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
       await wait(200);
       const lt = $('pushlist').textContent;
-      out.review = ['1. Internet (', '2. Firewall (', '3. Core network (', '4. Application (', 'response time (a sensor', 'Alarms along the chain ('].filter((s) => lt.indexOf(s) > -1).length;
+      out.review = ['1. Internet (', '2. Firewall (', '3. Core network (', '4. Application (', 'response time: an HTTP sensor', 'Alarms along the chain: devices tagged'].filter((s) => lt.indexOf(s) > -1).length;
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
       $('dundo').click(); await wait(800);
       out.after = J().length; out.before = before; out.gone = !J().some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
       return out;
     });
     check('3.3.0: Service chain template: picture, no tags needed; 4 line cards in order with 3 arrows between, a graph and the alarms; Review lists them; one Undo takes it all back',
-      uChain.card && uChain.pic && !uChain.tags && uChain.ok && uChain.n === 11 && uChain.title &&
+      uChain.card && uChain.pic && uChain.tags && uChain.ok && uChain.n === 11 && uChain.title &&
       uChain.status.join(',') === '1 \u00b7 Internet|line,2 \u00b7 Firewall|line,3 \u00b7 Core network|line,4 \u00b7 Application|line' &&
       uChain.arrows === 3 && uChain.between && uChain.graph === 1 && uChain.table === 1 && uChain.push === 11 && uChain.review === 6 &&
       uChain.gone && uChain.after === uChain.before, uChain);
+    const CT = 'internet isp firewall switch core server application';
+    check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
+      uChain.graphT === 2062 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
+      uChain.cardTags === 'Needs PRTG tags: internet, isp, firewall, switch, core, server, application' &&
+      uChain.tagRows.join('|') === 'internet=No device with tag internet|isp=No device with tag isp|firewall=No device with tag firewall|switch=on 1 device|core=No device with tag core|server=on 2 devices|application=No device with tag application' &&
+      /find their devices by PRTG tags/.test(uChain.tagNote) && /^devices tagged internet, isp, firewall, switch, core, server, application/.test(uChain.tableLine) && uChain.byHand, uChain);
+    {
+      const dir = path.join(EXT, 'js'), bad = [];
+      for (const n of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) { const s = fs.readFileSync(path.join(dir, n), 'utf8'); if (/\broadmap\b|plan for \d|\(plan\s|\btask 0\d\d\b/i.test(s)) bad.push(n); }
+      check('3.3.1: no roadmap, plan or task references in the extension\u2019s code', !bad.length, bad);
+    }
     /* 2.31.2 (ChatGPT's check of a published Sensor overview): a device picture still on Root says "Choose a device", not Root's
        state; the objects that follow the Site picker say "Loading <site>..." until the new site's data is there */
     const u312 = (() => {

@@ -2253,6 +2253,7 @@ try{
   var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26,upper:true}};};   /* 3.2.0: map titles in capital letters (owner) */
   var TALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
   function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
+  var CHAINTAGS='internet isp firewall switch core server application';   /* 3.3.1: the Service chain's PRTG tags */
   var TEMPLATES=[
     {name:'NOC wallboard',about:'Wall screen: is anything broken right now?',look:'Dashboard dark',slots:[
       TT('NOC wallboard','All probes'),
@@ -2306,7 +2307,7 @@ try{
       {t:'tile',cell:[8,6,8,3],label:'Target so far (a sensor)',cfg:{kind:'stat',showTitle:true,title:'Target so far'}},
       {t:'tile',cell:[16,6,8,3],label:'Scrap (a sensor)',cfg:{kind:'stat',tgt:'2.5',tgtGood:'low',tgtNear:'0.5',showTitle:true,title:'Scrap'}},
       {t:'table',cell:[0,9,24,5],label:'Active stops (the hall\u2019s group)',cfg:extend_({title:'Active stops'},TALARMS)}]},
-    /* 2.8.0: the second round (plan for 3.0.0, step 2) */
+    /* 2.8.0: the second round of templates */
     {name:'Traffic analysis',about:'Who uses the network right now',look:'Dashboard dark',slots:[
       TT('Traffic analysis','Top talkers, connections and protocols of a flow sensor'),
       {t:'donut',cell:[0,1,8,7],label:'Top talkers of a flow sensor: NetFlow, IPFIX, sFlow, jFlow, Packet Sniffer (a sensor)',cfg:{top:1,showTitle:true,title:'Top talkers'}},
@@ -2385,16 +2386,18 @@ try{
       .concat([['Core switch','switch-fabric','switch'],['Firewall','firewall','firewall'],['Server','rack3','server'],['Access point','access-point','accesspoint']].map(function(d,k){
         return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device; in a site: tagged '+d[2]+')',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below',stag:d[2]}};}))
       .concat([{t:'table',cell:[13,9,11,5],label:'Sensor readings (a probe or group)',cfg:{cols:['sensor','device','group','status','lastvalue'],count:8,showTitle:true,title:'Sensor readings'}}])},
-    /* 3.3.0: the chain from the internet to the application (roadmap 1.2): four steps as status cards joined by arrows, read left to
-       right; when only the last step is red, the trouble is the application, not the network. Under it the application's response
-       time and the alarms along the chain. Existing objects only. */
+    /* 3.3.0: the chain from the internet to the application: four steps as status cards joined by arrows, read left to right; when
+       only the last step is red, the trouble is the application, not the network. Under it the application's response time and the
+       alarms along the chain. Existing objects only.
+       3.3.1: the graph finds its sensor by itself (find: the first HTTP or HTTP Advanced sensor on a device tagged server or
+       application, tmplFind), and the alarms are those of devices with the four steps' tags (the Table's own tag filter, reqTag). */
     {name:'Service chain',about:'Internet to application: which step fails?',look:'Dashboard dark',slots:[
       TT('Service chain','Read left to right: the first red step is where it breaks')]
       .concat([['Internet','the internet links or the provider'],['Firewall','the firewalls'],['Core network','the core switches'],['Application','the servers of the application']].map(function(s,i){
         return {t:'status',cell:[i*6,1,i===3?6:5,4],label:(i+1)+'. '+s[0]+' (a group or device: '+s[1]+')',cfg:{tiles:['down','warning','up'],cap:'of',showTitle:true,title:(i+1)+' \u00b7 '+s[0],bstyle:'line'}};}))
       .concat([0,1,2].map(function(i){return {t:'shape',cell:[i*6+5,2,1,2],cfg:{kind:'arrow',dir:'right',thick:3},keep:{color:'#9A9BA3'}};}))
-      .concat([{t:'graph',cell:[0,5,14,9],label:'The application\u2019s response time (a sensor, for example HTTP)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Application response time'}},
-        {t:'table',cell:[14,5,10,9],label:'Alarms along the chain (the group that holds all four steps)',cfg:extend_({title:'Alarms along the chain',cols:['status','device','sensor','message']},TALARMS)}])},
+      .concat([{t:'table',cell:[14,5,10,9],label:'Alarms along the chain: devices tagged with the four steps\u2019 tags (a probe or group)',cfg:extend_({title:'Alarms along the chain',cols:['status','device','sensor','message'],reqTag:CHAINTAGS},TALARMS)},
+        {t:'graph',cell:[0,5,14,9],label:'The application\u2019s response time: an HTTP sensor of a device tagged server or application (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Application response time'},find:{tags:['server','application'],types:['http','httpadvanced']}}])},
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
       TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
@@ -2405,8 +2408,11 @@ try{
     'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
     'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','Service chain':'chain','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
-  /* 3.2.3 (owner): a template that needs PRTG tags says so, read from its own slots (a Device picture's site tag, stag) */
-  function tmplTags(slots){var o={};(slots||[]).forEach(function(s){var c=s&&(s.cfg||s), m=/[^\s,;()]+/.exec(String((c&&c.stag)||''));if(m)o[m[0].slice(0,40)]=1;});return Object.keys(o);}
+  /* 3.2.3 (owner): a template that needs PRTG tags says so, read from its own slots (a Device picture's site tag, stag; since 3.3.1 also
+     an object's own tag filter, reqTag, and the tags a slot finds its sensor by, find.tags) */
+  function slotTags(s){var c=s&&(s.cfg||s)||{}, out=[], m=/[^\s,;()]+/.exec(String(c.stag||''));if(m)out.push(m[0].slice(0,40));
+    String(c.reqTag||'').split(/[\s,;]+/).concat((s&&s.find&&s.find.tags)||[]).forEach(function(x){x=String(x).toLowerCase().slice(0,40);if(/^[\w.\-:]+$/.test(x)&&out.indexOf(x)<0)out.push(x);});return out;}
+  function tmplTags(slots){var o={};(slots||[]).forEach(function(s){slotTags(s).forEach(function(g){o[g]=1;});});return Object.keys(o);}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
@@ -2440,6 +2446,7 @@ try{
       if(!it||it.id!==before){miss.push(s.t);return;}   /* this version has no such object */
       gearSet(it,JSON.parse(JSON.stringify(s.cfg||{})));
       if(s.label)it.p.slot=s.label;
+      if(s.find)it.p.find={tags:s.find.tags.slice(),types:s.find.types.slice()};   /* 3.3.1 */
       /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
          one that needs a sensor keeps the stand-in sensor any new object gets */
       if(s.label&&!/\(a sensor\)/.test(s.label)&&(tplOf(s.t)||{kinds:[]}).kinds.indexOf('g')>=0){it.p.target={id:0,name:'Root'};it.p.targetDefault=true;}
@@ -2459,9 +2466,29 @@ try{
     D.sel=null;renderAll();buildForm();commit();
     undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
     try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name,open:!!opt.open}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it (3.2.1: the guide's "The open map" keeps the open map) */
+    tmplFind(T,sid);   /* 3.3.1 */
     if(opt.toast)toastDash(opt.toast+(miss.length?' Missing here: '+miss.join(', ')+'.':''));
     else toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
     return {made:made,miss:miss};
+  }
+  /* 3.3.1: a slot with find:{tags,types} (the Service chain's graph) looks in PRTG, once placed, for the first sensor of those types on a
+     device with one of those tags (PUSHAPI.findSensor: read-only). Found, it becomes the object's target, in the template's own Undo step
+     when nothing else changed meanwhile; an object already given a target by hand is left alone. Not found or not connected: the object
+     keeps its stand-in, and Assign and the checklist work as for any other object. */
+  function tmplFind(T,sid){
+    if(!(window.PUSHAPI&&PUSHAPI.findSensor))return;
+    T.slots.forEach(function(s,i){
+      if(!s.find||!sid[i])return;
+      var snap=committed;
+      PUSHAPI.findSensor(s.find.tags,s.find.types).then(function(r){
+        var it=byId(sid[i]);if(!r||!it||it.type!=='prtgobj'||!it.p.targetDefault)return;
+        var same=(committed===snap), n=undoStack.length;
+        it.p.target={id:parseInt(r.id,10)||0,name:r.name||''};it.p.targetDefault=false;
+        refreshItem(it);if(D.sel===it.id)buildForm();commit();
+        if(same&&undoStack.length===n+1){undoStack.pop();updateUndoBtns();}
+        try{document.dispatchEvent(new CustomEvent('msfound',{detail:{id:it.id,target:it.p.target}}));}catch(e){}
+      },function(){});
+    });
   }
   /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
   function tmplChecklist(pop){
@@ -2474,21 +2501,23 @@ try{
       if(std)todo++;if(it.p.tpl)need[it.p.tpl]=1;
       b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
       b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
-      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):root?(slotNeed(it)==='device'?'no device yet: shows \u201CChoose a device\u201D (a click, then a device)':'shows all of PRTG (a click, then a group, narrows it)'):('shows '+(tg.name||('PRTG object '+tg.id)));
+      var rt=String((it.p.cfg||{}).reqTag||'').split(/[\s,;]+/).filter(Boolean);
+      b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):(root&&rt.length)?('devices tagged '+rt.join(', ')+' (a click, then a group, narrows it)'):root?(slotNeed(it)==='device'?'no device yet: shows \u201CChoose a device\u201D (a click, then a device)':'shows all of PRTG (a click, then a group, narrows it)'):('shows '+(tg.name||('PRTG object '+tg.id)));
       b.addEventListener('click',function(){select(it.id);railClose();showTree();try{if(DASHAPI.toast)DASHAPI.toast('Now click its device or sensor in the device tree.');}catch(e){}});   /* 2.1.0: the panel lay over the device tree the user is told to click */
       li.appendChild(b);ul.appendChild(li);
     });
     h.textContent=todo?('Choose a '+(L.filter(function(x){var tg=x.p.target||{};return String(tg.id)!=='0'&&(!!x.p.targetDefault||!tg.id);}).every(function(x){return slotNeed(x)==='sensor';})?'sensor':'group, device or sensor')+' for '+todo+' of '+L.length+' objects'):'Every object shows real data';
     st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
     if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
-    var tg=tmplTags(L.map(function(x){return x.p.cfg||{};}));
+    var slotOf=function(x){return {cfg:x.p.cfg||{},find:x.p.find};}, tg=tmplTags(L.map(slotOf)), site=L.some(function(x){return !!(x.p.cfg||{}).stag;});
     if(tg.length){
       var tn=el_('div','tmpl-tags'), th=el_('p','gp-note'), tl=el_('ul','tmpl-ul');
-      th.innerHTML='<b>PRTG tags this map needs.</b> When a site is picked, these pictures show the device in that site that has the tag. Add each tag to the right device in PRTG (the device\u2019s Settings, Tags), in every site.';
+      th.innerHTML=site?'<b>PRTG tags this map needs.</b> When a site is picked, these pictures show the device in that site that has the tag. Add each tag to the right device in PRTG (the device\u2019s Settings, Tags), in every site.':
+        '<b>PRTG tags this map needs.</b> These objects find their devices by PRTG tags. Add each tag to the right devices in PRTG (the device\u2019s Settings, Tags).';   /* 3.3.1 */
       tn.appendChild(th);
-      tg.forEach(function(g){var li=document.createElement('li'), who=L.filter(function(x){return String((x.p.cfg||{}).stag||'').split(/[\s,;()]+/)[0]===g;}).map(function(x){return String(x.p.slot).replace(/\s*\([^)]*\)$/,'');}).join(', ');li.innerHTML='<code></code> <span></span> <em class="tg-n"></em>';li.querySelector('code').textContent=g;li.querySelector('span').textContent=who?('for '+who):'';li.setAttribute('data-tag',g);tl.appendChild(li);});
+      tg.forEach(function(g){var li=document.createElement('li'), who=L.filter(function(x){return slotTags(slotOf(x)).indexOf(g)>-1;}).map(function(x){return String(x.p.slot).replace(/\s*\([^)]*\)$/,'').replace(/:.*$/,'');}).join(', ');li.innerHTML='<code></code> <span></span> <em class="tg-n"></em>';li.querySelector('code').textContent=g;li.querySelector('span').textContent=who?('for '+who):'';li.setAttribute('data-tag',g);tl.appendChild(li);});
       tn.appendChild(tl);box.appendChild(tn);
-      if(window.PUSHAPI&&PUSHAPI.tagCounts)PUSHAPI.tagCounts(tg).then(function(c){if(!c)return;[].forEach.call(tl.querySelectorAll('li[data-tag]'),function(li){var k=c[li.getAttribute('data-tag')]||0, e=li.querySelector('.tg-n');e.textContent=k?('on '+k+(k===1?' device':' devices')):'no device has it yet';e.className='tg-n'+(k?' ok':' none');});},function(){});
+      if(window.PUSHAPI&&PUSHAPI.tagCounts)PUSHAPI.tagCounts(tg).then(function(c){if(!c)return;[].forEach.call(tl.querySelectorAll('li[data-tag]'),function(li){var k=c[li.getAttribute('data-tag')]||0, e=li.querySelector('.tg-n');e.textContent=k?('on '+k+(k===1?' device':' devices')):('No device with tag '+li.getAttribute('data-tag'));e.className='tg-n'+(k?' ok':' none');});},function(){});
     }
     var nt=el_('p','gp-note');
     nt.textContent='Click an object here (or on the canvas), then click its device or sensor in the device tree. '+

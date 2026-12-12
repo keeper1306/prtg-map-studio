@@ -76,4 +76,4 @@ node tools/build.js
 node tools/harness.js table      # one type at a time
 ```
 
-What was checked on the real lab PRTG is noted per object in `docs/HISTORY.md` (search "self-styling").
+What was checked on the real lab PRTG is kept in the maintainer’s release notes, outside this repository.

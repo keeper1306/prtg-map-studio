@@ -1481,7 +1481,8 @@ body.dash #drail{display:flex;flex-direction:column;align-items:center;gap:4px;p
 #dfbar .fb-n{width:64px;height:28px;padding:0 4px;text-align:center;border:1px solid var(--bd-g20);border-radius:7px;font-size:12px}
 #dfbar .fb-sep{width:1px;height:20px;background:var(--bg-g20);margin:0 4px}
 .ly-c .ly-a{display:block;font-size:11px;line-height:1.3;color:var(--g60,var(--fg-5f6674));margin-top:2px}
-.ly-c .ly-tagneed{display:block;align-self:flex-start;font-size:11px;line-height:1.3;margin-top:3px;padding:1px 7px;border-radius:999px;border:1px solid var(--bd-f3d9a4);background:var(--bg-fff8e8);color:var(--fg-7a5a12)}   /* 3.2.3 */
+.ly-c .ly-tagneed{display:block;align-self:flex-start;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;font-size:11px;line-height:1.3;margin-top:3px;padding:1px 7px;border-radius:9px;border:1px solid var(--bd-f3d9a4);background:var(--bg-fff8e8);color:var(--fg-7a5a12)}   /* 3.2.3 */
+#dlaypop .ly-tmpl .ly-c:nth-child(2n) .ly-tagneed[data-tip]::after{left:auto;right:0}   /* 3.3.1: in the right column the tip opens to the left, inside the panel */
 .tmpl-tags{margin:8px 0;padding:8px 10px;border:1px solid var(--bd-f3d9a4);border-radius:8px;background:var(--bg-fff8e8);color:var(--fg-7a5a12)}.tmpl-tags .gp-note{margin:0 0 6px;color:inherit}.tmpl-tags ul{margin:0;padding-left:16px;font-size:12px}.tmpl-tags code{font-weight:700}.tmpl-tags .tg-n.ok{color:var(--fg-166534)}.tmpl-tags .tg-n.none{font-weight:600}   /* 1.29.0: templates for scenarios */
 .tmpl-list .tmpl-ul{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:4px}
 .tmpl-list .tmpl-i{width:100%;text-align:left;display:flex;flex-direction:column;gap:1px;padding:6px 8px;border:1px solid var(--bd-g20);border-radius:6px;background:var(--bg-ffffff);cursor:pointer;font-size:12px}

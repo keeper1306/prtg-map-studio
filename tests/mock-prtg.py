@@ -245,5 +245,10 @@ HEALTH = [{'objid': 1001, 'probe': 'Local Probe', 'device': 'Probe Device', 'sen
           {'objid': 2309, 'probe': 'Remote Probe', 'device': 'Probe Device', 'sensor': 'System Health', 'lastvalue': '100 %'}]
 SENSORS = {'1028': [{'objid': 1025, 'sensor': 'Core Health (Autonomous)', 'status_raw': 3, 'device': 'PRTG Core Server', 'lastvalue': '100 %', 'lastvalue_raw': 100},
                     {'objid': 1026, 'sensor': 'Application Server', 'status_raw': 4, 'device': 'App host', 'lastvalue': '83 %', 'lastvalue_raw': 83}]}   # 1.27.1: values and devices, for a Graph's bars
+# 3.3.1: the Service chain's graph finds the first HTTP sensor on a device tagged server or application: device 40 (Switch,Server) has
+# none, device 2050 (server windows) has a Ping and two HTTP sensors; the lowest id of the right type wins
+SENSORS['2050'] = [{'objid': 2061, 'sensor': 'Ping', 'device': 'devicesetup.net', 'type': 'Ping', 'type_raw': 'ping', 'status_raw': 3},
+                   {'objid': 2063, 'sensor': 'HTTP Advanced', 'device': 'devicesetup.net', 'type': 'HTTP Advanced', 'type_raw': 'httpadvanced', 'status_raw': 3},
+                   {'objid': 2062, 'sensor': 'HTTP', 'device': 'devicesetup.net', 'type': 'HTTP', 'type_raw': 'http', 'status_raw': 3}]
 
 http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler).serve_forever()

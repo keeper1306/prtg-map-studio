@@ -1,5 +1,5 @@
-/* The real Map Studio in a test browser, with a way in to its objects code (as in docs/HISTORY.md, 1.15.2, "How the files were
-   checked"): a copy of the extension with window.__OBX=function(s){return eval(s)}; right after the first try{ of 09-objects.js,
+/* The real Map Studio in a test browser, with a way in to its objects code (the same way the object files are checked byte for
+   byte): a copy of the extension with window.__OBX=function(s){return eval(s)}; right after the first try{ of 09-objects.js,
    served by tests/mock-prtg.py. Used only to check that the copied code builds the same files as Map Studio. */
 const fs=require('fs'), path=require('path'), os=require('os'), {spawn}=require('child_process');
 const REPO=path.join(__dirname,'..','..','..');

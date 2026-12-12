@@ -4402,6 +4402,29 @@ try{
       return out;
     },function(){return null;});
   };   /* 2.6.0 */
+  /* 3.3.1: the first sensor of the given types (type_raw, e.g. http, httpadvanced) on a device that carries one of the given tags, for a
+     template's graph that finds its own sensor. Read-only: one call for the devices and their tags (as tagCounts), then one call per
+     tagged device, lowest object id first, at most 10 devices, until one has such a sensor. Resolves {id,name} or null (not connected,
+     no device with the tags, no such sensor). */
+  PUSHAPI.findSensor=function(tags,types){
+    if(!(window.PRTGSTATE&&PRTGSTATE.connected))return Promise.resolve(null);
+    var want={}, ty={};(tags||[]).forEach(function(x){want[String(x).toLowerCase()]=1;});(types||[]).forEach(function(x){ty[String(x).toLowerCase()]=1;});
+    var J=function(r){if(r.error||r.status<200||r.status>=300)throw new Error('read failed');return JSON.parse(r.body||'{}');};
+    return sampleGet({kind:'json',label:'device tags',path:'/api/table.json',params:{content:'devices',columns:'objid,device,tags',count:'5000'}}).then(J).then(function(j){
+      var devs=(j.devices||[]).filter(function(d){return String(d.tags||'').toLowerCase().split(/[\s,]+/).some(function(x){return want[x];});})
+        .sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);}).slice(0,10);
+      var i=0;
+      function next(){
+        if(i>=devs.length)return null;
+        var d=devs[i++];
+        return sampleGet({kind:'json',label:'sensors of a device',path:'/api/table.json',params:{content:'sensors',id:String(d.objid),columns:'objid,sensor,device,type,type_raw',count:'500'}}).then(J).then(function(s){
+          var hit=(s.sensors||[]).filter(function(x){var r=String(x.type_raw||'').toLowerCase();return ty[r];}).sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);})[0];
+          return hit?{id:hit.objid,name:(hit.device||d.device||'')+(hit.device||d.device?' \u203A ':'')+(hit.sensor||'')}:next();
+        });
+      }
+      return next();
+    }).then(function(r){return r;},function(){return null;});
+  };
   /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an
      entry (for an object that needs a sensor of a device): for the "What do you want to show?" panel */
   PUSHAPI.treePicked=function(){
