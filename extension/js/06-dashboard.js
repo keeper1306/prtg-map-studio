@@ -2413,6 +2413,29 @@ try{
   function slotTags(s){var c=s&&(s.cfg||s)||{}, out=[], m=/[^\s,;()]+/.exec(String(c.stag||''));if(m)out.push(m[0].slice(0,40));
     String(c.reqTag||'').split(/[\s,;]+/).concat(String(c.dtag||'').split(/[\s,;]+/)).concat((s&&s.find&&s.find.tags)||[]).forEach(function(x){x=String(x).toLowerCase().slice(0,40);if(/^[\w.\-:]+$/.test(x)&&out.indexOf(x)<0)out.push(x);});return out;}
   function tmplTags(slots){var o={};(slots||[]).forEach(function(s){slotTags(s).forEach(function(g){o[g]=1;});});return Object.keys(o);}
+  /* 3.4.2 (owner): a template's tags are only its default. A probe, group, device or sensor picked by hand for one of its objects wins:
+     its tag settings (Status counts dtag, Table reqTag, a Device picture's site tag stag, the Graph's find) are set aside in p.tagsAside, so
+     the object shows exactly what was picked, also once published. The Data menu's "Use the template's tags again" puts them back with
+     the template's own target. Tags typed in the gear after that are the user's own and stay */
+  var TAGKEYS=['dtag','reqTag','stag'];
+  function hasTags(it){var c=(it&&it.p&&it.p.cfg)||{};return !!(it&&it.p&&it.p.find)||TAGKEYS.some(function(k){return !!c[k];});}
+  function tagsAside(it){
+    if(!it||!it.p||!it.p.slot||it.p.tagsAside||!hasTags(it))return false;
+    var c=it.p.cfg||{}, a={cfg:{},target:it.p.target?{id:it.p.target.id,name:it.p.target.name||''}:null,targetDefault:!!it.p.targetDefault};
+    TAGKEYS.forEach(function(k){if(c[k]){a.cfg[k]=c[k];delete c[k];}});
+    if(it.p.find){a.find=it.p.find;delete it.p.find;}
+    it.p.tagsAside=a;if(isTpl(it))tplSync(it);return true;   /* the HTML Before it publishes, written again from its settings */
+  }
+  function tagsBack(it){
+    var a=it&&it.p&&it.p.tagsAside;if(!a)return false;
+    it.p.cfg=it.p.cfg||{};Object.keys(a.cfg||{}).forEach(function(k){it.p.cfg[k]=a.cfg[k];});
+    if(a.find)it.p.find=a.find;
+    if(a.target){it.p.target={id:a.target.id,name:a.target.name};it.p.targetDefault=!!a.targetDefault;}
+    delete it.p.tagsAside;if(isTpl(it))tplSync(it);return true;
+  }
+  /* the slot's name without what its tags find ("1. Internet: devices tagged ..." -> "1. Internet") once something was picked by hand */
+  function slotName(it){var l=String((it&&it.p&&it.p.slot)||'');return (it&&it.p&&it.p.tagsAside)?(l.replace(/\s*\([^)]*\)$/,'').replace(/:\s.*$/,'')||l):l;}
+  function tagWords(it){var a=it&&it.p&&it.p.tagsAside;return slotTags(a?{cfg:a.cfg,find:a.find}:{cfg:(it&&it.p&&it.p.cfg)||{},find:it&&it.p&&it.p.find});}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
@@ -2500,7 +2523,7 @@ try{
       var li=document.createElement('li'), b=document.createElement('button'), tg=it.p.target||{}, root=String(tg.id)==='0', std=!root&&(!!it.p.targetDefault||!tg.id);   /* 1.29.1: Root (all of PRTG) is a real choice, not a stand-in */
       if(std)todo++;if(it.p.tpl)need[it.p.tpl]=1;
       b.type='button';b.className='tmpl-i'+(std?' todo':'')+(D.sel===it.id?' on':'');
-      b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=it.p.slot;
+      b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=slotName(it);
       var rt=String((it.p.cfg||{}).reqTag||(it.p.cfg||{}).dtag||'').split(/[\s,;]+/).filter(Boolean);
       b.querySelector('span').textContent=std?('stand-in: '+(tg.name||'none')):(root&&rt.length)?('devices tagged '+rt.join(', ')+' (a click, then a group, narrows it)'):root?(slotNeed(it)==='device'?'no device yet: shows \u201CChoose a device\u201D (a click, then a device)':'shows all of PRTG (a click, then a group, narrows it)'):('shows '+(tg.name||('PRTG object '+tg.id)));
       b.addEventListener('click',function(){select(it.id);railClose();showTree();try{if(DASHAPI.toast)DASHAPI.toast('Now click its device or sensor in the device tree.');}catch(e){}});   /* 2.1.0: the panel lay over the device tree the user is told to click */
@@ -3662,6 +3685,13 @@ try{
         show();U.syncs.push(show);
         U.note(pop,'Works on '+kindWords(T.kinds)+'. Click an entry in the device tree beside the canvas while this object is selected, or drag one onto it.');
         btn(pop,'b','Show the device tree','',showTree);
+        /* 3.4.2: a template's tags: in use, or set aside because something was picked by hand (and how to have them back) */
+        var tw=document.createElement('p');tw.className='pf tagsay';pop.appendChild(tw);
+        var tb=btn(pop,'b tagback','Use the template\u2019s tags again','Back to the template\u2019s PRTG tags and its own starting point',function(){var x=cur();if(x&&DASHAPI.tagsBack(x.id))U.sync();});
+        function showT(){var x=cur(), a=x&&x.p.tagsAside, on=!a&&!!x&&!!x.p.slot&&hasTags(x), w=x?tagWords(x).join(', '):'';
+          tw.hidden=!(a||on);tb.hidden=!a;
+          tw.textContent=a?('Shows what you picked, so the template\u2019s PRTG tags ('+w+') are not used.'):on?('Finds its devices by PRTG tags: '+w+'. Pick an entry in the device tree to show exactly that instead.'):'';}
+        showT();U.syncs.push(showT);
       });
     }
     U.menu(U.r1,'Layer',function(pop){
@@ -4004,7 +4034,7 @@ try{
         var tw=el_('div','dfld');tw.appendChild(el_('label',null,'Target (PRTG object ID)'));
         var ti=el_('input');ti.type='number';ti.min='0';ti.value=String((it.p.target&&it.p.target.id)||0);ti.id='dtgtid';
         ti.addEventListener('input',function(){var v=parseInt(ti.value,10)||0;it.p.target={id:v,name:(it.p.target&&v===it.p.target.id)?it.p.target.name:''};it.p.targetDefault=false;refreshItem(it);});
-        ti.addEventListener('change',function(){commit();buildForm();});
+        ti.addEventListener('change',function(){if(tagsAside(it)){refreshItem(it);gearRefresh(it);}commit();buildForm();});   /* 3.4.2: an ID typed by hand is a pick too */
         tw.appendChild(ti);formEl.appendChild(tw);
         var sw=el_('div','dfld');sw.appendChild(el_('label',null,'Size'));
         var ss=el_('select'), pvs=(DASHAPI.pv||{})[it.id];
@@ -4843,7 +4873,12 @@ try{
     DASHAPI.selected=function(){var it=byId(D.sel);return it?{id:it.id,type:it.type,p:it.p,name:itemName(it)}:null;};
     /* 1.15.7: bind an object to a default (it stays marked as the default until you choose its real target) */
     DASHAPI.setTargetDefault=function(id,tgt){var it=byId(id);if(!it||it.type!=='prtgobj')return false;it.p.target={id:parseInt(tgt.id,10)||0,name:tgt.name||''};it.p.targetDefault=true;refreshItem(it);if(D.sel===id)buildForm();commit();return true;};
-    DASHAPI.setTarget=function(id,tgt){var it=byId(id);if(!it||it.type!=='prtgobj')return false;it.p.target={id:parseInt(tgt.id,10)||0,name:tgt.name||''};it.p.targetDefault=false;refreshItem(it);buildForm();commit();return true;};
+    DASHAPI.setTarget=function(id,tgt,type){var it=byId(id), T, k;if(!it||it.type!=='prtgobj')return false;
+      /* 3.4.2: picked by hand (type: the device tree's entry kind): a template's tags step aside when the object takes that kind */
+      T=gearT(it);k={probe:'p',probenode:'p',group:'g',device:'d',sensor:'s'}[String(type||'')];
+      if(!k||!T||!T.kinds.length||T.kinds.indexOf(k)>=0)tagsAside(it);
+      it.p.target={id:parseInt(tgt.id,10)||0,name:tgt.name||''};it.p.targetDefault=false;refreshItem(it);buildForm();gearRefresh(it);commit();return true;};
+    DASHAPI.tagsBack=function(id){var it=byId(id);if(!it||!tagsBack(it))return false;refreshItem(it);buildForm();gearRefresh(it);commit();return true;};
     DASHAPI.layoutText=function(){return snapModel();};
     /* for the Map step's New map form: the layouts, a picture of one at a given size, and starting a new map's canvas */
     DASHAPI.layouts=function(){return LAYOUTS.map(function(T){return T[0];});};
@@ -5149,7 +5184,7 @@ try{
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
-        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),need:slotNeed(it),label:String(it.p.slot||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
+        if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),need:slotNeed(it),label:String(slotName(it)||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
       }

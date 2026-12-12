@@ -4035,7 +4035,7 @@ try{
     if(dropped)DASHAPI.select(itemId);
     if(needsSensor(itemId,r))return;
     var lay=DASHAPI.objectLayout().filter(function(o){return o.id===itemId;})[0], ent=lay?catEntry(lay.file):null, warn='', m=$('tgtmsg'), k;
-    DASHAPI.setTarget(itemId,{id:r.id,name:r.name});
+    DASHAPI.setTarget(itemId,{id:r.id,name:r.name},r.type);   /* 3.4.2: the entry's kind decides whether a template's tags step aside */
     if(ent&&r.type){k=kindOf(ent);
       if(r.type==='sensor'&&kindsOf(ent).indexOf('s')<0)warn=' Heads up: '+ent.name+' takes a '+(KINDNAME[k]||'group or device')+', so a sensor may show nothing.';
       else if(k==='s'&&r.type!=='sensor')warn=' Heads up: '+ent.name+' takes a sensor, so this may show nothing.';

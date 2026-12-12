@@ -1513,6 +1513,82 @@ async function waitForServer() {
     check('3.4.0: Service chain cards count by their tags on the canvas (' + chainPv.join(' | ') + ')',
       chainCards.join('|') === '1 \u00b7 Internet=internet isp|2 \u00b7 Firewall=firewall|3 \u00b7 Core network=switch core|4 \u00b7 Application=server application' &&
       chainPv.join('|') === 'No device with tag firewall|No device with tag internet or isp|Up 4,Warning 0,Down 1|Up 8,Warning 1,Down 2', { chainCards, chainPv });
+    /* 3.4.2 (owner): tags are only the default. A device with no tags dragged onto the Internet card, a group onto the table and a sensor
+       onto the graph: each shows exactly that, its tags are set aside (not published), the tag list and the Assign counter leave it out,
+       Review lists it with its entity; "Use the template's tags again" brings the tags and the starting point back */
+    await page.evaluate(async () => { window.confirm = () => true; DASHAPI.applyTemplate('Service chain'); await new Promise((ok) => setTimeout(ok, 1500)); });
+    const tgIds = await page.evaluate(() => { const it = JSON.parse(DASHAPI.layoutText()).items, f = (t, re) => (it.find((i) => i.p && i.p.tpl === t && re.test(i.p.slot || '')) || {}).id;
+      return { card: f('status', /^1\. Internet/), table: f('table', /^Alarms/), graph: f('graph', /response time/), chip: (document.getElementById('dsenschip') || {}).textContent || '', pub: JSON.stringify(DASHAPI.pushItems()).split('dtag').length - 1 }; });
+    for (const [id, ent] of [[tgIds.card, { id: 1028, name: 'PRTG Core Server', type: 'device' }], [tgIds.table, { id: 2041, name: '1st group', type: 'group' }], [tgIds.graph, { id: 1025, name: 'Core Health', type: 'sensor' }]]) {
+      await page.evaluate(([id, ent]) => {
+        const n = document.querySelector('#dcanvas .ditem[data-id="' + id + '"]'); n.scrollIntoView({ block: 'center', inline: 'center' });
+        const r = n.getBoundingClientRect(), dt = new DataTransfer(), fr = [0.5, 0.3, 0.7, 0.15, 0.85];
+        let x = 0, y = 0;   /* a point of this object not covered by another one */
+        for (const fy of fr) { for (const fx of fr) { const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (e && e.closest && e.closest('#dcanvas .ditem') === n) { x = r.left + r.width * fx; y = r.top + r.height * fy; break; } } if (x) break; }
+        if (!x) return;
+        dt.setData('application/x-prtg-target', JSON.stringify(ent));
+        for (const t of ['dragenter', 'dragover', 'drop']) document.elementFromPoint(x, y).dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
+      }, [id, ent]);
+      await page.waitForTimeout(400);
+    }
+    await page.waitForTimeout(800);
+    const picked = await page.evaluate(async (ids) => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id), J = () => JSON.parse(DASHAPI.layoutText()).items, by = (id) => J().find((i) => i.id === id);
+      const o = {}, c = by(ids.card), t = by(ids.table), g = by(ids.graph);
+      o.card = [c.p.target.id, c.p.targetDefault, (c.p.cfg || {}).dtag || '', ((c.p.tagsAside || {}).cfg || {}).dtag].join('|');
+      o.table = [t.p.target.id, t.p.targetDefault, (t.p.cfg || {}).reqTag || '', ((t.p.tagsAside || {}).cfg || {}).reqTag].join('|');
+      o.graph = [g.p.target.id, g.p.targetDefault, !!g.p.find, !!(g.p.tagsAside || {}).find].join('|');
+      o.chip = ($('dsenschip') || {}).textContent || ''; o.pub = JSON.stringify(DASHAPI.pushItems()).split('dtag').length - 1; o.pubCard = JSON.stringify(DASHAPI.pushItems().find((r) => r.id === ids.card)).indexOf('dtag') > -1;
+      $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
+      for (let i = 0; i < 30 && ![].some.call(document.querySelectorAll('#dlaypop .tmpl-tags .tg-n'), (e) => e.textContent); i++) await wait(100);
+      o.tags = [].map.call(document.querySelectorAll('#dlaypop .tmpl-tags li[data-tag]'), (li) => li.getAttribute('data-tag')).join(',');
+      o.rows = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent + '=' + b.querySelector('span').textContent).filter((x) => /^(1\. Internet|Alarms|The application)/.test(x));
+      $('dtmplbtn').click(); await wait(200);
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
+      const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
+      $('ptname').value = 'Tags optional test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
+      $('pushreview').click();
+      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
+      await wait(200);
+      o.review = [].map.call($('pushlist').querySelectorAll('tr'), (r) => { const pn = r.querySelector('.pn'), pt = r.querySelector('.pt'); return pn && pt ? pn.textContent + '=' + pt.textContent + (pt.classList.contains('warn') ? '!' : '') : ''; }).filter((x) => /^(1\. Internet|Alarms along|The application)/.test(x));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
+      /* the way back */
+      o.back = DASHAPI.tagsBack(ids.card); const c2 = by(ids.card);
+      o.cardBack = [c2.p.target.id, c2.p.targetDefault, (c2.p.cfg || {}).dtag, !!c2.p.tagsAside].join('|');
+      o.gBack = DASHAPI.tagsBack(ids.graph) && [by(ids.graph).p.target.id, !!by(ids.graph).p.find].join('|');
+      /* tags typed by hand after a pick stay through the next pick */
+      const tc = by(ids.table).p.cfg; tc.reqTag = 'printer'; DASHAPI.tplSet(ids.table, tc);
+      DASHAPI.setTarget(ids.table, { id: 2041, name: '1st group' }, 'group'); const t2 = by(ids.table);
+      o.again = [(t2.p.cfg || {}).reqTag || '', !!t2.p.tagsAside].join('|');
+      return o;
+    }, tgIds);
+    let pickedPv = [];
+    for (const f of page.frames()) { try { const x = await f.evaluate(() => (document.querySelector('.sbody .snone') || {}).textContent || ''); if (x) pickedPv.push(x); } catch (e) {} }
+    await page.evaluate(async () => { for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await new Promise((ok) => setTimeout(ok, 150)); } });
+    check('3.4.2: tags are optional: a device with no tags on a card, a group on the table, a sensor on the graph each show exactly that; tags set aside (not published), left out of the tag list, counted as assigned, listed by Review; the template\u2019s tags come back on request',
+      picked.card === '1028|false||internet isp' && picked.table === '2041|false||internet isp firewall switch core server application' && picked.graph === '1025|false|false|true' &&
+      picked.pub === tgIds.pub - 1 && picked.pubCard === false && picked.tags === 'firewall,switch,core,server,application' &&
+      picked.rows.join(';') === '1. Internet=shows PRTG Core Server;Alarms along the chain=shows 1st group;The application\u2019s response time=shows Core Health' &&
+      picked.review.length === 3 && picked.review.every((x) => !/!$/.test(x) && !/sample/.test(x)) && /^1\. Internet=.*PRTG Core Server$/.test(picked.review[0]) &&
+      tgIds.chip === '1 of 6 objects \u00b7 Assign' && picked.chip === '3 of 6 objects \u00b7 Assign' && picked.back === true && picked.cardBack === '0|true|internet isp|false' && picked.gBack === '2045|true' &&
+      picked.again === 'printer|true' && !pickedPv.some((x) => /internet or isp/.test(x)), { tgIds, picked, pickedPv });
+    const dataMenu = await page.evaluate(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true; DASHAPI.applyTemplate('Service chain'); await w(1200);
+      const it = JSON.parse(DASHAPI.layoutText()).items.find((i) => i.p && i.p.tpl === 'status' && /^1\. Internet/.test(i.p.slot || '')); DASHAPI.select(it.id); await w(600);
+      const sr = () => document.querySelector('#dfbar .tplhost > div').shadowRoot;
+      const open = async () => { const s = sr().querySelector('.tagsay'); if (s && s.offsetParent) return; [].find.call(sr().querySelectorAll('button.t'), (x) => /^Data/.test(x.textContent)).click(); await w(250); };
+      const read = () => { const s = sr().querySelector('.tagsay'), b = sr().querySelector('.tagback'); return (s.hidden ? '(hidden)' : s.textContent) + '|' + (b.hidden ? 'no button' : 'button'); };
+      await open(); const a = read();
+      DASHAPI.setTarget(it.id, { id: 1028, name: 'PRTG Core Server' }, 'device'); await w(500); await open(); const b = read();
+      sr().querySelector('.tagback').click(); await w(400);
+      const x = JSON.parse(DASHAPI.layoutText()).items.find((i) => i.id === it.id), c = read() + '|' + x.p.cfg.dtag + '|' + x.p.target.id + '|' + x.p.targetDefault;
+      for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await w(150); }
+      return { a, b, c };
+    });
+    check('3.4.2: the object\u2019s Data menu says it finds its devices by tags, then that it shows what was picked; its button brings the template\u2019s tags back',
+      dataMenu.a === 'Finds its devices by PRTG tags: internet, isp. Pick an entry in the device tree to show exactly that instead.|no button' &&
+      dataMenu.b === 'Shows what you picked, so the template\u2019s PRTG tags (internet, isp) are not used.|button' &&
+      dataMenu.c === 'Finds its devices by PRTG tags: internet, isp. Pick an entry in the device tree to show exactly that instead.|no button|internet isp|0|true', dataMenu);
     const CT = 'internet isp firewall switch core server application';
     check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (3.4.0: PRTG\u2019s HTTP v2 counts) (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
       uChain.graphT === 2045 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
