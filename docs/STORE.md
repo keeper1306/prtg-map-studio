@@ -13,8 +13,6 @@ Design PRTG maps and live map objects, then publish them to your own PRTG server
 
 Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish them straight to your own PRTG server.
 
-- Step by step: answer a few questions (what the map is for, what it shows, the screen, the look) and Map Studio builds
-  the map for you, its objects already set on matching sensors.
 - Design on a canvas: layouts, ready-made templates (Multi-site overview, Network topology, NOC wallboard, data center,
   OT process overview, All maps and more) and a choice of looks, light and dark.
 - Live map objects: tables, gauges, graphs, donuts, sunbursts, status counts, tiles, a Sensor panel, Industrial (OT)
@@ -31,7 +29,7 @@ Map Studio for PRTG helps you build good-looking PRTG maps quickly, and publish 
 Map objects are installed on the PRTG server with a script the extension writes for you. After an update that changes
 objects, Map Studio tells you which ones, and the same script brings them up to date.
 
-New in 3.1: Step by step, a guided way to build a map, and an Open in View Map button after publishing.
+New in 3.1: an Open in View Map button after publishing.
 
 New in 3.0: the Site picker and the Multi-site overview template, device pictures, lines drawn in Map Studio, the Sensor
 panel, top lists, link usage in percent, world maps as backgrounds, clearer colour menus and many fixes.

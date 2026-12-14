@@ -2253,7 +2253,6 @@ try{
   var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26,upper:true}};};   /* 3.2.0: map titles in capital letters (owner) */
   var TALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
   function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
-  var CHAINTAGS='internet isp firewall switch core server application';   /* 3.3.1: the Service chain's PRTG tags (the table's; each card has its own step's, dtag) */
   var TEMPLATES=[
     {name:'NOC wallboard',about:'Wall screen: is anything broken right now?',look:'Dashboard dark',slots:[
       TT('NOC wallboard','All probes'),
@@ -2386,18 +2385,6 @@ try{
       .concat([['Core switch','switch-fabric','switch'],['Firewall','firewall','firewall'],['Server','rack3','server'],['Access point','access-point','accesspoint']].map(function(d,k){
         return {t:'icon',cell:[5+2*k,10,2,4],label:d[0]+' (a device; in a site: tagged '+d[2]+')',cfg:{style:'device',dp:d[1],dpv:'two-tone',dpt:'auto',dpb:'badge',text:'both',npos:'below',stag:d[2]}};}))
       .concat([{t:'table',cell:[13,9,11,5],label:'Sensor readings (a probe or group)',cfg:{cols:['sensor','device','group','status','lastvalue'],count:8,showTitle:true,title:'Sensor readings'}}])},
-    /* 3.3.0: the chain from the internet to the application: four steps as status cards joined by arrows, read left to right; when
-       only the last step is red, the trouble is the application, not the network. Under it the application's response time and the
-       alarms along the chain. Existing objects only. 3.4.0: each card counts the devices with its step's tags (Status counts' dtag).
-       3.3.1: the graph finds its sensor by itself (find: the first HTTP or HTTP Advanced sensor on a device tagged server or
-       application, tmplFind), and the alarms are those of devices with the four steps' tags (the Table's own tag filter, reqTag). */
-    {name:'Service chain',about:'Internet to application: which step fails?',look:'Dashboard dark',slots:[
-      TT('Service chain','Read left to right: the first red step is where it breaks')]
-      .concat([['Internet','internet isp'],['Firewall','firewall'],['Core network','switch core'],['Application','server application']].map(function(s,i){
-        return {t:'status',cell:[i*6,1,i===3?6:5,4],label:(i+1)+'. '+s[0]+': devices tagged '+s[1].split(' ').join(' or ')+' (a probe or group)',cfg:{tiles:['down','warning','up'],cap:'of',showTitle:true,title:(i+1)+' \u00b7 '+s[0],bstyle:'line',dtag:s[1]}};}))
-      .concat([0,1,2].map(function(i){return {t:'shape',cell:[i*6+5,2,1,2],cfg:{kind:'arrow',dir:'right',thick:3},keep:{color:'#9A9BA3'}};}))
-      .concat([{t:'table',cell:[14,5,10,9],label:'Alarms along the chain: devices tagged with the four steps\u2019 tags (a probe or group)',cfg:extend_({title:'Alarms along the chain',cols:['status','device','sensor','message'],reqTag:CHAINTAGS},TALARMS)},
-        {t:'graph',cell:[0,5,14,9],label:'The application\u2019s response time: an HTTP sensor of a device tagged server or application (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Application response time'},find:{tags:['server','application'],types:['http','httpadvanced']}}])},
     /* 2.18.0: a map of every map: the Map directory as cards with a sketch of each map and its worst status, in groups (the owner's request) */
     {name:'All maps',about:'Every map on this PRTG, with a preview, in groups',look:'Dashboard dark',slots:[
       TT('All maps','Every map on this PRTG. A click opens it; the mouse over a card shows it live'),
@@ -2406,36 +2393,34 @@ try{
   function extend_(a,b){var o={},k;for(k in b)o[k]=Array.isArray(b[k])?b[k].slice():b[k];for(k in a)o[k]=a[k];return o;}
   var TPICS={'NOC wallboard':'noc','Network sunburst':'sunburst','Server and virtualization':'servers','Data center environment':'datacenter','Process overview (OT)':'process',
     'Andon board':'andon','Traffic analysis':'traffic','MSP customer overview':'msp','WAN site map':'wan','Executive SLA scorecard':'sla','Energy and building':'energy',
-    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','Service chain':'chain','All maps':'allmaps'};
+    'Condition monitoring (OT)':'condition','Purdue levels (OT)':'purdue','Network topology':'topology','Multi-site overview':'sensorov','All maps':'allmaps'};
   function tmplLayout(T){return [T.name,24,14,T.slots.map(function(s){return s.cell.slice();})];}
   /* 3.2.3 (owner): a template that needs PRTG tags says so, read from its own slots (a Device picture's site tag, stag; since 3.3.1 also
-     an object's own tag filter, reqTag, and the tags a slot finds its sensor by, find.tags) */
+     an object's own tag filter, reqTag, and since 3.4.0 the Status counts' devices by tag, dtag) */
   function slotTags(s){var c=s&&(s.cfg||s)||{}, out=[], m=/[^\s,;()]+/.exec(String(c.stag||''));if(m)out.push(m[0].slice(0,40));
-    String(c.reqTag||'').split(/[\s,;]+/).concat(String(c.dtag||'').split(/[\s,;]+/)).concat((s&&s.find&&s.find.tags)||[]).forEach(function(x){x=String(x).toLowerCase().slice(0,40);if(/^[\w.\-:]+$/.test(x)&&out.indexOf(x)<0)out.push(x);});return out;}
+    String(c.reqTag||'').split(/[\s,;]+/).concat(String(c.dtag||'').split(/[\s,;]+/)).forEach(function(x){x=String(x).toLowerCase().slice(0,40);if(/^[\w.\-:]+$/.test(x)&&out.indexOf(x)<0)out.push(x);});return out;}
   function tmplTags(slots){var o={};(slots||[]).forEach(function(s){slotTags(s).forEach(function(g){o[g]=1;});});return Object.keys(o);}
   /* 3.4.2 (owner): a template's tags are only its default. A probe, group, device or sensor picked by hand for one of its objects wins:
-     its tag settings (Status counts dtag, Table reqTag, a Device picture's site tag stag, the Graph's find) are set aside in p.tagsAside, so
+     its tag settings (Status counts dtag, Table reqTag, a Device picture's site tag stag) are set aside in p.tagsAside, so
      the object shows exactly what was picked, also once published. The Data menu's "Use the template's tags again" puts them back with
      the template's own target. Tags typed in the gear after that are the user's own and stay */
   var TAGKEYS=['dtag','reqTag','stag'];
-  function hasTags(it){var c=(it&&it.p&&it.p.cfg)||{};return !!(it&&it.p&&it.p.find)||TAGKEYS.some(function(k){return !!c[k];});}
+  function hasTags(it){var c=(it&&it.p&&it.p.cfg)||{};return TAGKEYS.some(function(k){return !!c[k];});}
   function tagsAside(it){
     if(!it||!it.p||!it.p.slot||it.p.tagsAside||!hasTags(it))return false;
     var c=it.p.cfg||{}, a={cfg:{},target:it.p.target?{id:it.p.target.id,name:it.p.target.name||''}:null,targetDefault:!!it.p.targetDefault};
     TAGKEYS.forEach(function(k){if(c[k]){a.cfg[k]=c[k];delete c[k];}});
-    if(it.p.find){a.find=it.p.find;delete it.p.find;}
     it.p.tagsAside=a;if(isTpl(it))tplSync(it);return true;   /* the HTML Before it publishes, written again from its settings */
   }
   function tagsBack(it){
     var a=it&&it.p&&it.p.tagsAside;if(!a)return false;
     it.p.cfg=it.p.cfg||{};Object.keys(a.cfg||{}).forEach(function(k){it.p.cfg[k]=a.cfg[k];});
-    if(a.find)it.p.find=a.find;
     if(a.target){it.p.target={id:a.target.id,name:a.target.name};it.p.targetDefault=!!a.targetDefault;}
     delete it.p.tagsAside;if(isTpl(it))tplSync(it);return true;
   }
   /* the slot's name without what its tags find ("1. Internet: devices tagged ..." -> "1. Internet") once something was picked by hand */
   function slotName(it){var l=String((it&&it.p&&it.p.slot)||'');return (it&&it.p&&it.p.tagsAside)?(l.replace(/\s*\([^)]*\)$/,'').replace(/:\s.*$/,'')||l):l;}
-  function tagWords(it){var a=it&&it.p&&it.p.tagsAside;return slotTags(a?{cfg:a.cfg,find:a.find}:{cfg:(it&&it.p&&it.p.cfg)||{},find:it&&it.p&&it.p.find});}
+  function tagWords(it){var a=it&&it.p&&it.p.tagsAside;return slotTags(a?a.cfg:((it&&it.p&&it.p.cfg)||{}));}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
     a.textContent=T.about;w.appendChild(a);w.firstChild.setAttribute('data-tip',T.name+': '+T.about);
@@ -2451,13 +2436,10 @@ try{
     TEMPLATES.forEach(function(T){grid.appendChild(tmplCard(T));});
     g.appendChild(grid);pop.appendChild(g);
   }
-  /* 3.1.0: opt (the Step by step guide): size {w,h} for the canvas first, targets[i] for slot i ({id,name,dflt}), toast instead of the template's */
-  function tmplApply(T,opt){
-    opt=opt||{};
-    if(D.items.length&&!window.confirm((opt.guide?'Put the map from the guide':'Put the template \u201C'+T.name+'\u201D')+' on the canvas instead of what is there now? Ctrl+Z brings it back.'))return false;
+  function tmplApply(T){
+    if(D.items.length&&!window.confirm('Put the template \u201C'+T.name+'\u201D on the canvas instead of what is there now? Ctrl+Z brings it back.'))return;
     var before0=committed, depth0=undoStack.length;   /* 2.26.3: the whole replacement is one Undo step (it was one per object) */
     D.items=[];D.sel=null;
-    if(opt.size&&opt.size.w>=320&&opt.size.h>=240&&(opt.size.w!==D.w||opt.size.h!==D.h)){D.w=opt.size.w;D.h=opt.size.h;var iw=document.getElementById('dw'),ih=document.getElementById('dh');if(iw)iw.value=String(D.w);if(ih)ih.value=String(D.h);applyScale();}
     D.layout={id:-1,gap:16,margin:24,custom:tmplLayout(T)};
     ADDQUIET=true;
     try{
@@ -2469,12 +2451,9 @@ try{
       if(!it||it.id!==before){miss.push(s.t);return;}   /* this version has no such object */
       gearSet(it,JSON.parse(JSON.stringify(s.cfg||{})));
       if(s.label)it.p.slot=s.label;
-      if(s.find)it.p.find={tags:s.find.tags.slice(),types:s.find.types.slice()};   /* 3.3.1 */
       /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
          one that needs a sensor keeps the stand-in sensor any new object gets */
       if(s.label&&!/\(a sensor\)/.test(s.label)&&(tplOf(s.t)||{kinds:[]}).kinds.indexOf('g')>=0){it.p.target={id:0,name:'Root'};it.p.targetDefault=true;}
-      var tg=opt.targets&&opt.targets[i];
-      if(tg){it.p.target={id:parseInt(tg.id,10)||0,name:tg.name||''};it.p.targetDefault=!!tg.dflt;}
       layPut(it,cells[i],i);made++;sid[i]=it.id;
       if(s.keep)kept.push([it,s.keep]);
     });
@@ -2488,30 +2467,8 @@ try{
     inkFix();   /* 3.2.0 */
     D.sel=null;renderAll();buildForm();commit();
     undoStack.length=Math.min(undoStack.length,depth0);if(committed!==before0)undoStack.push(before0);redoStack=[];updateUndoBtns();
-    try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name,open:!!opt.open}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it (3.2.1: the guide's "The open map" keeps the open map) */
-    tmplFind(T,sid);   /* 3.3.1 */
-    if(opt.toast)toastDash(opt.toast+(miss.length?' Missing here: '+miss.join(', ')+'.':''));
-    else toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
-    return {made:made,miss:miss};
-  }
-  /* 3.3.1: a slot with find:{tags,types} (the Service chain's graph) looks in PRTG, once placed, for the first sensor of those types on a
-     device with one of those tags (PUSHAPI.findSensor: read-only). Found, it becomes the object's target, in the template's own Undo step
-     when nothing else changed meanwhile; an object already given a target by hand is left alone. Not found or not connected: the object
-     keeps its stand-in, and Assign and the checklist work as for any other object. */
-  function tmplFind(T,sid){
-    if(!(window.PUSHAPI&&PUSHAPI.findSensor))return;
-    T.slots.forEach(function(s,i){
-      if(!s.find||!sid[i])return;
-      var snap=committed;
-      PUSHAPI.findSensor(s.find.tags,s.find.types).then(function(r){
-        var it=byId(sid[i]);if(!r||!it||it.type!=='prtgobj'||!it.p.targetDefault)return;
-        var same=(committed===snap), n=undoStack.length;
-        it.p.target={id:parseInt(r.id,10)||0,name:r.name||''};it.p.targetDefault=false;
-        refreshItem(it);if(D.sel===it.id)buildForm();commit();
-        if(same&&undoStack.length===n+1){undoStack.pop();updateUndoBtns();}
-        try{document.dispatchEvent(new CustomEvent('msfound',{detail:{id:it.id,target:it.p.target}}));}catch(e){}
-      },function(){});
-    });
+    try{document.dispatchEvent(new CustomEvent('mstemplate',{detail:{name:T.name}}));}catch(e){}   /* 1.31.0: Publish offers a new map for it */
+    toastDash('\u201C'+T.name+'\u201D: '+made+' objects in the look '+T.look+'. The Templates panel lists what each one should show. Publish puts it on a new map, or on the open map if you choose'+(miss.length?'. Missing here: '+miss.join(', '):''));
   }
   /* what each object of a template should show: a click selects it, then a click in the device tree sets it */
   function tmplChecklist(pop){
@@ -2532,7 +2489,7 @@ try{
     h.textContent=todo?('Choose a '+(L.filter(function(x){var tg=x.p.target||{};return String(tg.id)!=='0'&&(!!x.p.targetDefault||!tg.id);}).every(function(x){return slotNeed(x)==='sensor';})?'sensor':'group, device or sensor')+' for '+todo+' of '+L.length+' objects'):'Every object shows real data';
     st=(window.PUSHAPI&&PUSHAPI.setupState)?PUSHAPI.setupState():null;
     if(st&&st.known){Object.keys(need).forEach(function(t){var k=st.st[t];if(k==='missing'||k==='old')miss.push((tplOf(t)||{title:t}).title+(k==='old'?' (older version)':''));});}
-    var slotOf=function(x){return {cfg:x.p.cfg||{},find:x.p.find};}, tg=tmplTags(L.map(slotOf)), site=L.some(function(x){return !!(x.p.cfg||{}).stag;});
+    var slotOf=function(x){return x.p.cfg||{};}, tg=tmplTags(L.map(slotOf)), site=L.some(function(x){return !!(x.p.cfg||{}).stag;});
     if(tg.length){
       var tn=el_('div','tmpl-tags'), th=el_('p','gp-note'), tl=el_('ul','tmpl-ul');
       th.innerHTML=site?'<b>PRTG tags this map needs.</b> When a site is picked, these pictures show the device in that site that has the tag. Add each tag to the right device in PRTG (the device\u2019s Settings, Tags), in every site.':
@@ -4248,7 +4205,6 @@ try{
       if(k==='close'){emptyClosed=true;e.hidden=true;return;}
       if(k==='tmpl'){railOpen('tmpl');setTimeout(function(){var t=document.querySelector('#dlaypop .ly-tmpl');if(t)try{t.scrollIntoView({block:'nearest'});}catch(x){}},50);}
       else if(k==='want'){try{document.dispatchEvent(new CustomEvent('openwant'));}catch(x){}}   /* 2.7.0 */
-      else if(k==='guide'){try{document.dispatchEvent(new CustomEvent('openguide'));}catch(x){}}   /* 3.1.0: Step by step (13-guide.js) */
       else if(k==='obj'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'add'}));}catch(x){}flash('#dashpanel .addgrid');}
       else if(k==='map'){try{document.dispatchEvent(new CustomEvent('gotodashtab',{detail:'map'}));}catch(x){}flash('#mapopen');var s=document.getElementById('pushmap');if(s&&!s.disabled)try{s.focus();}catch(x){}}
     });
@@ -4833,9 +4789,6 @@ try{
       return null;
     }
     DASHAPI.applyTemplate=function(name){var T=TEMPLATES.filter(function(x){return x.name===name;})[0];if(T){tmplApply(T);return true;}return false;};
-    /* 3.1.0: the Step by step guide (13-guide.js): its answers as a template of its own ({name, look, slots}), applied as one Undo step */
-    DASHAPI.applyGuided=function(T,opt){var o=opt||{};o.guide=true;return tmplApply(T,o)||null;};
-    DASHAPI.mapLooks=function(){return ((window.OBJAPI&&OBJAPI.mapLooks)?OBJAPI.mapLooks():[]).map(function(x){return {name:x.name,dark:!!x.dark,thumb:layLookThumb(x)};});};
     /* 2.23.0: Device icons: a click on a picture adds it at once (a Status icon in the Device picture style, with the object's name
        under it), at the first free spot from the top left of what is in view, so the next click puts the next one beside it */
     DASHAPI.addDevicePic=function(dp){

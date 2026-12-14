@@ -551,7 +551,7 @@ async function waitForServer() {
       return { noSide, first, todo, head, testMaps, names, n: a.length, rows, looksA: [...new Set(a.map((x) => x.look))], list, looksB: [...new Set(b.map((x) => x.look))], fit: c.every((x) => x.x >= 0 && x.y >= 0 && x.x + x.w <= 1280 && x.y + x.h <= 1024), wider: Math.max(...a.map((x) => x.x + x.w)), narrower: Math.max(...c.map((x) => x.x + x.w)) };
     });
     check('1.29.0: templates for scenarios: NOC wallboard puts its 7 objects in Dashboard dark, lists what each shows; one look for every object; it follows the canvas size',
-      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Multi-site overview|Service chain|All maps' && tp.n === 7 && tp.rows === 1 &&
+      tp.names.join('|') === 'NOC wallboard|Network sunburst|Server and virtualization|Data center environment|Process overview (OT)|Andon board|Traffic analysis|MSP customer overview|WAN site map|Executive SLA scorecard|Energy and building|Condition monitoring (OT)|Purdue levels (OT)|Network topology|Multi-site overview|All maps' && tp.n === 7 && tp.rows === 1 &&
       tp.looksA.join('|') === 'Dashboard dark' && tp.list.length === 6 && /^Sensor states/.test(tp.list[0]) && tp.looksB.join('|') === 'Dashboard light' && tp.fit && tp.wider > 1280 && tp.narrower <= 1280, tp);
     check('1.29.1/2.25.0: Templates panel: only templates, no sideways scroll, the test maps are hidden, and the checklist counts only real stand-ins (not Root)',
       tp.first && tp.noSide && !tp.testMaps && !tp.todo.some((x) => /Root/.test(x)) && (tp.todo.length ? tp.head === 'Choose a sensor for ' + tp.todo.length + ' of 6 objects' : tp.head === 'Every object shows real data'), tp);
@@ -648,7 +648,7 @@ async function waitForServer() {
       return { st, full, empty, btns, step };
     });
     check('1.32.0: step 1 starts with the objects’ install state, a chip over the canvas and a line in Publish when some are missing; an empty canvas offers four ways to start',
-      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,guide,tmpl,want,obj,map' && u32.step === 'add', u32);
+      u32.st.top && u32.st.warn && u32.st.why && /not installed/.test(u32.st.chip) && u32.st.pub && !u32.full && u32.empty && u32.btns === 'close,tmpl,want,obj,map' && u32.step === 'add', u32);
 
     /* 1.32.1: the canvas asks PRTG for every channel of a gauge (PRTG's 5 rows can leave out the sensor's main channel) */
     await page.evaluate(async () => { document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:gauge'); await new Promise((ok) => setTimeout(ok, 2500)); });
@@ -965,55 +965,6 @@ async function waitForServer() {
       u27.its[0].t === 'gauge' && String(u27.its[0].tg) === '9001' && u27.its[1].t === 'gauge' && String(u27.its[1].tg) === '9002' && u27.its[2].t === 'tile' && (u27.its[2].dflt || String(u27.its[2].tg) === '0') && u27.its[0].slot === 'CPU load (a sensor)' &&
       u27.its[0].title === 'CPU load' && /a sensor/.test(u27.its[2].slot) && !u27.sel && u27.nodes === 3 && !u27.overlap && u27.folded && u27.reopened, u27);
 
-    /* 3.1.0: Step by step: the first choice on the start card opens the guide; its answers become a map on the canvas (title, objects,
-       look, Map directory), one Undo takes it all back, and the last screen says the objects can also be changed in PRTG's View Map */
-    const u310 = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (s) => document.querySelector(s);
-      window.confirm = () => true;
-      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
-      await wait(100);
-      const n0 = DASHAPI.objectLayout().length, card = $('#dempty'); card.hidden = false;
-      const first = $('#dempty .de-row button'), cardTxt = first.getAttribute('data-go') + '|' + first.querySelector('b').textContent;
-      const cols = getComputedStyle($('#dempty .de-row')).gridTemplateColumns.split(' ').length;
-      first.click(); await wait(150);
-      const dlg = $('#msguide'), open = !!dlg && dlg.open, h = () => dlg.querySelector('h2').textContent;
-      const next = () => [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Next')[0];
-      const h1 = h(), nextOff = next().disabled;
-      dlg.querySelector('.gd-c').click(); await wait(50);
-      const purposeOn = dlg.querySelector('.gd-c[aria-checked="true"] b').textContent;
-      next().click(); await wait(800);
-      const h2 = h(), rows = dlg.querySelectorAll('.gd-row').length;
-      next().click(); await wait(50);
-      const h3 = h(); dlg.querySelectorAll('.gd-c')[0].click(); await wait(50);
-      const sizeTxt = dlg.querySelector('.gd-c[aria-checked="true"] span').textContent;
-      next().click(); await wait(50);
-      const h4 = h(), lookOn = dlg.querySelector('.gd-lk[aria-checked="true"]').textContent, looks = dlg.querySelectorAll('.gd-lk').length;
-      next().click(); await wait(50);
-      const h5 = h(), topicsOn = [].filter.call(dlg.querySelectorAll('.gd-t'), (b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.getAttribute('data-k')).join();
-      const ticks = [].filter.call(dlg.querySelectorAll('.gd-sugs input'), (i) => i.checked).length;
-      next().click(); await wait(50);
-      const h6 = h(), title = dlg.querySelector('#gdtitle').value;
-      dlg.querySelector('.gd-chk input').click();
-      [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Build the map')[0].click();
-      await wait(800);
-      const h7 = h(), done = dlg.querySelector('.gd-body').textContent;
-      const L = DASHAPI.objectLayout(), its = L.map((o) => { DASHAPI.select(o.id); return DASHAPI.selected(); }); DASHAPI.deselect();
-      const txt = its.filter((s) => s.p.tpl === 'text').map((s) => s.p.cfg.txt).join(), lk = [...new Set(its.filter((s) => s.p.tpl !== 'text').map((s) => (s.p.cfg || {}).look))].join();
-      const dir = document.querySelectorAll('#dcanvas .dmapdir, #dcanvas [data-kind="mapdir"]').length, z = DASHAPI.size();
-      [].filter.call(dlg.querySelectorAll('.gd-foot button'), (b) => b.textContent === 'Keep editing here')[0].click(); await wait(50);
-      const closed = !dlg.open;
-      $('#dundo').click(); await wait(150);
-      const afterUndo = DASHAPI.objectLayout().length;
-      return { cardTxt, cols, open, h1, nextOff, purposeOn, h2, rows, h3, sizeTxt, h4, lookOn, looks, h5, topicsOn, ticks, h6, title, h7,
-        done: done.slice(0, 1200), n: L.length, txt, lk, dir, z, closed, afterUndo, n0 };
-    });
-    check('3.1.0: Step by step is the first choice on the start card; its six steps build the map (title, the topics’ objects, the look), the last screen tells about View Map and one Undo takes it all back',
-      u310.cardTxt === 'guide|Step by step' && u310.cols === 5 && u310.open && u310.h1 === 'What is this map for?' && u310.nextOff && u310.purposeOn === 'A wall screen' &&
-      u310.h2 === 'What should it show?' && u310.rows > 1 && u310.h3 === 'Where will it be shown?' && u310.h4 === 'Choose a look' && u310.lookOn === 'Dashboard dark' && u310.looks > 4 &&
-      u310.h5 === 'What goes on it?' && u310.topicsOn === 'avail,alarms' && u310.ticks > 1 && u310.h6 === 'A title, and extras' && u310.title === 'Network status' &&
-      u310.h7 === 'Your map is on the canvas' && /View Map/.test(u310.done) && /gear/.test(u310.done) && u310.n === u310.ticks + 1 && u310.txt === 'Network status' &&
-      u310.lk === 'Dashboard dark' && u310.closed && u310.afterUndo === u310.n0, u310);
-
     /* 3.2.0 (owner): map titles in capital letters; a title stays readable when the background turns dark (or light again); the
        dividing lines can be Boxes: all the lines and an edge all round, joined at the corners */
     const v320 = await page.evaluate(async () => {
@@ -1046,51 +997,6 @@ async function waitForServer() {
     check('3.2.0: template titles are in capital letters; a light title turns light on a navy background and dark again on white; Boxes adds the outside edge to the dividing lines',
       v320.t0.u === true && !v320.t0.c && v320.t1 === '#F8FAFC' && v320.t2 === '#1D2433' && v320.t3.u === true && !v320.t3.c &&
       v320.modes === 'all,box,vt,v' && v320.nBox === v320.nAll + 4, v320);
-
-    /* 3.2.1 (ChatGPT's check of 3.1.0): Build it now keeps the purpose's look; with a device chosen, each object shows its sensor first,
-       ones that find none are left out (no stand-in numbers under the wrong title), "Every device as a tile" is not offered for one
-       device; "The open map" publishes to the open map, another size to a new map, and Done says which, with Review's count */
-    const v321 = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), qa = (s) => [...document.querySelectorAll(s)];
-      window.confirm = () => true;
-      const dlg = () => document.getElementById('msguide'), btn = (t) => qa('#msguide .gd-foot button').find((b) => b.textContent.indexOf(t) === 0);
-      const dev = { id: 2100, name: 'web01', type: 'device', up: [{ id: 50, name: 'Servers', type: 'group' }, { id: 0, name: 'Root', type: 'group' }], path: 'Servers' };
-      const pick = (i) => { GUIDEAPI.open(); dlg().querySelectorAll('.gd-c')[i].click(); };
-      /* servers and applications on web01, built from step 3 (Screen) without visiting Look or Objects */
-      pick(2); await wait(50); btn('Next').click(); await wait(100);
-      const sel0 = dlg().querySelector('.gd-sel').textContent;
-      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
-      btn('Next').click(); await wait(50);
-      const openTxt = dlg().querySelector('.gd-c[aria-checked="true"] b').textContent;
-      btn('Build it now').click(); await wait(800);
-      const done = dlg().querySelector('.gd-body').textContent;
-      const its = DASHAPI.objectLayout().map((o) => { DASHAPI.select(o.id); const s = DASHAPI.selected(); return s.p.tpl + ':' + String((s.p.target || {}).id); }); DASHAPI.deselect();
-      const dest = PUSHAPI.destination(), items = DASHAPI.pushItems().length;
-      btn('Keep editing').click(); await wait(50);
-      /* the Objects step says what each one shows */
-      pick(2); await wait(50); btn('Next').click(); await wait(50);
-      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
-      btn('Next').click(); await wait(30); btn('Next').click(); await wait(30); btn('Next').click(); await wait(400);
-      const rows = qa('#msguide .gd-sugs .gd-row').map((r) => (r.querySelector('input').checked ? '+' : '-') + r.querySelector('.gd-res').textContent);
-      btn('Back').click(); await wait(30); btn('Back').click(); await wait(30);
-      qa('#msguide .gd-c').find((c) => /Wall TV/.test(c.textContent)).click(); await wait(30);
-      btn('Build it now').click(); await wait(800);
-      const dest2 = PUSHAPI.destination(), done2 = dlg().querySelector('.gd-dest') ? dlg().querySelector('.gd-dest').textContent : '';
-      btn('Keep editing').click(); await wait(50);
-      /* a wall screen for one device: no "Every device as a tile" */
-      pick(0); await wait(50); btn('Next').click(); await wait(50);
-      Object.assign(GUIDEAPI.state(), { where: dev, res: null, off: {}, touched: {} });
-      btn('Next').click(); await wait(30); btn('Next').click(); await wait(30); btn('Next').click(); await wait(400);
-      const wall = qa('#msguide .gd-sugs .gd-row small:first-of-type').map((s) => s.textContent).join('|');
-      GUIDEAPI.close();
-      return { sel0, openTxt, done: done.slice(0, 600), its: its.join(), dest, items, rows, dest2, done2, wall };
-    });
-    check('3.2.1: the guide shows each object’s sensor and leaves out ones without one, keeps the look on Build it now, publishes to the open map or says it makes a new one, and offers no device tiles for one device',
-      /Selected: All of PRTG/.test(v321.sel0) && /^The open map/.test(v321.openTxt) && /Dashboard light/.test(v321.done) && !/null/.test(v321.done) &&
-      v321.its === 'text:0,gauge:9001,gauge:9002,icon:2100' && !v321.dest.isNew && new RegExp(': ' + v321.items + ' items').test(v321.done) &&
-      new RegExp('add these ' + v321.items + ' items to the map').test(v321.done) &&
-      v321.rows.length === 6 && v321.rows[0] === '+Shows “CPU Load on web01”' && v321.rows[1] === '+Shows “Memory on web01”' && /^-No matching sensor under “web01”/.test(v321.rows[2]) &&
-      v321.dest2.isNew && /make a new map/.test(v321.done2) && !/Every device as a tile/.test(v321.wall) && /Sensors by status/.test(v321.wall), v321);
 
     /* 3.2.2 (owner): a layout cell that holds an object shows no outline until the mouse is over it; empty cells keep theirs */
     const v322 = await page.evaluate(async () => {
@@ -1126,7 +1032,7 @@ async function waitForServer() {
       return out;
     });
     check('3.2.3: templates that need PRTG tags say so, with how many devices have each tag',
-      /Needs PRTG tags: switch, firewall, server, accesspoint/.test(v323.multi || '') && !v323.noc && v323.withTag === 2 /* 3.3.1: Service chain too */ && /PRTG tags this map needs/.test(v323.box || '') &&
+      /Needs PRTG tags: switch, firewall, server, accesspoint/.test(v323.multi || '') && !v323.noc && v323.withTag === 1 && /PRTG tags this map needs/.test(v323.box || '') &&
       v323.rows.length === 4 && /switch for Core switch on 1 device/.test(v323.rows[0]) && /firewall for Firewall No device with tag firewall/.test(v323.rows[1]) /* 3.3.1 wording */ && /server .*on 2 devices/.test(v323.rows[2]), v323);
 
     /* 2.8.0: the second round of templates: each puts all its objects on the canvas (none missing), in its look; sensor objects on the
@@ -1438,111 +1344,50 @@ async function waitForServer() {
       const cfgs = it.filter((i) => i.p && i.p.tpl).map((i) => i.p.tpl + ':' + ((i.p.cfg && (i.p.cfg.style || i.p.cfg.bstyle)) || ''));
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
-    check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 17 template pictures (3.3.0: Service chain)', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 17, u300);
-    /* 3.3.0: the Service chain template: four status cards joined by three arrows, a graph and the alarms under them;
-       its card has its own picture and needs no PRTG tags; 10 objects plus the look's map background; Review lists its objects; one Undo takes it all back */
-    const uChain = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id); window.confirm = () => true;
-      const J = () => JSON.parse(DASHAPI.layoutText()).items, before = J().length;
-      $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
-      const card = [].find.call(document.querySelectorAll('#dlaypop .ly-tmpl .ly-c'), (c) => (c.querySelector('.ly-n') || {}).textContent === 'Service chain');
-      const out = { card: !!card, pic: !!(card && card.querySelector('img')), tags: !!(card && card.querySelector('.ly-tagneed')) };
-      $('dtmplbtn').click(); await wait(200);
-      out.ok = DASHAPI.applyTemplate('Service chain'); await wait(2000);
-      const it = J();
-      out.n = it.length;
-      out.status = it.filter((i) => i.p && i.p.tpl === 'status').map((i) => (i.p.cfg || {}).title + '|' + (i.p.cfg || {}).bstyle);
-      out.arrows = it.filter((i) => i.p && i.p.tpl === 'shape' && (i.p.cfg || {}).kind === 'arrow').length;
-      out.graph = it.filter((i) => i.p && i.p.tpl === 'graph').length; out.table = it.filter((i) => i.p && i.p.tpl === 'table').length;
-      const xs = it.filter((i) => i.p && i.p.tpl === 'status').map((i) => i.x).sort((a, b) => a - b), ax = it.filter((i) => i.p && i.p.tpl === 'shape').map((i) => i.x).sort((a, b) => a - b);
-      out.between = ax.length === 3 && ax.every((x, k) => x > xs[k] && x < xs[k + 1]);
-      out.title = it.some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
-      out.push = DASHAPI.pushItems().length;
-      /* 3.3.1: the graph finds its own sensor (the lowest-id HTTP sensor on a device tagged server or application), in the same Undo
-         step; the table filters by the four steps' tags; the checklist lists the tags and says which have no device */
-      for (let i = 0; i < 40 && !(J().find((x) => x.p && x.p.tpl === 'graph') || { p: {} }).p.targetDefault === false; i++) await wait(100);
-      const gr = J().find((x) => x.p && x.p.tpl === 'graph'), tb = J().find((x) => x.p && x.p.tpl === 'table');
-      out.graphT = gr && gr.p.target && gr.p.target.id; out.graphDflt = gr && gr.p.targetDefault;
-      out.tableTags = tb && (tb.p.cfg || {}).reqTag; out.tableRoot = tb && tb.p.target && tb.p.target.id;
-      out.undoDepth = document.getElementById('dundo').disabled;
-      $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
-      for (let i = 0; i < 30 && ![].some.call(document.querySelectorAll('#dlaypop .tmpl-tags .tg-n'), (e) => e.textContent); i++) await wait(100);
-      const sc = [].find.call(document.querySelectorAll('#dlaypop .ly-tmpl .ly-c'), (c) => (c.querySelector('.ly-n') || {}).textContent === 'Service chain'); out.cardTags = sc && (sc.querySelector('.ly-tagneed') || {}).textContent;
-      out.tagRows = [].map.call(document.querySelectorAll('#dlaypop .tmpl-tags li[data-tag]'), (li) => li.getAttribute('data-tag') + '=' + li.querySelector('.tg-n').textContent);
-      out.tagNote = (document.querySelector('#dlaypop .tmpl-tags .gp-note') || {}).textContent || '';
-      out.tableLine = ([].find.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => /^Alarms along the chain/.test(b.querySelector('b').textContent)) || { querySelector: () => ({}) }).querySelector('span').textContent;
-      $('dtmplbtn').click(); await wait(200);
-      /* Assign by hand still works on the graph */
-      out.byHand = DASHAPI.setTarget(gr.id, { id: 1025, name: 'Core Health' }) && J().find((x) => x.id === gr.id).p.target.id === 1025;
-      $('dundo').click(); await wait(300);
-      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
-      const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
-      $('ptname').value = 'Service chain test'; $('ptname').dispatchEvent(new Event('input', { bubbles: true }));
-      $('pushreview').click();
-      for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
-      await wait(200);
-      const lt = $('pushlist').textContent;
-      out.review = ['1. Internet: devices tagged internet or isp', '2. Firewall: devices tagged firewall', '3. Core network: devices tagged switch or core', '4. Application: devices tagged server or application', 'response time: an HTTP sensor', 'Alarms along the chain: devices tagged'].filter((s) => lt.indexOf(s) > -1).length;
-      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
-      $('dundo').click(); await wait(800);
-      out.after = J().length; out.before = before; out.gone = !J().some((i) => i.p && i.p.cfg && i.p.cfg.txt === 'Service chain');
-      return out;
+    check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
+    /* 3.4.0: Status counts by PRTG tag on the canvas (through the preview frames): the stand-in has the tag server on devices 40 and 2050 */
+    const nItems0 = await page.evaluate(() => JSON.parse(DASHAPI.layoutText()).items.length);
+    const stId = await page.evaluate(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.add('tpl:status'); await w(600);
+      const it = JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl === 'status').sort((a, b) => b.id - a.id)[0];
+      const c = it.p.cfg || {}; c.dtag = 'server'; c.tiles = ['up', 'warning', 'down']; DASHAPI.tplSet(it.id, c);
+      DASHAPI.setTarget(it.id, { id: 0, name: 'Root' }, 'group'); return it.id;
     });
-    check('3.3.0: Service chain template: picture, no tags needed; 4 line cards in order with 3 arrows between, a graph and the alarms; Review lists them; one Undo takes it all back',
-      uChain.card && uChain.pic && uChain.tags && uChain.ok && uChain.n === 11 && uChain.title &&
-      uChain.status.join(',') === '1 \u00b7 Internet|line,2 \u00b7 Firewall|line,3 \u00b7 Core network|line,4 \u00b7 Application|line' &&
-      uChain.arrows === 3 && uChain.between && uChain.graph === 1 && uChain.table === 1 && uChain.push === 11 && uChain.review === 6 &&
-      uChain.gone && uChain.after === uChain.before, uChain);
-    /* 3.4.0: each card counts only the devices with its step's tags (Status counts' dtag), on the canvas through the preview frames:
-       the stand-in has switch on device 40 and server on devices 40 and 2050, nothing tagged internet, isp, firewall, core, application */
-    const chainCards = await page.evaluate(async () => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true;
-      DASHAPI.applyTemplate('Service chain'); await wait(600);
-      return JSON.parse(DASHAPI.layoutText()).items.filter((i) => i.p && i.p.tpl === 'status').map((i) => (i.p.cfg || {}).title + '=' + (i.p.cfg || {}).dtag);
-    });
-    let chainPv = [];
-    for (let i = 0; i < 40; i++) {
-      await page.waitForTimeout(250); chainPv = [];
-      for (const f of page.frames()) {
-        try { const x = await f.evaluate(() => { const b = document.querySelector('.sbody'); if (!b) return ''; const n = b.querySelector('.snone'); return n ? n.textContent : [].map.call(b.querySelectorAll('.stile'), (t) => t.querySelector('.sl').textContent + ' ' + t.querySelector('.sn').textContent).join(','); }); if (x && x !== 'Loading\u2026') chainPv.push(x); } catch (e) {}
-      }
-      if (chainPv.length >= 4) break;
-    }
-    chainPv.sort();
-    await page.evaluate(async () => { document.getElementById('dundo').click(); await new Promise((ok) => setTimeout(ok, 500)); });
-    check('3.4.0: Service chain cards count by their tags on the canvas (' + chainPv.join(' | ') + ')',
-      chainCards.join('|') === '1 \u00b7 Internet=internet isp|2 \u00b7 Firewall=firewall|3 \u00b7 Core network=switch core|4 \u00b7 Application=server application' &&
-      chainPv.join('|') === 'No device with tag firewall|No device with tag internet or isp|Up 4,Warning 0,Down 1|Up 8,Warning 1,Down 2', { chainCards, chainPv });
-    /* 3.4.2 (owner): tags are only the default. A device with no tags dragged onto the Internet card, a group onto the table and a sensor
-       onto the graph: each shows exactly that, its tags are set aside (not published), the tag list and the Assign counter leave it out,
-       Review lists it with its entity; "Use the template's tags again" brings the tags and the starting point back */
-    await page.evaluate(async () => { window.confirm = () => true; DASHAPI.applyTemplate('Service chain'); await new Promise((ok) => setTimeout(ok, 1500)); });
-    const tgIds = await page.evaluate(() => { const it = JSON.parse(DASHAPI.layoutText()).items, f = (t, re) => (it.find((i) => i.p && i.p.tpl === t && re.test(i.p.slot || '')) || {}).id;
-      return { card: f('status', /^1\. Internet/), table: f('table', /^Alarms/), graph: f('graph', /response time/), chip: (document.getElementById('dsenschip') || {}).textContent || '', pub: JSON.stringify(DASHAPI.pushItems()).split('dtag').length - 1 }; });
-    for (const [id, ent] of [[tgIds.card, { id: 1028, name: 'PRTG Core Server', type: 'device' }], [tgIds.table, { id: 2041, name: '1st group', type: 'group' }], [tgIds.graph, { id: 1025, name: 'Core Health', type: 'sensor' }]]) {
-      await page.evaluate(([id, ent]) => {
-        const n = document.querySelector('#dcanvas .ditem[data-id="' + id + '"]'); n.scrollIntoView({ block: 'center', inline: 'center' });
-        const r = n.getBoundingClientRect(), dt = new DataTransfer(), fr = [0.5, 0.3, 0.7, 0.15, 0.85];
-        let x = 0, y = 0;   /* a point of this object not covered by another one */
-        for (const fy of fr) { for (const fx of fr) { const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (e && e.closest && e.closest('#dcanvas .ditem') === n) { x = r.left + r.width * fx; y = r.top + r.height * fy; break; } } if (x) break; }
-        if (!x) return;
-        dt.setData('application/x-prtg-target', JSON.stringify(ent));
-        for (const t of ['dragenter', 'dragover', 'drop']) document.elementFromPoint(x, y).dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
-      }, [id, ent]);
-      await page.waitForTimeout(400);
-    }
+    const pvText = async (want) => { for (let i = 0; i < 40; i++) { await page.waitForTimeout(250); for (const f of page.frames()) { try { const x = await f.evaluate(() => { const b = document.querySelector('.sbody'); if (!b) return ''; const n = b.querySelector('.snone'); return n ? n.textContent : [].map.call(b.querySelectorAll('.stile'), (t) => t.querySelector('.sl').textContent + ' ' + t.querySelector('.sn').textContent).join(','); }); if (x === want) return x; } catch (e) {} } } return ''; };
+    const byTag = await pvText('Up 8,Warning 1,Down 2');
+    await page.evaluate((id) => { const c = JSON.parse(DASHAPI.layoutText()).items.find((i) => i.id === id).p.cfg; c.dtag = 'nothing'; DASHAPI.tplSet(id, c); }, stId);
+    const noTag = await pvText('No device with tag nothing');
+    const nItems1 = await page.evaluate(async (n0) => { for (let i = 0; i < 10 && JSON.parse(DASHAPI.layoutText()).items.length > n0; i++) { document.getElementById('dundo').click(); await new Promise((ok) => setTimeout(ok, 150)); } return JSON.parse(DASHAPI.layoutText()).items.length; }, nItems0);
+    check('3.4.0: Status counts counts only the devices with its PRTG tags on the canvas (' + byTag + '), and says when no device has the tag (' + noTag + ')',
+      byTag === 'Up 8,Warning 1,Down 2' && noTag === 'No device with tag nothing' && nItems1 === nItems0, { byTag, noTag, nItems0, nItems1 });
+    /* 3.4.2 (owner): a template's tags are only the default. A device with no tags dropped on the Multi-site overview's Core switch
+       picture (site tag switch) shows that device: its tag is set aside (not published), the tag list and the Assign counter leave it
+       out, Review lists it with its device; the Data menu says so and brings the template's tag back */
+    await page.evaluate(async () => { window.confirm = () => true; document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.applyTemplate('Multi-site overview'); await new Promise((ok) => setTimeout(ok, 1500)); });
+    const msIds = await page.evaluate(() => { const it = JSON.parse(DASHAPI.layoutText()).items, f = (re) => (it.find((i) => i.p && i.p.tpl === 'icon' && re.test(i.p.slot || '')) || {}).id;
+      const pic = it.find((i) => i.id === f(/^Core switch/));
+      return { pic: f(/^Core switch/), fw: f(/^Firewall/), t0: pic && pic.p.target.id, d0: pic && pic.p.targetDefault, chip: (document.getElementById('dsenschip') || {}).textContent || '' }; });
+    await page.evaluate(([id, ent]) => {
+      const n = document.querySelector('#dcanvas .ditem[data-id="' + id + '"]'); n.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = n.getBoundingClientRect(), dt = new DataTransfer(), fr = [0.5, 0.3, 0.7, 0.15, 0.85];
+      let x = 0, y = 0;   /* a point of this object not covered by another one */
+      for (const fy of fr) { for (const fx of fr) { const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (e && e.closest && e.closest('#dcanvas .ditem') === n) { x = r.left + r.width * fx; y = r.top + r.height * fy; break; } } if (x) break; }
+      if (!x) return;
+      dt.setData('application/x-prtg-target', JSON.stringify(ent));
+      for (const t of ['dragenter', 'dragover', 'drop']) document.elementFromPoint(x, y).dispatchEvent(new DragEvent(t, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
+    }, [msIds.pic, { id: 1028, name: 'PRTG Core Server', type: 'device' }]);
     await page.waitForTimeout(800);
     const picked = await page.evaluate(async (ids) => {
-      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id), J = () => JSON.parse(DASHAPI.layoutText()).items, by = (id) => J().find((i) => i.id === id);
-      const o = {}, c = by(ids.card), t = by(ids.table), g = by(ids.graph);
-      o.card = [c.p.target.id, c.p.targetDefault, (c.p.cfg || {}).dtag || '', ((c.p.tagsAside || {}).cfg || {}).dtag].join('|');
-      o.table = [t.p.target.id, t.p.targetDefault, (t.p.cfg || {}).reqTag || '', ((t.p.tagsAside || {}).cfg || {}).reqTag].join('|');
-      o.graph = [g.p.target.id, g.p.targetDefault, !!g.p.find, !!(g.p.tagsAside || {}).find].join('|');
-      o.chip = ($('dsenschip') || {}).textContent || ''; o.pub = JSON.stringify(DASHAPI.pushItems()).split('dtag').length - 1; o.pubCard = JSON.stringify(DASHAPI.pushItems().find((r) => r.id === ids.card)).indexOf('dtag') > -1;
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), $ = (id) => document.getElementById(id), by = (id) => JSON.parse(DASHAPI.layoutText()).items.find((i) => i.id === id);
+      const o = {}, p = by(ids.pic);
+      o.pic = [p.p.target.id, p.p.targetDefault, (p.p.cfg || {}).stag || '', ((p.p.tagsAside || {}).cfg || {}).stag].join('|');
+      o.pub = JSON.stringify(DASHAPI.pushItems().find((r) => r.id === ids.pic)).indexOf('stag') > -1;
+      o.chip = ($('dsenschip') || {}).textContent || '';
       $('dtmplbtn').click(); await wait(300); if ($('dlaypop').hidden) { $('dtmplbtn').click(); await wait(300); }
       for (let i = 0; i < 30 && ![].some.call(document.querySelectorAll('#dlaypop .tmpl-tags .tg-n'), (e) => e.textContent); i++) await wait(100);
       o.tags = [].map.call(document.querySelectorAll('#dlaypop .tmpl-tags li[data-tag]'), (li) => li.getAttribute('data-tag')).join(',');
-      o.rows = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent + '=' + b.querySelector('span').textContent).filter((x) => /^(1\. Internet|Alarms|The application)/.test(x));
+      o.row = [].map.call(document.querySelectorAll('#dlaypop .tmpl-i'), (b) => b.querySelector('b').textContent + '=' + b.querySelector('span').textContent).filter((x) => /^Core switch/.test(x)).join(';');
       $('dtmplbtn').click(); await wait(200);
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'pub' })); await wait(300);
       const nw = $('pushto').querySelector('input[value=new]'); if (nw) nw.click(); await wait(100);
@@ -1550,51 +1395,25 @@ async function waitForServer() {
       $('pushreview').click();
       for (let i = 0; i < 60 && $('pushlist').hidden; i++) await wait(100);
       await wait(200);
-      o.review = [].map.call($('pushlist').querySelectorAll('tr'), (r) => { const pn = r.querySelector('.pn'), pt = r.querySelector('.pt'); return pn && pt ? pn.textContent + '=' + pt.textContent + (pt.classList.contains('warn') ? '!' : '') : ''; }).filter((x) => /^(1\. Internet|Alarms along|The application)/.test(x));
+      o.review = [].map.call($('pushlist').querySelectorAll('tr'), (r) => { const pn = r.querySelector('.pn'), pt = r.querySelector('.pt'); return pn && pt ? pn.textContent + '=' + pt.textContent + (pt.classList.contains('warn') ? '!' : '') : ''; }).filter((x) => /^Core switch/.test(x)).join(';');
       document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); await wait(200);
-      /* the way back */
-      o.back = DASHAPI.tagsBack(ids.card); const c2 = by(ids.card);
-      o.cardBack = [c2.p.target.id, c2.p.targetDefault, (c2.p.cfg || {}).dtag, !!c2.p.tagsAside].join('|');
-      o.gBack = DASHAPI.tagsBack(ids.graph) && [by(ids.graph).p.target.id, !!by(ids.graph).p.find].join('|');
-      /* tags typed by hand after a pick stay through the next pick */
-      const tc = by(ids.table).p.cfg; tc.reqTag = 'printer'; DASHAPI.tplSet(ids.table, tc);
-      DASHAPI.setTarget(ids.table, { id: 2041, name: '1st group' }, 'group'); const t2 = by(ids.table);
-      o.again = [(t2.p.cfg || {}).reqTag || '', !!t2.p.tagsAside].join('|');
-      return o;
-    }, tgIds);
-    let pickedPv = [];
-    for (const f of page.frames()) { try { const x = await f.evaluate(() => (document.querySelector('.sbody .snone') || {}).textContent || ''); if (x) pickedPv.push(x); } catch (e) {} }
-    await page.evaluate(async () => { for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await new Promise((ok) => setTimeout(ok, 150)); } });
-    check('3.4.2: tags are optional: a device with no tags on a card, a group on the table, a sensor on the graph each show exactly that; tags set aside (not published), left out of the tag list, counted as assigned, listed by Review; the template\u2019s tags come back on request',
-      picked.card === '1028|false||internet isp' && picked.table === '2041|false||internet isp firewall switch core server application' && picked.graph === '1025|false|false|true' &&
-      picked.pub === tgIds.pub - 1 && picked.pubCard === false && picked.tags === 'firewall,switch,core,server,application' &&
-      picked.rows.join(';') === '1. Internet=shows PRTG Core Server;Alarms along the chain=shows 1st group;The application\u2019s response time=shows Core Health' &&
-      picked.review.length === 3 && picked.review.every((x) => !/!$/.test(x) && !/sample/.test(x)) && /^1\. Internet=.*PRTG Core Server$/.test(picked.review[0]) &&
-      tgIds.chip === '1 of 6 objects \u00b7 Assign' && picked.chip === '3 of 6 objects \u00b7 Assign' && picked.back === true && picked.cardBack === '0|true|internet isp|false' && picked.gBack === '2045|true' &&
-      picked.again === 'printer|true' && !pickedPv.some((x) => /internet or isp/.test(x)), { tgIds, picked, pickedPv });
-    const dataMenu = await page.evaluate(async () => {
-      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); window.confirm = () => true; DASHAPI.applyTemplate('Service chain'); await w(1200);
-      const it = JSON.parse(DASHAPI.layoutText()).items.find((i) => i.p && i.p.tpl === 'status' && /^1\. Internet/.test(i.p.slot || '')); DASHAPI.select(it.id); await w(600);
+      /* the Data menu of the picked picture and of one that still has its tag; then the way back */
       const sr = () => document.querySelector('#dfbar .tplhost > div').shadowRoot;
-      const open = async () => { const s = sr().querySelector('.tagsay'); if (s && s.offsetParent) return; [].find.call(sr().querySelectorAll('button.t'), (x) => /^Data/.test(x.textContent)).click(); await w(250); };
-      const read = () => { const s = sr().querySelector('.tagsay'), b = sr().querySelector('.tagback'); return (s.hidden ? '(hidden)' : s.textContent) + '|' + (b.hidden ? 'no button' : 'button'); };
-      await open(); const a = read();
-      DASHAPI.setTarget(it.id, { id: 1028, name: 'PRTG Core Server' }, 'device'); await w(500); await open(); const b = read();
-      sr().querySelector('.tagback').click(); await w(400);
-      const x = JSON.parse(DASHAPI.layoutText()).items.find((i) => i.id === it.id), c = read() + '|' + x.p.cfg.dtag + '|' + x.p.target.id + '|' + x.p.targetDefault;
-      for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await w(150); }
-      return { a, b, c };
-    });
-    check('3.4.2: the object\u2019s Data menu says it finds its devices by tags, then that it shows what was picked; its button brings the template\u2019s tags back',
-      dataMenu.a === 'Finds its devices by PRTG tags: internet, isp. Pick an entry in the device tree to show exactly that instead.|no button' &&
-      dataMenu.b === 'Shows what you picked, so the template\u2019s PRTG tags (internet, isp) are not used.|button' &&
-      dataMenu.c === 'Finds its devices by PRTG tags: internet, isp. Pick an entry in the device tree to show exactly that instead.|no button|internet isp|0|true', dataMenu);
-    const CT = 'internet isp firewall switch core server application';
-    check('3.3.1: Service chain binds by PRTG tags: the graph finds the first HTTP sensor on a device tagged server or application (3.4.0: PRTG\u2019s HTTP v2 counts) (one Undo still takes the template back), the table shows the alarms of devices with the four steps\u2019 tags, the tags are listed with "No device with tag X", Assign still works',
-      uChain.graphT === 2045 && uChain.graphDflt === false && uChain.tableTags === CT && uChain.tableRoot === 0 &&
-      uChain.cardTags === 'Needs PRTG tags: internet, isp, firewall, switch, core, server, application' &&
-      uChain.tagRows.join('|') === 'internet=No device with tag internet|isp=No device with tag isp|firewall=No device with tag firewall|switch=on 1 device|core=No device with tag core|server=on 2 devices|application=No device with tag application' &&
-      /find their devices by PRTG tags/.test(uChain.tagNote) && /^devices tagged internet, isp, firewall, switch, core, server, application/.test(uChain.tableLine) && uChain.byHand, uChain);
+      const menu = async (id) => { DASHAPI.select(id); await wait(500); const s = sr().querySelector('.tagsay'); if (!(s && s.offsetParent)) { [].find.call(sr().querySelectorAll('button.t'), (x) => /^Data/.test(x.textContent)).click(); await wait(250); }
+        const t = sr().querySelector('.tagsay'), b = sr().querySelector('.tagback'); return (t.hidden ? '(hidden)' : t.textContent) + '|' + (b.hidden ? 'no button' : 'button'); };
+      o.menuFw = await menu(ids.fw); o.menuPic = await menu(ids.pic);
+      sr().querySelector('.tagback').click(); await wait(400);
+      const p2 = by(ids.pic); o.back = [p2.p.target.id, p2.p.targetDefault, (p2.p.cfg || {}).stag, !!p2.p.tagsAside].join('|');
+      return o;
+    }, msIds);
+    await page.evaluate(async () => { for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await new Promise((ok) => setTimeout(ok, 150)); } });
+    const cnt = (t) => parseInt(String(t).split(' of ')[0], 10);
+    check('3.4.2: tags are optional: a device with no tags dropped on a tagged device picture shows exactly that device; its tag is set aside (not published), left out of the tag list, counted as assigned, listed by Review; the Data menu says so and brings the tag back',
+      picked.pic === '1028|false||switch' && picked.pub === false && picked.tags === 'firewall,server,accesspoint' && picked.row === 'Core switch=shows PRTG Core Server' &&
+      /PRTG Core Server$/.test(picked.review) && !/!$/.test(picked.review) && cnt(picked.chip) === cnt(msIds.chip) + 1 &&
+      picked.menuFw === 'Finds its devices by PRTG tags: firewall. Pick an entry in the device tree to show exactly that instead.|no button' &&
+      picked.menuPic === 'Shows what you picked, so the template’s PRTG tags (switch) are not used.|button' &&
+      picked.back === [msIds.t0, msIds.d0, 'switch', false].join('|'), { msIds, picked });
     {
       const dir = path.join(EXT, 'js'), bad = [];
       for (const n of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) { const s = fs.readFileSync(path.join(dir, n), 'utf8'); if (/\broadmap\b|plan for \d|\(plan\s|\btask 0\d\d\b/i.test(s)) bad.push(n); }

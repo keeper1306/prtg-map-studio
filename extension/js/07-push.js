@@ -688,7 +688,7 @@ try{
     return TNBOX;
   }
   document.addEventListener('mstemplate',function(e){
-    TNEW={on:!(e.detail&&e.detail.open),name:tnewName(e.detail&&e.detail.name),tpl:true};   /* 3.2.1: off = the choice stays, set to the open map */
+    TNEW={on:true,name:tnewName(e.detail&&e.detail.name),tpl:true};
     S.reviewed=null;S.cls=null;goOff();$('pushlist').hidden=true;
     updateTarget();updateButtons();
   });
@@ -4402,31 +4402,6 @@ try{
       return out;
     },function(){return null;});
   };   /* 2.6.0 */
-  /* 3.3.1: the first sensor of the given types (type_raw, e.g. http, httpadvanced) on a device that carries one of the given tags, for a
-     template's graph that finds its own sensor. Read-only: one call for the devices and their tags (as tagCounts), then one call per
-     tagged device, lowest object id first, at most 10 devices, until one has such a sensor. Resolves {id,name} or null (not connected,
-     no device with the tags, no such sensor). */
-  /* 3.4.0: PRTG's newer sensors have type names like paessler.http.http_sensor.0 (HTTP v2, in PRTG's own Server HTTP device
-     template): that counts as http */
-  PUSHAPI.findSensor=function(tags,types){
-    if(!(window.PRTGSTATE&&PRTGSTATE.connected))return Promise.resolve(null);
-    var want={}, ty={};(tags||[]).forEach(function(x){want[String(x).toLowerCase()]=1;});(types||[]).forEach(function(x){ty[String(x).toLowerCase()]=1;});
-    var J=function(r){if(r.error||r.status<200||r.status>=300)throw new Error('read failed');return JSON.parse(r.body||'{}');};
-    return sampleGet({kind:'json',label:'device tags',path:'/api/table.json',params:{content:'devices',columns:'objid,device,tags',count:'5000'}}).then(J).then(function(j){
-      var devs=(j.devices||[]).filter(function(d){return String(d.tags||'').toLowerCase().split(/[\s,]+/).some(function(x){return want[x];});})
-        .sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);}).slice(0,10);
-      var i=0;
-      function next(){
-        if(i>=devs.length)return null;
-        var d=devs[i++];
-        return sampleGet({kind:'json',label:'sensors of a device',path:'/api/table.json',params:{content:'sensors',id:String(d.objid),columns:'objid,sensor,device,type,type_raw',count:'500'}}).then(J).then(function(s){
-          var hit=(s.sensors||[]).filter(function(x){var r=String(x.type_raw||'').toLowerCase();return ty[r]||ty[r.replace(/^paessler\.([a-z]+)\.\1_sensor\.\d+$/,'$1')];}).sort(function(a,b){return (parseInt(a.objid,10)||0)-(parseInt(b.objid,10)||0);})[0];
-          return hit?{id:hit.objid,name:(hit.device||d.device||'')+(hit.device||d.device?' \u203A ':'')+(hit.sensor||'')}:next();
-        });
-      }
-      return next();
-    }).then(function(r){return r;},function(){return null;});
-  };
   /* 2.7.0: what is picked in the device tree, with the entries above it (for an object that takes a group), and the sensors under an
      entry (for an object that needs a sensor of a device): for the "What do you want to show?" panel */
   PUSHAPI.treePicked=function(){
@@ -4443,23 +4418,6 @@ try{
       return ((j&&j.sensors)||[]).map(function(r){return {id:r.objid,name:String(r.sensor||'')+(r.device?' on '+r.device:''),sname:String(r.sensor||''),type:String(r.type||'')};});
     });
   };
-  /* 3.1.0: the probes, groups and devices of the device tree, each with the entries above it, for the Step by step guide (13-guide.js) */
-  PUSHAPI.treeList=function(){
-    return exTree().then(function(){
-      if(!TR.loaded)return null;
-      var out=[];
-      Object.keys(TR.nodes).forEach(function(k){
-        var n=TR.nodes[k], up=[], p;
-        if(!n||n.type==='sensor')return;
-        p=(n.parent!=null)?TR.nodes[n.parent]:null;
-        while(p){up.push({id:p.id,name:p.id===0?'Root':p.name,type:p.type});p=(p.parent!=null)?TR.nodes[p.parent]:null;}
-        out.push({id:n.id,name:n.id===0?'Root':n.name,type:n.type,up:up,path:up.slice().reverse().filter(function(x){return x.id!==0;}).map(function(x){return x.name;}).join(' \u203A ')});
-      });
-      return out;
-    });
-  };
-  /* 3.2.1: where Publish will put the canvas: a new map (its name) or the open map, for the guide's last screen */
-  PUSHAPI.destination=function(){var m=$('pushmap'), o=m&&m.selectedIndex>=0?m.options[m.selectedIndex]:null, open=(o&&m.value)?o.textContent:'';return {isNew:tnewOn(),name:tnewOn()?tnewName2():open,open:open};};
   PUSHAPI.setupState=function(){return {known:!!TS.cat,st:TS.st};};   /* 1.29.0: which objects are installed, for the Layouts panel's templates */
   updateButtons();
   storageGet(function(items){
