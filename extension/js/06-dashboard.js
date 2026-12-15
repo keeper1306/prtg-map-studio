@@ -1285,8 +1285,15 @@ try{
     var L=document.createElementNS(LKNS,'line'), c=lkCtr(it);L.setAttribute('class','dlk-rub');L.setAttribute('x1',c[0]);L.setAttribute('y1',c[1]);L.setAttribute('x2',c[0]);L.setAttribute('y2',c[1]);
     lkSvg.appendChild(L);lkDrag={it:it,L:L,to:null};document.body.classList.add('dlk-dragging');
   });
+  function lkCancel(){   /* 3.5.2: the button is up but no mouseup came (see dragEnd): the rubber line goes, no line is added */
+    var d=lkDrag, o=d&&d.to&&nodeOf(d.to.id);if(!d)return;lkDrag=null;
+    if(o)o.classList.remove('dlk-tgt');document.body.classList.remove('dlk-dragging');
+    if(d.L.parentNode)d.L.parentNode.removeChild(d.L);lkDraw();
+  }
+  window.addEventListener('blur',lkCancel);
   document.addEventListener('mousemove',function(e){
     if(!lkDrag)return;
+    if(!(e.buttons&1)){lkCancel();return;}
     var p=cvPt(e), t=lkTarget(e,lkDrag.it), q=t?lkCtr(t):p;
     lkDrag.L.setAttribute('x2',q[0]);lkDrag.L.setAttribute('y2',q[1]);
     if(lkDrag.to!==t){var o=lkDrag.to&&nodeOf(lkDrag.to.id);if(o)o.classList.remove('dlk-tgt');lkDrag.to=t;o=t&&nodeOf(t.id);if(o)o.classList.add('dlk-tgt');}
@@ -4571,7 +4578,12 @@ try{
       glueFollowers((function(o){o[drag.it.id]=1;return o;})({}));
     }
   });
-  document.addEventListener('mouseup',function(){
+  /* 3.5.2 (owner): a drag ends when the button is no longer held even if its mouseup never arrived (a remote desktop or VM
+     console can lose it), or when the window loses focus; before, the object then stayed stuck to the pointer */
+  document.addEventListener('mousemove',function(e){if(drag&&!(e.buttons&1))dragEnd();},true);
+  window.addEventListener('blur',function(){if(drag)dragEnd();});
+  document.addEventListener('mouseup',dragEnd);
+  function dragEnd(){
     if(!drag)return;
     var d=drag, wasFree=FREE;drag=null;FREE=false;guidesOff();
     if(d.mode==='move'&&d.moved){d.it.parent=reparentTarget(d.it);layDrop(d,wasFree);renderAll();buildForm();commit();}
@@ -4587,7 +4599,7 @@ try{
       if(d.mode==='rot')renderAll();buildForm();buildList();commit();
     }
     updateSel();   /* the bar comes back (or stays) once the drag is over */
-  });
+  }
   document.addEventListener('keydown',function(e){
     if(!DASHAPI.active)return;
     var t=(e.composedPath&&e.composedPath()[0])||e.target, tag=t&&t.tagName;   /* 1.22.0: inside an object's bar (a shadow root) too */

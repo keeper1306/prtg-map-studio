@@ -1480,6 +1480,37 @@ async function waitForServer() {
     check('3.5.1: Review names a device picture by its own PRTG tag after the gear changed it, and without a tag by what it is',
       v351.lab0 === 'Server (a device; in a site: tagged server)' && v351.lab1 === 'Server (a device; in a site: tagged B_Server_Mail)' && v351.lab2 === 'Server (a device)', v351);
     check('3.5.1: the start card shows its four choices in four columns, two when narrow, one when very narrow', v351.wide === 4 && v351.narrow === 2 && v351.tiny === 1, v351);
+    /* 3.5.2 (owner): an object being moved, or a line being drawn from the link handle, stayed stuck to the pointer when the mouseup never
+       arrived (a remote desktop or VM console can lose it). The mouse moving with no button held now ends the drag */
+    await page.evaluate(async () => { window.confirm = () => true; document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.applyTemplate('Multi-site overview'); await new Promise((ok) => setTimeout(ok, 1500)); });
+    const v352 = {};
+    {
+      const ids = await page.evaluate(() => { const it = JSON.parse(DASHAPI.layoutText()).items, f = (re) => (it.find((i) => i.p && i.p.tpl === 'icon' && re.test(i.p.slot || '')) || {}).id; return { srv: f(/^Server/), fw: f(/^Firewall/), ap: f(/^Access point/) }; });
+      const pos = (id) => page.evaluate((id) => { const i = JSON.parse(DASHAPI.layoutText()).items.find((x) => x.id === id); return i.x + ',' + i.y; }, id);
+      const lostUp = (x, y, n) => page.evaluate(([x, y, n]) => { for (let i = 1; i <= n; i++) document.dispatchEvent(new MouseEvent('mousemove', { clientX: x + i * 40, clientY: y + i * 25, buttons: 0, bubbles: true })); }, [x, y, n]);
+      let p = await freePt(ids.srv);
+      await page.mouse.click(p[0], p[1]); await page.waitForTimeout(200); p = await freePt(ids.srv);
+      v352.p0 = await pos(ids.srv);
+      await page.mouse.move(p[0], p[1]); await page.mouse.down(); await page.mouse.move(p[0] + 40, p[1] + 30, { steps: 8 });
+      v352.p1 = await pos(ids.srv);
+      await lostUp(p[0] + 40, p[1] + 30, 1); await page.waitForTimeout(100); v352.p2 = await pos(ids.srv);
+      await lostUp(p[0] + 80, p[1] + 60, 3); await page.waitForTimeout(100); v352.p3 = await pos(ids.srv);
+      await page.mouse.up(); await page.waitForTimeout(100); v352.p4 = await pos(ids.srv);
+      /* the link handle: the rubber line goes and no line is added, also when the late mouseup lands on another picture */
+      await page.evaluate(async () => { document.getElementById('dundo').click(); await new Promise((ok) => setTimeout(ok, 300)); });   /* the moved picture back in its place */
+      v352.back = await pos(ids.srv);
+      v352.n0 = await page.evaluate(() => DASHAPI.links().length);
+      const q = await freePt(ids.fw); await page.mouse.click(q[0], q[1]); await page.waitForTimeout(200);
+      const hb = await page.locator('#dcanvas .dlkh').boundingBox(), ap = await freePt(ids.ap);
+      await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await page.mouse.down(); await page.mouse.move(hb.x + 60, hb.y + 40, { steps: 6 });
+      v352.rub0 = await page.evaluate(() => document.querySelectorAll('.dlk-rub').length);
+      await lostUp(hb.x + 60, hb.y + 40, 2); await page.waitForTimeout(100);
+      v352.rub1 = await page.evaluate(() => document.querySelectorAll('.dlk-rub').length + (document.body.classList.contains('dlk-dragging') ? 10 : 0));
+      await page.mouse.move(ap[0], ap[1], { steps: 6 }); await page.mouse.up(); await page.waitForTimeout(200);
+      v352.n1 = await page.evaluate(() => DASHAPI.links().length);
+    }
+    check('3.5.2: moving an object or drawing a line ends when the mouse button is no longer held, even if the mouseup was lost',
+      v352.p1 !== v352.p0 && v352.p3 === v352.p2 && v352.p4 === v352.p2 && v352.rub0 === 1 && v352.rub1 === 0 && v352.n1 === v352.n0, v352);
     {
       const dir = path.join(EXT, 'js'), bad = [];
       for (const n of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) { const s = fs.readFileSync(path.join(dir, n), 'utf8'); if (/\broadmap\b|plan for \d|\(plan\s|\btask 0\d\d\b/i.test(s)) bad.push(n); }
