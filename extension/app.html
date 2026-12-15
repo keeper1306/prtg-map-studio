@@ -1039,6 +1039,10 @@ body.dash #typegrid,body.editing #typegrid{display:none}
 #dempty{position:absolute;left:50%;top:48px;transform:translateX(-50%);z-index:30;width:min(680px,calc(100% - 32px));box-sizing:border-box;padding:16px 18px;background:var(--bg-ffffff);border:1px solid var(--bd-g20);border-radius:12px;box-shadow:0 8px 28px var(--sh-050f34-12);text-align:center}   /* 1.32.0: an empty canvas offers three ways to start */
 #dempty[hidden]{display:none}#dempty button.de-x{position:absolute;top:6px;right:8px;display:block;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:transparent;font-size:20px;line-height:26px;color:inherit;opacity:1}#dempty .de-h{font-weight:600;font-size:15px;margin:0 0 12px;color:var(--fg-1d2433)}
 #dempty .de-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+/* 3.5.1 (ChatGPT's check of 3.5.0): in a narrow canvas the four choices take two columns (one when very narrow) and the card scrolls */
+#dempty{container-type:inline-size;max-height:calc(100% - 64px);overflow:auto}
+@container (max-width:560px){#dempty .de-row{grid-template-columns:repeat(2,1fr)}}
+@container (max-width:260px){#dempty .de-row{grid-template-columns:1fr}}
 #dempty button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border:1px solid var(--bd-g20);border-radius:10px;background:var(--bg-fbfcfe);cursor:pointer;font:inherit;color:var(--fg-1d2433)}
 #dempty button:hover,#dempty button:focus-visible{border-color:var(--bd-cyan);background:var(--bg-eef8fd)}
 #dempty svg{width:32px;height:32px;margin-bottom:4px;fill:none;stroke:var(--fg-cyan);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}

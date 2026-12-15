@@ -1414,6 +1414,72 @@ async function waitForServer() {
       picked.menuFw === 'Finds its devices by PRTG tags: firewall. Pick an entry in the device tree to show exactly that instead.|no button' &&
       picked.menuPic === 'Shows what you picked, so the template’s PRTG tags (switch) are not used.|button' &&
       picked.back === [msIds.t0, msIds.d0, 'switch', false].join('|'), { msIds, picked });
+    /* 3.5.1 (ChatGPT's check of 3.5.0): on the Multi-site overview, two of PRTG's lines from the Server picture to the Firewall and the
+       Access point were hidden on View Map by the Device status card under the pictures. The card now goes under the lines (above the map
+       background, whatever their order); Review names a picture's own tag after the gear changed it; the start card takes two columns
+       when narrow */
+    await page.evaluate(async () => { window.confirm = () => true; document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' })); DASHAPI.applyTemplate('Multi-site overview'); await new Promise((ok) => setTimeout(ok, 1500)); });
+    const v351ids = await page.evaluate(() => { const it = JSON.parse(DASHAPI.layoutText()).items, f = (re) => (it.find((i) => i.p && i.p.tpl === 'icon' && re.test(i.p.slot || '')) || {}).id;
+      const card = it.find((i) => i.p && i.p.tpl === 'text' && i.p.cfg && i.p.cfg.txt === 'Device status');
+      return { srv: f(/^Server/), fw: f(/^Firewall/), ap: f(/^Access point/), card: card && card.id, n0: DASHAPI.links().length }; });
+    const freePt = (id) => page.evaluate((id) => {
+      const n = document.querySelector('#dcanvas .ditem[data-id="' + id + '"]'); n.scrollIntoView({ block: 'center', inline: 'center' });
+      const r = n.getBoundingClientRect(), fr = [0.5, 0.3, 0.7, 0.15, 0.85];
+      for (const fy of fr) for (const fx of fr) { const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy); if (e && e.closest && e.closest('#dcanvas .ditem') === n) return [r.left + r.width * fx, r.top + r.height * fy]; }
+      return null; }, id);
+    for (const to of [v351ids.fw, v351ids.ap]) {
+      await page.evaluate((id) => DASHAPI.select(id), v351ids.srv); await page.waitForTimeout(200);
+      const h = await page.evaluate(() => { const e = document.querySelector('#dcanvas .dlkh'); if (!e) return null; e.scrollIntoView({ block: 'center', inline: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      const p = await freePt(to);
+      if (!h || !p) continue;
+      const h2 = await page.evaluate(() => { const r = document.querySelector('#dcanvas .dlkh').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+      await page.mouse.move(h2[0], h2[1]); await page.mouse.down(); await page.mouse.move(p[0], p[1], { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(300);
+    }
+    const v351 = await page.evaluate(async (ids) => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), o = {};
+      const P = DASHAPI.pushItems(), rec = (id) => P.find((r) => r.id === id) || {}, bg = P.find((r) => r.name === 'Background');
+      o.links = DASHAPI.links().length - ids.n0;
+      o.cardUnder = /msunder/.test(rec(ids.card).html || '');
+      o.others = P.filter((r) => r.id !== ids.card && /msunder/.test(r.html || '')).length;
+      o.bgSame = !!bg && /^<style>#mapview\{isolation:isolate\}\.map_object:has\(\.msmapbg\)\{z-index:-1 !important\}<\/style>/.test(bg.html) && !/msunder/.test(bg.html);
+      /* a page built as PRTG 26.4 builds View Map: a red line in #mapsvg, the card (blue) first, then the background (dark) after it, and a
+         green picture; colours are read from a screenshot */
+      const f = document.createElement('iframe'); f.id = 'v351'; f.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px;border:0;z-index:2147483647';
+      f.srcdoc = '<!doctype html><body style="margin:0"><div id="mapview" style="position:relative;width:600px;height:400px;background:#fff">' +
+        '<svg id="mapsvg" width="600" height="400"><line x1="0" y1="200" x2="600" y2="200" stroke="#f00" stroke-width="20"/></svg>' +
+        '<div class="map_object" style="position:absolute;left:100px;top:100px;width:400px;height:200px;z-index:1">' + rec(ids.card).html + '<div style="width:400px;height:200px;background:#00f"></div></div>' +
+        '<div class="map_object" style="position:absolute;left:0;top:0;width:600px;height:400px;z-index:1">' + (bg ? bg.html : '') + '</div>' +
+        '<div class="map_object" style="position:absolute;left:250px;top:150px;width:100px;height:100px;z-index:1;background:#0f0"></div></div></body>';
+      document.body.appendChild(f); await wait(400);
+      /* Review's name for the Server picture follows its tag */
+      const c = (JSON.parse(DASHAPI.layoutText()).items.find((i) => i.id === ids.srv).p || {}).cfg, lab = () => (DASHAPI.pushItems().find((r) => r.id === ids.srv).object || {}).label;
+      o.lab0 = lab();
+      if (c) { DASHAPI.tplSet(ids.srv, Object.assign({}, c, { stag: 'B_Server_Mail' })); await wait(200); o.lab1 = lab();
+        DASHAPI.tplSet(ids.srv, Object.assign({}, c, { stag: '' })); await wait(200); o.lab2 = lab(); }
+      /* the start card at two widths */
+      const d = document.getElementById('dempty'), hid = d.hidden, w = d.style.width, cols = () => getComputedStyle(d.querySelector('.de-row')).gridTemplateColumns.split(' ').length;
+      d.hidden = false; d.style.width = '680px'; await wait(50); o.wide = cols(); d.style.width = '400px'; await wait(50); o.narrow = cols(); d.style.width = '220px'; await wait(50); o.tiny = cols();
+      d.style.width = w; d.hidden = hid;
+      return o;
+    }, v351ids);
+    {
+      const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 400 } })).toString('base64');
+      v351.px = await page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const k = img.width / 600, at = (x, y) => Array.from(g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data.slice(0, 3)).join(',');
+        document.getElementById('v351').remove();
+        return { lineOnCard: at(150, 200), card: at(150, 130), pic: at(300, 200), back: at(50, 50) };
+      }, shot);
+    }
+    await page.evaluate(async () => { for (let i = 0; i < 12; i++) { const u = document.getElementById('dundo'); if (u.disabled) break; u.click(); await new Promise((ok) => setTimeout(ok, 150)); } });
+    const near351 = (got, want) => String(got || '').split(',').map(Number).every((v, i) => Math.abs(v - want[i]) <= 6);
+    check('3.5.1: a card under pictures joined by PRTG’s lines is published under the lines and above the map background (here the background comes after it); nothing else changes layer',
+      v351.links === 2 && v351.cardUnder && v351.others === 0 && v351.bgSame && v351.px && near351(v351.px.lineOnCard, [255, 0, 0]) && near351(v351.px.card, [0, 0, 255]) &&
+      near351(v351.px.pic, [0, 255, 0]) && !near351(v351.px.back, [255, 255, 255]) && !near351(v351.px.back, [0, 0, 255]), v351);
+    check('3.5.1: Review names a device picture by its own PRTG tag after the gear changed it, and without a tag by what it is',
+      v351.lab0 === 'Server (a device; in a site: tagged server)' && v351.lab1 === 'Server (a device; in a site: tagged B_Server_Mail)' && v351.lab2 === 'Server (a device)', v351);
+    check('3.5.1: the start card shows its four choices in four columns, two when narrow, one when very narrow', v351.wide === 4 && v351.narrow === 2 && v351.tiny === 1, v351);
     {
       const dir = path.join(EXT, 'js'), bad = [];
       for (const n of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) { const s = fs.readFileSync(path.join(dir, n), 'utf8'); if (/\broadmap\b|plan for \d|\(plan\s|\btask 0\d\d\b/i.test(s)) bad.push(n); }

@@ -2419,7 +2419,10 @@ try{
     delete it.p.tagsAside;if(isTpl(it))tplSync(it);return true;
   }
   /* the slot's name without what its tags find ("1. Internet: devices tagged ..." -> "1. Internet") once something was picked by hand */
-  function slotName(it){var l=String((it&&it.p&&it.p.slot)||'');return (it&&it.p&&it.p.tagsAside)?(l.replace(/\s*\([^)]*\)$/,'').replace(/:\s.*$/,'')||l):l;}
+  /* 3.5.1 (ChatGPT's check of 3.5.0): the tags it names are the object's own now ("tagged server" stayed after the gear changed it) */
+  function slotName(it){var l=String((it&&it.p&&it.p.slot)||'');if(it&&it.p&&it.p.tagsAside)return l.replace(/\s*\([^)]*\)$/,'').replace(/:\s.*$/,'')||l;
+    if(!/tagged [^)]*/.test(l))return l;var tg=slotTags((it.p&&it.p.cfg)||{});
+    return tg.length?l.replace(/tagged [^)]*/,'tagged '+tg.join(', ')):l.replace(/;[^;()]*tagged [^)]*/,'');}
   function tagWords(it){var a=it&&it.p&&it.p.tagsAside;return slotTags(a?a.cfg:((it&&it.p&&it.p.cfg)||{}));}
   function tmplCard(T){
     var on=!!(D.layout&&D.layout.custom&&D.layout.custom[0]===T.name), w=lyCard(tmplLayout(T),on,function(){tmplApply(T);layPopBuild();}), a=el_('span','ly-a');
@@ -3297,6 +3300,23 @@ try{
      and put back only while the object has no sensor of its own */
   var STANDTAG='<span class=\'msstandin\' style=\'position:absolute;left:6px;top:6px;z-index:20;padding:2px 8px;border:1px dashed #92400E;border-radius:6px;background:#FEF3C7;color:#92400E;font:600 11px/1.4 Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap\'>No sensor connected \u00B7 sample data</span>', STANDRE=/<span class=['"]msstandin['"][^>]*>[^<]*<\/span>/g;
   var BGLAYER='<style>#mapview{isolation:isolate}.map_object:has(.msmapbg){z-index:-1 !important}</style><span class=\'msmapbg\' style=\'display:none\'></span>';
+  /* 3.5.1 (ChatGPT's check of 3.5.0): a card behind pictures that PRTG's lines join (the Multi-site overview's Device status) hid
+     those lines on View Map. Such a card goes under the lines too, above the map background (which this more specific rule puts
+     one layer lower, whatever the order of the two items) */
+  var UNDERLAYER='<style>#mapview{isolation:isolate}#mapview .map_object:has(.msmapbg){z-index:-2 !important}.map_object:has(.msunder){z-index:-1 !important}</style><span class=\'msunder\' style=\'display:none\'></span>';
+  function isCard(it){return !!it&&((it.type==='frame'&&!it.p.mapBg&&!isLine(it))||it.type==='banner'||(it.type==='prtgobj'&&it.p.tpl==='text'));}
+  /* the cards that lie under an end of one of PRTG's lines (the centre of a joined item inside the card) */
+  function cardsUnderLines(){
+    var ends={}, out={};
+    (DASHAPI.links?DASHAPI.links():[]).forEach(function(l){ends[l.a]=1;ends[l.b]=1;});
+    var E=D.items.filter(function(x){return ends[x.id];});
+    if(!E.length)return out;
+    D.items.forEach(function(c){
+      if(!isCard(c))return;
+      if(E.some(function(e){var cx=e.x+e.w/2, cy=e.y+e.h/2;return e.id!==c.id&&cx>c.x&&cx<c.x+c.w&&cy>c.y&&cy<c.y+c.h;}))out[c.id]=1;
+    });
+    return out;
+  }
   function bgFix(){   /* the background always covers the whole canvas and stays at the very back */
     var b=bgItem(), m=null;if(!b)return;
     b.x=0;b.y=0;b.w=D.w;b.h=D.h;b.parent=null;b.rot=0;
@@ -5125,7 +5145,7 @@ try{
       return o.join('\n');
     }
     DASHAPI.pushItems=function(){
-      var out=[], ord=order(), i, j, need={};
+      var out=[], ord=order(), i, j, need={}, under=cardsUnderLines();
       for(i=0;i<ord.length;i++){
         var it=ord[i], h=itemInner(it), fam={}, f=fontsOf(it), links=[];
         for(j=0;j<f.length;j++){if(!f[j][0]||isLocalFont(f[j][0]))continue;(fam[f[j][0]]=fam[f[j][0]]||{})[f[j][1]]=1;}
@@ -5133,10 +5153,11 @@ try{
           var ws=Object.keys(fam[k]).map(Number).sort(function(a,b){return a-b;});
           links.push('https://fonts.googleapis.com/css2?family='+k.replace(/ /g,'+')+':wght@'+ws.join(';')+'&display=swap');
         });
-        var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,''):h),fonts:links};
+        var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,'').split(UNDERLAYER).join(''):h),fonts:links};
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */
+        if(under[it.id])rec.html=UNDERLAYER+rec.html;   /* 3.5.1 */
         if(it.type==='prtgobj')rec.object={cat:it.p.cat,name:it.p.name,value:it.p.value,targetDefault:!!it.p.targetDefault,standin:isStandIn(it),rootDefault:isRootDefault(it),need:slotNeed(it),label:String(slotName(it)||itemName(it)),target:{id:(it.p.target&&it.p.target.id)||0,name:(it.p.target&&it.p.target.name)||''}};
         if(isLine(it)&&it.p.pushLive&&it.p.ga&&it.p.gb)rec._liveConn=true;
         out.push(rec);
