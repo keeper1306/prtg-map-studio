@@ -923,7 +923,17 @@ try{
   /* 2.10.0: an object still on its stand-in (not Root, which counts all of PRTG on purpose) says how to give it its own data */
   /* 2.25.3: one rule for "still on a stand-in" (canvas veil, toolbar count, Review, the published label): a default target that is a
      real object. Root (id 0, all of PRTG) is real data the templates choose on purpose, so it is not a stand-in. */
-  function isStandIn(it){var tg=it&&it.p&&it.p.target;return !!it&&it.type==='prtgobj'&&!!it.p.targetDefault&&!!tg&&String(tg.id)!=='0'&&!!DASHAPI.takesData&&DASHAPI.takesData(it.id);}
+  function isStandIn(it){var tg=it&&it.p&&it.p.target;return !!it&&it.type==='prtgobj'&&!!it.p.targetDefault&&!!tg&&String(tg.id)!=='0'&&!!DASHAPI.takesData&&DASHAPI.takesData(it.id)&&!siteLed(it);}
+  /* 3.5.3 (owner: "Only hide the warning"): with a Site picker on the canvas, an object that follows it shows the chosen site, so its
+     stand-in is not marked (no veil, badge, Assign count or Review line). On Default it still shows its stand-in, unmarked. The types
+     whose code has common/site.js (types/<t>/type.js site:, the Table's own); a device picture only with a PRTG tag; not when the
+     object's own setting turns following off (cfg.site false) */
+  var SITELED={status:1,donut:1,sunburst:1,table:1,gauge:1,graph:1,ind:1,tile:1,icon:1};
+  function siteLed(it){
+    var c=(it.p&&it.p.cfg)||{};
+    if(!it.p||!SITELED[it.p.tpl]||c.site===false||(it.p.tpl==='icon'&&!String(c.stag||'').trim()))return false;
+    return D.items.some(function(x){return x.type==='prtgobj'&&x.p&&x.p.tpl==='site';});
+  }
   function standChip(it,d){
     var tg=it.p&&it.p.target, T, c;
     if(!isStandIn(it))return;

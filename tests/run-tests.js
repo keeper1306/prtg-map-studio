@@ -1511,6 +1511,28 @@ async function waitForServer() {
     }
     check('3.5.2: moving an object or drawing a line ends when the mouse button is no longer held, even if the mouseup was lost',
       v352.p1 !== v352.p0 && v352.p3 === v352.p2 && v352.p4 === v352.p2 && v352.rub0 === 1 && v352.rub1 === 0 && v352.n1 === v352.n0, v352);
+    /* 3.5.3 (owner: "Only hide the warning"): with a Site picker on the canvas, an object that follows it is not marked as showing sample
+       data (canvas veil, published badge, Assign count); without one, or when it does not follow, it still is */
+    const v353 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), items = () => JSON.parse(DASHAPI.layoutText()).items;
+      window.confirm = () => true; document.dispatchEvent(new CustomEvent('gotodashtab', { detail: 'add' }));
+      DASHAPI.applyTemplate('NOC wallboard'); await wait(1500);
+      const newest = (t) => items().filter((i) => i.p && i.p.tpl === t).sort((a, b) => b.id - a.id)[0];
+      DASHAPI.add('tpl:status'); await wait(600); const st = newest('status');
+      DASHAPI.add('tpl:gauge'); await wait(600); const ga = newest('gauge');
+      const look = () => { const n = (id) => document.querySelector('#dcanvas .ditem[data-id="' + id + '"]'), pub = (id) => /msstandin/.test((DASHAPI.pushItems().find((r) => r.id === id) || {}).html || '');
+        return [!!n(st.id).querySelector('.dstand'), pub(st.id), !!n(ga.id).querySelector('.dstand'), pub(ga.id), (document.getElementById('dsenschip') || {}).textContent || ''].join('|'); };
+      const o = { standIn: [st.p.targetDefault, String(st.p.target.id) !== '0', ga.p.targetDefault].join('|'), sites0: items().filter((i) => i.p && i.p.tpl === 'site').length, before: look() };
+      DASHAPI.add('tpl:site'); await wait(600); o.withSite = look();
+      const c = JSON.parse(JSON.stringify(newest('gauge').p.cfg || {})); c.site = false; DASHAPI.tplSet(ga.id, c); await wait(300); o.gaugeOff = look();
+      document.getElementById('dundo').click(); await wait(300); document.getElementById('dundo').click(); await wait(400); o.afterUndo = look();
+      return o;
+    });
+    const n353 = (x) => parseInt(String(x).split('|')[4], 10) || 0;   /* the Assign count: objects that have their data */
+    check('3.5.3: with a Site picker, an object that follows it is not marked as sample data (canvas, published badge, Assign count); without one, or with following turned off, it is',
+      v353.standIn === 'true|true|true' && v353.sites0 === 0 && /^true\|true\|true\|true\|/.test(v353.before) && /^false\|false\|false\|false\|/.test(v353.withSite) &&
+      /^false\|false\|true\|true\|/.test(v353.gaugeOff) && v353.afterUndo === v353.before &&
+      n353(v353.withSite) >= n353(v353.before) + 2 && n353(v353.gaugeOff) === n353(v353.withSite) - 1, v353);
     {
       const dir = path.join(EXT, 'js'), bad = [];
       for (const n of fs.readdirSync(dir).filter((x) => /\.js$/.test(x))) { const s = fs.readFileSync(path.join(dir, n), 'utf8'); if (/\broadmap\b|plan for \d|\(plan\s|\btask 0\d\d\b/i.test(s)) bad.push(n); }
