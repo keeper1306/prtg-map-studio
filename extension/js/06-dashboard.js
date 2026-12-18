@@ -3312,15 +3312,17 @@ try{
   /* 2.23.4: on the PRTG map the background is an item, and PRTG stacks every item above its lines (#mapsvg, in #mapview), so a
      background over the whole map hid every line. Its HTML Before carries a marker and this rule: #mapview becomes its own stacking
      layer and the item holding the marker goes to z-index -1, so it is drawn above the map's own colour, under the lines and under
-     every other item. Measured on the lab PRTG 26.4 (classic View Map and the Map Designer, map 7316). Only in what is published */
+     every other item. Measured on the lab PRTG 26.4 (classic View Map and the Map Designer, map 7316). Only in what is published.
+     3.5.4: a public link (public/mapshow_simple.htm) has no #mapview: its items and lines sit in #map_objectbox inside a white
+     .map_background, so the background went behind that white and a light title on it vanished. #map_objectbox is isolated too */
   /* 2.25.1: a published object still on its stand-in carries this badge in its HTML Before; it is taken out again before every publish
      and put back only while the object has no sensor of its own */
   var STANDTAG='<span class=\'msstandin\' style=\'position:absolute;left:6px;top:6px;z-index:20;padding:2px 8px;border:1px dashed #92400E;border-radius:6px;background:#FEF3C7;color:#92400E;font:600 11px/1.4 Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap\'>No sensor connected \u00B7 sample data</span>', STANDRE=/<span class=['"]msstandin['"][^>]*>[^<]*<\/span>/g;
-  var BGLAYER='<style>#mapview{isolation:isolate}.map_object:has(.msmapbg){z-index:-1 !important}</style><span class=\'msmapbg\' style=\'display:none\'></span>';
+  var BGLAYER='<style>#mapview,#map_objectbox{isolation:isolate}.map_object:has(.msmapbg){z-index:-1 !important}</style><span class=\'msmapbg\' style=\'display:none\'></span>';
   /* 3.5.1 (ChatGPT's check of 3.5.0): a card behind pictures that PRTG's lines join (the Multi-site overview's Device status) hid
      those lines on View Map. Such a card goes under the lines too, above the map background (which this more specific rule puts
      one layer lower, whatever the order of the two items) */
-  var UNDERLAYER='<style>#mapview{isolation:isolate}#mapview .map_object:has(.msmapbg){z-index:-2 !important}.map_object:has(.msunder){z-index:-1 !important}</style><span class=\'msunder\' style=\'display:none\'></span>';
+  var UNDERLAYER='<style>#mapview,#map_objectbox{isolation:isolate}#mapview .map_object:has(.msmapbg),#map_objectbox .map_object:has(.msmapbg){z-index:-2 !important}.map_object:has(.msunder){z-index:-1 !important}</style><span class=\'msunder\' style=\'display:none\'></span>';
   function isCard(it){return !!it&&((it.type==='frame'&&!it.p.mapBg&&!isLine(it))||it.type==='banner'||(it.type==='prtgobj'&&it.p.tpl==='text'));}
   /* the cards that lie under an end of one of PRTG's lines (the centre of a joined item inside the card) */
   function cardsUnderLines(){

@@ -1081,7 +1081,7 @@ async function waitForServer() {
         '<div class="map_object" style="position:absolute;left:0;top:0;width:600px;height:400px;z-index:1">' + bg.html + '</div>' +
         '<div class="map_object" style="position:absolute;left:250px;top:150px;width:100px;height:100px;z-index:1;background:#0f0"></div></div></body>';
       document.body.appendChild(f); await new Promise((ok) => setTimeout(ok, 400));
-      return { bg: true, styled: /^<style>#mapview\{isolation:isolate\}/.test(bg.html), canvas: !!document.querySelector('#dcanvas .msmapbg') };
+      return { bg: true, styled: /^<style>#mapview,#map_objectbox\{isolation:isolate\}/.test(bg.html), canvas: !!document.querySelector('#dcanvas .msmapbg') };
     });
     if (u234.bg) {
       const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 400 } })).toString('base64');
@@ -1097,6 +1097,32 @@ async function waitForServer() {
     const nearRGB = (got, want) => String(got || '').split(',').map(Number).every((v, i) => Math.abs(v - want[i]) <= 6);
     check('2.23.4: the published map background lies under PRTG’s lines and under every other item (not on Map Studio’s canvas)',
       u234.bg && u234.styled && !u234.canvas && u234.px && nearRGB(u234.px.line, [255, 0, 0]) && nearRGB(u234.px.item, [0, 255, 0]) && nearRGB(u234.px.back, [14, 17, 34]), u234);
+    /* 3.5.4: on a public link PRTG builds the map without #mapview (public/mapshow_simple.htm: a white .map_background holding
+       #map_objectbox with the items and #mapsvg); the background must still show there, under the lines, and a white title over it */
+    const u354 = await page.evaluate(async () => {
+      const bg = DASHAPI.pushItems().find((r) => r.name === 'Background');
+      if (!bg) return { bg: false };
+      const f = document.createElement('iframe'); f.id = 'bgpub'; f.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px;border:0;z-index:2147483647';
+      f.srcdoc = '<!doctype html><body style="margin:0;background:#fff"><div id="container" class="mapcontainer"><div class="map_background" style="overflow:hidden;width:600px;height:400px;background:#fff">' +
+        '<div id="map_objectbox" class="map_objectbox" style="position:relative;width:600px;height:400px">' +
+        '<div class="map_object" style="position:absolute;left:0;top:0;width:600px;height:400px;z-index:1">' + bg.html + '</div>' +
+        '<div class="map_object" style="position:absolute;left:250px;top:150px;width:100px;height:100px;z-index:1;background:#0f0"></div>' +
+        '<svg id="mapsvg" width="600" height="400" style="position:absolute;left:0;top:0"><line x1="0" y1="200" x2="600" y2="200" stroke="#f00" stroke-width="20"/></svg></div></div></div></body>';
+      document.body.appendChild(f); await new Promise((ok) => setTimeout(ok, 400));
+      return { bg: true };
+    });
+    if (u354.bg) {
+      const shot = (await page.screenshot({ clip: { x: 0, y: 0, width: 600, height: 400 } })).toString('base64');
+      u354.px = await page.evaluate(async (b64) => {
+        const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const k = img.width / 600, at = (x, y) => Array.from(g.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data.slice(0, 3)).join(',');
+        document.getElementById('bgpub').remove();
+        return { line: at(100, 200), item: at(300, 200), back: at(100, 50) };
+      }, shot);
+    }
+    check('3.5.4: on a public link (no #mapview) the published map background still shows, under PRTG’s lines and the other items',
+      u354.bg && u354.px && nearRGB(u354.px.line, [255, 0, 0]) && nearRGB(u354.px.item, [0, 255, 0]) && nearRGB(u354.px.back, [14, 17, 34]), u354);
 
     /* 2.23.5: the canvas asks PRTG for a Site picker's probes with filter_parentid=0; the check on those requests refused every number */
     {
@@ -1441,7 +1467,7 @@ async function waitForServer() {
       o.links = DASHAPI.links().length - ids.n0;
       o.cardUnder = /msunder/.test(rec(ids.card).html || '');
       o.others = P.filter((r) => r.id !== ids.card && /msunder/.test(r.html || '')).length;
-      o.bgSame = !!bg && /^<style>#mapview\{isolation:isolate\}\.map_object:has\(\.msmapbg\)\{z-index:-1 !important\}<\/style>/.test(bg.html) && !/msunder/.test(bg.html);
+      o.bgSame = !!bg && /^<style>#mapview,#map_objectbox\{isolation:isolate\}\.map_object:has\(\.msmapbg\)\{z-index:-1 !important\}<\/style>/.test(bg.html) && !/msunder/.test(bg.html);
       /* a page built as PRTG 26.4 builds View Map: a red line in #mapsvg, the card (blue) first, then the background (dark) after it, and a
          green picture; colours are read from a screenshot */
       const f = document.createElement('iframe'); f.id = 'v351'; f.style.cssText = 'position:fixed;left:0;top:0;width:600px;height:400px;border:0;z-index:2147483647';
