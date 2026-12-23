@@ -6,6 +6,44 @@ window.__MSK["table"]=function(ITEMID,ED){
   root.__mst=1;
   var SUB=root.getAttribute('subid')||'';
   var PFX="mst.", NOUN="table", CFGCLS="mst-cfg";
+  /* ---- the public link's query, copied from extension/js/06-dashboard.js by tools/build.js ---- */
+    var MSTFEEDRE=/\s*<template class=["']mst-feed["'][^>]*>[\s\S]*?<\/template>/gi;
+    function mstFeedCfg(cfg){
+      var D={top:'t1',cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',count:10,
+        statuses:[],mapTags:true,reqTag:'',nameHas:'',onlyValue:false,onlyFav:false,infoheader:true}, c={}, k, same=true;
+      for(k in D){c[k]=(cfg&&cfg[k]!=null)?cfg[k]:D[k];if(JSON.stringify(c[k])!==JSON.stringify(D[k]))same=false;}
+      c.same=same;return c;
+    }
+    function mstFeedKey(cfg,mt){
+      var c=mstFeedCfg(cfg), s=JSON.stringify(c)+(c.mapTags?'|'+(mt||'*'):''), h=5381, i;
+      if(c.same)return '';
+      for(i=0;i< s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
+      return 'f'+h.toString(36);
+    }
+    function mstFeed(cfg,id,mt){
+      var c=mstFeedCfg(cfg), key=mstFeedKey(cfg,mt), n=parseInt(id,10), dir=c.sortDir==='desc'?'-':'', cnt=parseInt(c.count,10)||50, f='', req, top, end;
+      var CODES={up:[3],warning:[4],down:[5],downack:[13],downpartial:[14],unusual:[10],paused:[7,8,9,12],unknown:[1,2,0]};
+      if(!key||!(n>=0))return '';
+      mt=mt||'*';
+      function e(v){return encodeURIComponent(String(v)).replace(/'/g,'%27');}
+      function a(k,v){return ' '+k+"='"+e(v)+"'";}
+      function sw(v,no,yes){return "<\u0023if value='@mstpb' is='' then='"+no+"' else='"+yes+"' varexpand='value' var='"+v+"'>\n";}
+      (c.statuses||[]).forEach(function(s){(CODES[s]||[]).forEach(function(x){f+=a('filter_status',x);});});
+      req=String(c.reqTag||'').split(/\s+/).filter(Boolean);
+      if(!req.length){if(c.mapTags&&mt!=='*')f+=a('filter_tags','@tag('+mt+')');}
+      else req.forEach(function(t){f+=a('filter_tags',c.mapTags?'@tag('+mt+' +'+t+')':'@tag('+t+')');});
+      if(c.nameHas)f+=a('filter_name','@sub('+c.nameHas+')');
+      if(c.onlyValue)f+=a('filter_lastvalue','@ntxt()');
+      if(c.onlyFav)f+=a('filter_favorite','1');
+      top=/^t\d+$/.test(c.top||'')?c.top.slice(1):'1';
+      end=" count='"+cnt+"' links='false' sortable='false' refreshable='false' varexpand='id,content'>\n";
+      return "<template class='mst-feed' data-k='"+key+"' data-id='"+n+"' data-mt='"+e(mt)+"'>\n<\u0023inserturlparam parameter='mapid' var='mstpb'>\n"+
+        sw('mstfi','0',String(n))+sw('mstfs','topdata','sensors')+sw('mstfc','topdata','channels')+
+        "<\u0023table tableid='mstf1' id='@mstfi' content='@mstfs'"+a('columns',c.cols.join(',')).replace(/%2C/g,',')+a('sortby',dir+c.sortBy)+" infoheader='"+(c.infoheader?'true':'false')+"' tabletitle='Sensors'\n"+f+end+
+        "<\u0023table tableid='mstf2' id='@mstfi' content='@mstfc' columns='name,lastvalue_' sortby='"+dir+(c.sortBy==='lastvalue'?'lastvalue':'name')+"' tabletitle='Channels'\n"+end+
+        (c.top==='off'?'':"<\u0023table tableid='mstf3' id='@mstfi' content='topdata' _subid='"+top+"' topnumber='live' columns='position,value_' sortby='-value_2V' tabletitle='Top'\n"+end)+
+        '</template>';
+    }
   /* ---------- what can be chosen (everything read from a saved setting is checked against these) ---------- */
   var LOOKS={
     "Corporate blue":{"font":"Roboto","size":13,"card":true,"bg":"#FFFFFF","border":"#E1E6EC","bw":1,"radius":10,"shadow":"soft","ts":"bar","tbg":"#1F3864","tfg":"#FFFFFF","tsize":14,"hs":"line","hbg":"#F7F8FA","hfg":"#1F3864","caps":true,"text":"#2B3A55","muted":"#5F6674","link":"#2F5C9E","line":"#E8ECF2","hover":"#F2F6FC","zebra":"","pad":10,"cellx":14,"dot":12,"accent":"#2F5C9E","status":"dot"},
@@ -188,7 +226,7 @@ window.__MSK["table"]=function(ITEMID,ED){
     if(tt)v('--ms-tt',cssStr(tt));else st.removeProperty('--ms-tt');
     wrapStatus();
     /* 2.33.3: just drawn by PRTG with a site chosen: its rows (kept from before) at once, not after the 250 ms wait, so PRTG's own rows do not flash */
-    if(!dataT0&&ts0){dataT0=true;applyData(c);}else dataLater(c);
+    if(!dataT0&&(ts0||isPublic())){dataT0=true;applyData(c);}else dataLater(c);
   }
   /* the pill needs the status word in its own element */
   function wrapStatus(){
@@ -285,10 +323,62 @@ window.__MSK["table"]=function(ITEMID,ED){
       setTimeout(function(){window.removeEventListener('message',on);rej(new Error('late'));},15000);
     });
   }
+  /* 3.6.0: on a public link the rows come with the page, in the item's own query (mstFeed), and are drawn here. False when the item has no
+     query for these settings (published before 3.6.0, or saved in PRTG's own Map Designer): PRTG's first rows, hidden where they do not fit */
+  function mapTags(){
+    var w=root.querySelector('.ms-sens .table-wrapper'), u=w&&(w.getAttribute('data-mst-orig')||w.getAttribute('refreshurl'));
+    try{return (u&&mapTagOf(new URL(u,document.baseURI||location.href).searchParams))||'*';}catch(e){return '*';}
+  }
+  function ownRows(c){
+    var f=root.querySelector('template.mst-feed'), k=f&&f.getAttribute('data-k'), src=f&&f.content, done=false;
+    if(!k||k!==mstFeedKey(c,mapTags()))return false;
+    [['mstf1','.ms-sens'],['mstf2','.ms-ch'],['mstf3','.ms-top']].forEach(function(p){
+      var t=src.querySelector('#table_'+p[0]), box=root.querySelector(p[1]), w=box&&(box.querySelector('.table-wrapper')||box.querySelector('.prtg-plugin'));
+      if(!t||!w)return;
+      if(p[0]==='mstf1')done=true;else if(!t.querySelector('tbody tr.odd'))return;
+      if(w.__mstShown===k)return;
+      if(!w.hasAttribute('data-mst-orig')&&w.getAttribute('refreshurl'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));
+      w.removeAttribute('refreshurl');w.__mstShown=k;   /* nothing here can be asked for again */
+      w.textContent='';w.appendChild(drawRows(t,p[0]==='mstf1'?'Sensors':(p[0]==='mstf2'?'Channels':((TOPS.filter(function(x){return x[0]===c.top;})[0]||[0,c.topName||'Top list'])[1])),c));
+    });
+    return done;
+  }
+  function drawRows(t,title,c){
+    var o=document.createDocumentFragment(), h=document.createElement('div'), tb=document.createElement('table'), th=tb.createTHead().insertRow(), body=tb.appendChild(document.createElement('tbody'));
+    h.className='tabletitle';h.textContent=title;tb.className='table hoverable';
+    [].forEach.call(t.querySelectorAll('thead th'),function(x){var n=document.createElement('th');n.className=x.className;n.textContent=x.textContent.trim();th.appendChild(n);});
+    [].forEach.call(t.querySelectorAll('tbody tr'),function(r){
+      var n=body.insertRow();n.className=r.className;
+      [].forEach.call(r.cells,function(x){
+        var d=n.insertCell(), g=x.querySelector('[data-graph]');d.className=x.className;
+        if(g){d.appendChild(miniGraph(g.getAttribute('data-graph')));return;}
+        [].forEach.call(x.childNodes,function(y){d.appendChild(document.importNode(y,true));});
+        [].forEach.call(d.querySelectorAll('*'),function(y){
+          [].slice.call(y.attributes).forEach(function(a){if(/^on|^id$/i.test(a.name))y.removeAttribute(a.name);});
+          if(y.tagName==='A'){if(c.links&&/^\/?\w+\.htm\?id=\d+$/.test(y.getAttribute('href')||'')){y.setAttribute('href','/'+y.getAttribute('href').replace(/^\//,''));y.target='_top';}
+            /* never without an address: PRTG's public page reads every link's href and stops there, map still hidden, when one has none */
+            else{y.setAttribute('href','#');y.style.cursor='default';y.addEventListener('click',function(e){e.preventDefault();});}}
+        });
+      });
+    });
+    o.appendChild(h);o.appendChild(tb);return o;
+  }
+  /* PRTG's mini graph (110 x 18, grey), drawn from its own numbers */
+  function miniGraph(v){
+    var N='http://www.w3.org/2000/svg', s=document.createElementNS(N,'svg'), a=[], mx=0, d;
+    try{a=JSON.parse(v).map(function(x){return +x||0;});}catch(e){}
+    s.setAttribute('width','110');s.setAttribute('height','18');s.setAttribute('viewBox','0 0 110 18');s.setAttribute('class','mst-mini');
+    if(a.length< 2)return s;
+    a.forEach(function(x){if(x>mx)mx=x;});
+    d=a.map(function(x,i){return (Math.round(i*1100/(a.length-1))/10)+' '+(Math.round((17.5-(mx?x/mx:0)*17)*10)/10);}).join('L');
+    [['M0 18L'+d+'L110 18Z','#dddddd','none'],['M'+d,'none','#aaaaaa']].forEach(function(q){
+      var p=document.createElementNS(N,'path');p.setAttribute('d',q[0]);p.setAttribute('fill',q[1]);p.setAttribute('stroke',q[2]);s.appendChild(p);});
+    return s;
+  }
   function applyData(c){
     if(onCanvas()){canvasTop(c);return;}   /* first: on the canvas the table also sits in PRTG\u2019s preview wrapper */
     if(inPreview())return;
-    if(isPublic()){dataOk=false;fallbackCss(sameData(c)?null:c);return;}   /* PRTG does not build tables again for a public link */
+    if(isPublic()){if(ownRows(c)){dataOk=true;fallbackCss(null);wrapStatus();}else{dataOk=false;fallbackCss(sameData(c)?null:c);}return;}   /* PRTG does not build tables again for a public link */
     var tok=++dataTok, jobs=[];
     [].forEach.call(root.querySelectorAll('.table-wrapper[refreshurl]'),function(w){
       if(!w.hasAttribute('data-mst-orig'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));
@@ -1307,6 +1397,10 @@ window.__MSK["table"]=function(ITEMID,ED){
     wrapStatus();
     if(dataOk===false)fallbackCss(eff(clean(R.open&&R.draft?R.draft:savedRaw())));
   }
+  /* 3.6.0: Save for everyone writes the item's query for public links behind its settings (common/save.js, cfgTag), in place of the one before */
+  var cfgTag0=cfgTag;
+  cfgTag=function(c){c=clean(c);return cfgTag0(c).replace(/data-c="[^"]*"/,function(m){return m.replace(/'/g,'%27');})+mstFeed(c,root.getAttribute('objectid'),mapTags());};
+  CFGRE=new RegExp(CFGRE.source+'(?:'+MSTFEEDRE.source+')?','i');
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */
   /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}

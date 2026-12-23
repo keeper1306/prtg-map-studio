@@ -32,6 +32,21 @@ function tableHtml(q){
   return `<div class="table-wrapper" refreshurl="${url}"><form><div class="tabletitle">${q.get('tabletitle')||'Sensors'}</div><table class="table"><thead><tr>${cols.map(c=>`<th class="col-${c}">${LABEL[c]||c}</th>`).join('')}</tr></thead><tbody>`+
     rows.map((r,i)=>`<tr class="${i%2?'even':'odd'} ${ST[i][2]}">${cols.map(c=>`<td class="col-${c}">${c==='device'||c==='sensor'?'<a href="#">'+r[c]+'</a>':(r[c]==null?'':r[c])}</td>`).join('')}</tr>`).join('')+`</tbody></table></form></div>`;
 }
+/* 3.6.0: the Table's query for public links, as PRTG 26.4 answers it (measured): rows on a public page, nothing when signed in */
+const FEEDQ=[];
+function feedEval(before,pub){
+  return String(before||'').replace(/(<template class=["']mst-feed["'][^>]*>)([\s\S]*?)<\/template>/,(m,open,inner)=>{
+    if(!pub)return open+'</template>';
+    const out=[...inner.matchAll(/<#table([^>]*)>/g)].map(x=>{
+      const q=new URLSearchParams();for(const y of x[1].matchAll(/(\w+)='([^']*)'/g))q.append(y[1],decodeURIComponent(y[2]));
+      FEEDQ.push(q);if(q.get('tableid')!=='mstf1')return '';
+      const st=q.getAll('filter_status'), cols=q.get('columns').split(','), rows=SENS.map((s,i)=>[s,i]).filter(z=>!st.length||st.includes(String(z[0].status_raw))).slice(0,+q.get('count'));
+      return '<div class="table-wrapper"><form><table class="table" id="table_mstf1"><thead><tr>'+cols.map(c=>'<th class="col-'+c+'">'+(LABEL[c]||c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map((z,n)=>'<tr class="'+(n%2?'even':'odd')+' '+ST[z[1]][2]+'">'+cols.map(c=>'<td class="col-'+c+'">'+
+        (c==='sensor'?'<a id="'+z[0].objid+'" onclick="window.__clicked=1" href="sensor.htm?id='+z[0].objid+'">'+z[0].sensor+'</a>':c==='priority'?'<a class="favstar" onclick="window.__clicked=1"></a>':c==='minigraph'?'<span class="sparkline" data-graph="[0,5,2,9]"></span>':z[0][c]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table></form></div>';
+    }).join('');
+    return open+out+'</template>';
+  });
+}
 function render(itemid,subid,before,opt){
   opt=opt||{};
   let h=raw.replace(/^<!--.*-->\n/,'');
@@ -40,7 +55,7 @@ function render(itemid,subid,before,opt){
   h=h.replace(/<@itemid>/g,itemid).replace(/<@subid>/g,subid).replace(/<@objectid>/g,'50').replace(/<@editmode>/g,opt.edit?'1':'0')
     .replace(/<@tagfilterstring>/g,'').replace(/<@width>/g,String(W)).replace(/<@height>/g,String(H));
   h=h.replace(/<#mapobject type="coordinates"[^>]*>/,`position:absolute;left:40px;top:60px;width:${W}px;height:${H}px;`);
-  h=h.replace(/<#mapobject type="htmlbefore"[^>]*>/,before);
+  h=h.replace(/<#mapobject type="htmlbefore"[^>]*>/,()=>feedEval(before,opt.pub));
   h=h.replace(/<#objectproperty name="Name"[^>]*>/g,'Core switch');
   /* a Geo map: four markers in the shape PRTG gives them (a div.map-marker with the state as a class, a link inside) */
   h=h.replace(/<#selectionlist content="locationlist"[^>]*>/,()=>['up','down','warn','paused'].map((s,i)=>
@@ -91,7 +106,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
       return r.fulfill({contentType:'text/html',body:`<!doctype html><html><body style="margin:0;background:#fff"><div style="height:60px;background:#0B1F3A"></div><iframe id="mf" src="${inner}" style="margin-left:60px;width:1200px;height:${TYPE==='panel'?880:700}px;border:0"></iframe></body></html>`});
     }
     if(/maponly\.htm$|mapdesigner\.htm$/.test(u.pathname)){
-      const it=render('mapitem_7','7',store.htmlbefore,{edit:mode==='designer'});
+      const it=render('mapitem_7','7',store.htmlbefore,{edit:mode==='designer',pub:pub});
       const body=mode==='designer'?`<div id="mapeditor">${it}</div>`:mode==='preview'?`<div class="previewloading" style="position:relative;width:600px;height:500px">${it}</div>`:`<div id="map">${it}</div>`;
       /* PRTG's lines between map items (#mapsvg, one with a gradient, one in one colour), for the Link style */
       const svg=TYPE!=='links'||mode==='preview'?'':`<svg id="mapsvg" style="position:absolute;left:0;top:0;width:1200px;height:700px;pointer-events:none"><defs><linearGradient id="lg1"><stop offset="0" stop-color="#B8C419"/><stop offset="1" stop-color="#E30613"/></linearGradient></defs>`+
@@ -408,6 +423,28 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     pubBtns=await inBar("return [].map.call(sh.querySelectorAll('.r .t'),function(b){return b.textContent.replace(/\s*\u25BE/,'').trim();}).join('|')+' / '+sh.querySelector('.st').textContent;");
     if(/Looks/.test(pubBtns)){await openMenu('Looks');await inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();");await p.waitForTimeout(1500);}}
   check('public link with the option: gear, only this screen, nothing sent to PRTG ('+pubBtns+')',sp.gear&&!/Show the gear on public links/.test(pubBtns)&&/Only on your screen/.test(pubBtns)&&posts.length===np,{pubBtns,sent:posts.length-np});
+  /* 3.6.0: the Table on a public link: the gear's save writes the item's query, PRTG fills it in for a visitor who is not signed in, and
+     the object draws the rows from it; without one for these settings, PRTG's first rows, hidden where they do not fit (as before) */
+  if(TYPE==='table'){
+    const cfg={cols:['status','sensor','priority','minigraph'],statuses:['down','warning'],count:5}, tag="<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify(cfg))+"'></i>";
+    const rowsNow=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7'), v=[...r.querySelectorAll('.ms-sens tbody tr')].filter(x=>getComputedStyle(x).display!=='none'), as=[...r.querySelectorAll('a')], s=r.querySelector('.ms-sens .col-sensor a'), f=r.querySelector('.ms-sens .col-priority a');
+      if(f)f.click();
+      return {rows:v.map(x=>x.querySelector('.col-sensor').textContent.trim()),cols:[...r.querySelectorAll('.ms-sens thead th')].map(x=>x.textContent),noHref:as.filter(x=>!x.getAttribute('href')).length,href:s&&s.getAttribute('href'),on:r.querySelectorAll('.ms-sens [onclick]').length,clicked:!!window.__clicked,mini:r.querySelectorAll('svg.mst-mini path').length};});
+    reset(tag+"<template class='mst-feed' data-k='old' data-id='50' data-mt='*'>\n\n</template><b class='keep'>Hello</b>");
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    await frame().hover('#mapitem_7');await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
+    await openMenu('Looks');await inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();");await p.waitForTimeout(1800);
+    const hb=store.htmlbefore, nf=(hb.match(/<template class=.mst-feed/g)||[]).length;
+    check('Table: saving with the gear writes one query for public links, for its own object and settings, and keeps the rest',nf===1&&/data-id='50'/.test(hb)&&!/data-k='old'/.test(hb)&&/filter_status='5' filter_status='4'/.test(hb)&&/keep/.test(hb)&&Math.max(...hb.split('\n').map(l=>l.length))<900,{nf,hb:hb.slice(0,900)});
+    FEEDQ.length=0;await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    const own=await rowsNow();
+    check('Table on a public link: its own rows and columns, drawn from the page itself ('+own.rows.join(', ')+')',own.rows.join()==='Sensor 1,Sensor 2'&&own.cols.join()==='Status,Sensor,Priority,Graph'&&own.mini===4&&FEEDQ[0]&&FEEDQ[0].get('sortby')==='status',own);
+    check('Table on a public link: every link has an address (PRTG shows the map only then), and none of PRTG’s click code is left',own.noHref===0&&own.href==='/sensor.htm?id=2001'&&own.on===0&&!own.clicked,own);
+    store.htmlbefore=hb.replace(/data-k='[^']*'/,"data-k='other'");await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    const oth=await rowsNow();
+    check('Table on a public link: a query for other settings is not used',oth.mini===0&&oth.rows.join()==='Sensor 1,Sensor 2,Sensor 7',oth);
+    reset();
+  }
   /* 9: Map Designer and hover preview: drawn, no gear */
   reset();mode='designer';
   await p.goto('http://prtg.test/controls/mapdesigner.htm?id=2252');await p.waitForTimeout(600);

@@ -480,6 +480,24 @@ async function waitForServer() {
       const m = JSON.parse(DASHAPI.layoutText()), it = m.items.filter((x) => x.id === ids[0])[0];
       return it && it.p;
     });
+    /* 3.6.0: a Table goes out with the query for its rows on a public link (PRTG 26.4: values as URL text, no variable but the first in
+       repeated filters, empty when signed in), and one read back from PRTG (already filled in: empty) gets it again before it is written */
+    const feed = await page.evaluate(() => {
+      const cfg = { statuses: ['down', 'warning'], cols: ['status', 'sensor'], reqTag: 'core edge', nameHas: "O'Neil M\u00e1laga", sortBy: 'downtimesince', sortDir: 'desc', count: 12 };
+      const tag = "<i class='mst-cfg' data-c='" + encodeURIComponent(JSON.stringify(cfg)).replace(/'/g, '%27') + "'></i>";
+      const ids = DASHAPI.addCopies([{ x: 10, y: 10, w: 300, h: 200, z: 5, cat: 'Map Studio', name: 'Map Studio Table', value: 'map-studio-object-table.htm', target: { id: 3001, name: 'Group' }, before: tag + "\n<template class='mst-feed' data-k='x' data-id='7' data-mt='*'>\n\n</template>\n<b>rest</b>" },
+        { x: 10, y: 300, w: 300, h: 200, z: 6, cat: 'Map Studio', name: 'Map Studio Table', value: 'map-studio-object-table.htm', target: { id: 3001, name: 'Group' }, before: '' }]);
+      const all = DASHAPI.pushItems(), h = all.find((x) => x.id === ids[0]).html, plain = all.find((x) => x.id === ids[1]).html;
+      const read = h.replace(/(<template[^>]*>)[\s\S]*?<\/template>/, '$1\n\n</template>');
+      DASHAPI.tplSet(ids[1], { title: "Today's list" });
+      const apos = DASHAPI.tplCfgOf(DASHAPI.pushItems().find((x) => x.id === ids[1]).html.replace(/"/g, "'"));   /* as PRTG keeps it */
+      return { apos, h, plain, again: DASHAPI.feedFill(read) === h, other: DASHAPI.feedFill('<b>x</b>') };
+    });
+    check('3.6.0: a Table is published with the query for its rows on a public link, once, for its own object; a default one without',
+      (feed.h.match(/mst-feed/g) || []).length === 1 && /data-id='3001'/.test(feed.h) && /then='0' else='3001'/.test(feed.h) && /filter_status='5' filter_status='4'/.test(feed.h) &&
+      feed.h.includes("filter_tags='%40tag(*%20%2Bcore)' filter_tags='%40tag(*%20%2Bedge)'") && feed.h.includes("filter_name='%40sub(O%27Neil%20M%C3%A1laga)'") && /sortby='-downtimesince'/.test(feed.h) && /<b>rest<\/b>/.test(feed.h) && !/mst-feed/.test(feed.plain), feed);
+    check('3.6.0: an item read back from PRTG gets the query again before it is written', feed.again && feed.other === '<b>x</b>', feed);
+    check('3.6.0: an apostrophe in a title does not cut an object’s settings off (PRTG turns the quotes around them into apostrophes)', feed.apos && feed.apos.title === "Today's list", feed.apos);
     check('object with its own bar: a copied map brings its look back', tplCopy && tplCopy.tpl === 'graph' && tplCopy.cfg && tplCopy.cfg.kind === 'bars', tplCopy);
 
     /* 1.18.0: a fence restyled with its gear on the map (its own msf-cfg tag, keys in another order) is noticed by Review and taken over */

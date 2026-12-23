@@ -1,3 +1,4 @@
+  /*__PRE__*/
   /* ---------- what can be chosen (everything read from a saved setting is checked against these) ---------- */
   var LOOKS=__LOOKS__;
   var LOOKNAMES=__LOOKNAMES__;
@@ -163,7 +164,7 @@
     if(tt)v('--ms-tt',cssStr(tt));else st.removeProperty('--ms-tt');
     wrapStatus();
     /* 2.33.3: just drawn by PRTG with a site chosen: its rows (kept from before) at once, not after the 250 ms wait, so PRTG's own rows do not flash */
-    if(!dataT0&&ts0){dataT0=true;applyData(c);}else dataLater(c);
+    if(!dataT0&&(ts0||isPublic())){dataT0=true;applyData(c);}else dataLater(c);
   }
   /* the pill needs the status word in its own element */
   function wrapStatus(){
@@ -260,10 +261,62 @@
       setTimeout(function(){window.removeEventListener('message',on);rej(new Error('late'));},15000);
     });
   }
+  /* 3.6.0: on a public link the rows come with the page, in the item's own query (mstFeed), and are drawn here. False when the item has no
+     query for these settings (published before 3.6.0, or saved in PRTG's own Map Designer): PRTG's first rows, hidden where they do not fit */
+  function mapTags(){
+    var w=root.querySelector('.ms-sens .table-wrapper'), u=w&&(w.getAttribute('data-mst-orig')||w.getAttribute('refreshurl'));
+    try{return (u&&mapTagOf(new URL(u,document.baseURI||location.href).searchParams))||'*';}catch(e){return '*';}
+  }
+  function ownRows(c){
+    var f=root.querySelector('template.mst-feed'), k=f&&f.getAttribute('data-k'), src=f&&f.content, done=false;
+    if(!k||k!==mstFeedKey(c,mapTags()))return false;
+    [['mstf1','.ms-sens'],['mstf2','.ms-ch'],['mstf3','.ms-top']].forEach(function(p){
+      var t=src.querySelector('#table_'+p[0]), box=root.querySelector(p[1]), w=box&&(box.querySelector('.table-wrapper')||box.querySelector('.prtg-plugin'));
+      if(!t||!w)return;
+      if(p[0]==='mstf1')done=true;else if(!t.querySelector('tbody tr.odd'))return;
+      if(w.__mstShown===k)return;
+      if(!w.hasAttribute('data-mst-orig')&&w.getAttribute('refreshurl'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));
+      w.removeAttribute('refreshurl');w.__mstShown=k;   /* nothing here can be asked for again */
+      w.textContent='';w.appendChild(drawRows(t,p[0]==='mstf1'?'Sensors':(p[0]==='mstf2'?'Channels':((TOPS.filter(function(x){return x[0]===c.top;})[0]||[0,c.topName||'Top list'])[1])),c));
+    });
+    return done;
+  }
+  function drawRows(t,title,c){
+    var o=document.createDocumentFragment(), h=document.createElement('div'), tb=document.createElement('table'), th=tb.createTHead().insertRow(), body=tb.appendChild(document.createElement('tbody'));
+    h.className='tabletitle';h.textContent=title;tb.className='table hoverable';
+    [].forEach.call(t.querySelectorAll('thead th'),function(x){var n=document.createElement('th');n.className=x.className;n.textContent=x.textContent.trim();th.appendChild(n);});
+    [].forEach.call(t.querySelectorAll('tbody tr'),function(r){
+      var n=body.insertRow();n.className=r.className;
+      [].forEach.call(r.cells,function(x){
+        var d=n.insertCell(), g=x.querySelector('[data-graph]');d.className=x.className;
+        if(g){d.appendChild(miniGraph(g.getAttribute('data-graph')));return;}
+        [].forEach.call(x.childNodes,function(y){d.appendChild(document.importNode(y,true));});
+        [].forEach.call(d.querySelectorAll('*'),function(y){
+          [].slice.call(y.attributes).forEach(function(a){if(/^on|^id$/i.test(a.name))y.removeAttribute(a.name);});
+          if(y.tagName==='A'){if(c.links&&/^\/?\w+\.htm\?id=\d+$/.test(y.getAttribute('href')||'')){y.setAttribute('href','/'+y.getAttribute('href').replace(/^\//,''));y.target='_top';}
+            /* never without an address: PRTG's public page reads every link's href and stops there, map still hidden, when one has none */
+            else{y.setAttribute('href','#');y.style.cursor='default';y.addEventListener('click',function(e){e.preventDefault();});}}
+        });
+      });
+    });
+    o.appendChild(h);o.appendChild(tb);return o;
+  }
+  /* PRTG's mini graph (110 x 18, grey), drawn from its own numbers */
+  function miniGraph(v){
+    var N='http://www.w3.org/2000/svg', s=document.createElementNS(N,'svg'), a=[], mx=0, d;
+    try{a=JSON.parse(v).map(function(x){return +x||0;});}catch(e){}
+    s.setAttribute('width','110');s.setAttribute('height','18');s.setAttribute('viewBox','0 0 110 18');s.setAttribute('class','mst-mini');
+    if(a.length<2)return s;
+    a.forEach(function(x){if(x>mx)mx=x;});
+    d=a.map(function(x,i){return (Math.round(i*1100/(a.length-1))/10)+' '+(Math.round((17.5-(mx?x/mx:0)*17)*10)/10);}).join('L');
+    [['M0 18L'+d+'L110 18Z','#dddddd','none'],['M'+d,'none','#aaaaaa']].forEach(function(q){
+      var p=document.createElementNS(N,'path');p.setAttribute('d',q[0]);p.setAttribute('fill',q[1]);p.setAttribute('stroke',q[2]);s.appendChild(p);});
+    return s;
+  }
   function applyData(c){
     if(onCanvas()){canvasTop(c);return;}   /* first: on the canvas the table also sits in PRTG’s preview wrapper */
     if(inPreview())return;
-    if(isPublic()){dataOk=false;fallbackCss(sameData(c)?null:c);return;}   /* PRTG does not build tables again for a public link */
+    if(isPublic()){if(ownRows(c)){dataOk=true;fallbackCss(null);wrapStatus();}else{dataOk=false;fallbackCss(sameData(c)?null:c);}return;}   /* PRTG does not build tables again for a public link */
     var tok=++dataTok, jobs=[];
     [].forEach.call(root.querySelectorAll('.table-wrapper[refreshurl]'),function(w){
       if(!w.hasAttribute('data-mst-orig'))w.setAttribute('data-mst-orig',w.getAttribute('refreshurl'));

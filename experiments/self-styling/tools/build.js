@@ -8,7 +8,7 @@ const read=f=>readText(path.join(DIR,f));
 const LOOKS13=JSON.parse(read('types/looks13.json'));
 const BCSS='[\n'+B.PCSS.concat(B.EXTRA).map(x=>'    '+JSON.stringify(x)).join(',\n')+'\n  ].join("\\n")';
 /* the hand-written types; kitcss: the gear's styles from common/kit.css; pre: code copied in from the extension at build time */
-const LEGACY={table:{pfx:'mst.',noun:'table'},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true},
+const LEGACY={table:{pfx:'mst.',noun:'table',pre:feedCode},text:{pfx:'msx.',noun:'text',kitcss:true,looks:true},shape:{pfx:'msh.',noun:'shape',kitcss:true,pre:shapeCode,looks:true},
   bg:{pfx:'msb.',noun:'background',kitcss:true,pre:bgCode},
   gif:{pfx:'msg.',noun:'picture',kitcss:true,looks:true},
   panel:{pfx:'msp.',noun:'panel',kitcss:true,looks:true},
@@ -25,6 +25,16 @@ function shapeCode(){
   const t=new Function(code+'return [SHAPES,SHPCAT,DIRKINDS,shapeGeom("b_arrow",120,60,{dir:"right",radius:4}),shapeGeom("f_hex",100,60,{})];')();
   if(!t[0].length||!t[1].length||!/^M/.test(t[3].d)||!/^M/.test(t[4].d))throw new Error('shape: the copied shape code does not run on its own');
   return '  /* ---- Map Studio\'s shape code, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n'+code;
+}
+/* 3.6.0: the Table object's rows on a public link: the query, copied from 06-dashboard.js so both write the same one */
+function feedCode(){
+  const src=readText(path.join(DIR,'..','..','extension','js','06-dashboard.js'));
+  const a=src.indexOf('    var MSTFEEDRE='), b=src.indexOf("    /* end of the Table's query */",a);
+  if(a<0||b<0)throw new Error('table: the query code was not found in 06-dashboard.js');
+  const code=src.slice(a,b);
+  const t=new Function(code+'return [mstFeed({},0,"*"),mstFeed({statuses:["down"],count:5},40,"*")];')();
+  if(t[0]!==''||!/filter_status='5'/.test(t[1])||!/then='0' else='40'/.test(t[1]))throw new Error('table: the copied query code does not run on its own');
+  return "  /* ---- the public link's query, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n"+code;
 }
 /* 1.25.0: the Background object offers Map Studio's own backgrounds (colours, patterns, gradients): copied from 06-dashboard.js
    (from "var BGPRE=" to the end of bgCss) and 04-page.js (rgba), and checked to run on their own */

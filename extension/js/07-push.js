@@ -2539,7 +2539,7 @@ try{
   function xeBase(sub){return XE.cur[sub]?Promise.resolve(XE.cur[sub]):xeFetch(sub).then(function(b){XE.cur[sub]=b;return b;});}
   function xeSame(a,b){var k;for(k in a){if(a[k]!==b[k])return false;}return true;}
   function xeMerged(sub){var b=XE.cur[sub], s=XE.stage[sub]||{}, o={}, k;for(k in b)o[k]=(k in s)?s[k]:b[k];return o;}
-  function xeEditCall(sub,v){return http('POST','/api/editmapobject.htm',{subid:sub,id:mapId(),top:v.top,left:v.left,width:v.width,height:v.height,zindex:v.z,htmlbefore_:qfix(v.before),htmlafter_:qfix(v.after),ElementLink:v.link});}
+  function xeEditCall(sub,v){return http('POST','/api/editmapobject.htm',{subid:sub,id:mapId(),top:v.top,left:v.left,width:v.width,height:v.height,zindex:v.z,htmlbefore_:qfix(DASHAPI.feedFill?DASHAPI.feedFill(v.before):v.before),htmlafter_:qfix(v.after),ElementLink:v.link});}
   function xeHist(){try{var a=JSON.parse(localStorage.getItem(CFG.keys.mapEdits)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
   function xeSaveHist(a){try{localStorage.setItem(CFG.keys.mapEdits,JSON.stringify(a.slice(-20)));return true;}catch(e){S.storeFail=true;return false;}}
   function xeLast(){var h=xeHist(),i;for(i=h.length-1;i>=0;i--){if(sameTarget(h[i]))return h[i];}return null;}

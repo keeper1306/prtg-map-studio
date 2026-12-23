@@ -804,7 +804,61 @@ try{
       return (c&&typeof c==='object'&&!Array.isArray(c))?c:null;
     }
     /* as the file's own Save for everyone writes it (common/save.js, cfgTag): lines of 200, the settings first, the rest kept */
-    function tplTag(c){var s=encodeURIComponent(JSON.stringify(c||{})), o=[], i;for(i=0;i<s.length;i+=200)o.push(s.slice(i,i+200));return '<i class="mst-cfg" data-c="'+o.join('\n')+'"></i>';}
+    function tplTag(c){var s=encodeURIComponent(JSON.stringify(c||{})).replace(/'/g,'%27') /* 3.6.0: PRTG turns the " around it into ', and a ' inside then cut the settings off */, o=[], i;for(i=0;i<s.length;i+=200)o.push(s.slice(i,i+200));return '<i class="mst-cfg" data-c="'+o.join('\n')+'"></i>';}
+    /* 3.6.0: a public link gets no data from PRTG after the page itself (401), so each Table item carries the query for its own rows in
+       its HTML Before: PRTG fills it in while it builds the public page, and the object's code draws the rows from it. Signed in (no mapid
+       in the address) it stays empty. The values are written out in full: PRTG fills a variable into the first of several filters only,
+       cuts a value at a space, and reads values as URL text. The Table object gets this code from here (tools/build.js) */
+    var MSTFEEDRE=/\s*<template class=["']mst-feed["'][^>]*>[\s\S]*?<\/template>/gi;
+    function mstFeedCfg(cfg){
+      var D={top:'t1',cols:['status','device','sensor','group','message','lastvalue','minigraph','downtimesince','uptime'],sortBy:'status',sortDir:'asc',count:10,
+        statuses:[],mapTags:true,reqTag:'',nameHas:'',onlyValue:false,onlyFav:false,infoheader:true}, c={}, k, same=true;
+      for(k in D){c[k]=(cfg&&cfg[k]!=null)?cfg[k]:D[k];if(JSON.stringify(c[k])!==JSON.stringify(D[k]))same=false;}
+      c.same=same;return c;
+    }
+    function mstFeedKey(cfg,mt){
+      var c=mstFeedCfg(cfg), s=JSON.stringify(c)+(c.mapTags?'|'+(mt||'*'):''), h=5381, i;
+      if(c.same)return '';
+      for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
+      return 'f'+h.toString(36);
+    }
+    function mstFeed(cfg,id,mt){
+      var c=mstFeedCfg(cfg), key=mstFeedKey(cfg,mt), n=parseInt(id,10), dir=c.sortDir==='desc'?'-':'', cnt=parseInt(c.count,10)||50, f='', req, top, end;
+      var CODES={up:[3],warning:[4],down:[5],downack:[13],downpartial:[14],unusual:[10],paused:[7,8,9,12],unknown:[1,2,0]};
+      if(!key||!(n>=0))return '';
+      mt=mt||'*';
+      function e(v){return encodeURIComponent(String(v)).replace(/'/g,'%27');}
+      function a(k,v){return ' '+k+"='"+e(v)+"'";}
+      function sw(v,no,yes){return "<#if value='@mstpb' is='' then='"+no+"' else='"+yes+"' varexpand='value' var='"+v+"'>\n";}
+      (c.statuses||[]).forEach(function(s){(CODES[s]||[]).forEach(function(x){f+=a('filter_status',x);});});
+      req=String(c.reqTag||'').split(/\s+/).filter(Boolean);
+      if(!req.length){if(c.mapTags&&mt!=='*')f+=a('filter_tags','@tag('+mt+')');}
+      else req.forEach(function(t){f+=a('filter_tags',c.mapTags?'@tag('+mt+' +'+t+')':'@tag('+t+')');});
+      if(c.nameHas)f+=a('filter_name','@sub('+c.nameHas+')');
+      if(c.onlyValue)f+=a('filter_lastvalue','@ntxt()');
+      if(c.onlyFav)f+=a('filter_favorite','1');
+      top=/^t\d+$/.test(c.top||'')?c.top.slice(1):'1';
+      end=" count='"+cnt+"' links='false' sortable='false' refreshable='false' varexpand='id,content'>\n";
+      return "<template class='mst-feed' data-k='"+key+"' data-id='"+n+"' data-mt='"+e(mt)+"'>\n<#inserturlparam parameter='mapid' var='mstpb'>\n"+
+        sw('mstfi','0',String(n))+sw('mstfs','topdata','sensors')+sw('mstfc','topdata','channels')+
+        "<#table tableid='mstf1' id='@mstfi' content='@mstfs'"+a('columns',c.cols.join(',')).replace(/%2C/g,',')+a('sortby',dir+c.sortBy)+" infoheader='"+(c.infoheader?'true':'false')+"' tabletitle='Sensors'\n"+f+end+
+        "<#table tableid='mstf2' id='@mstfi' content='@mstfc' columns='name,lastvalue_' sortby='"+dir+(c.sortBy==='lastvalue'?'lastvalue':'name')+"' tabletitle='Channels'\n"+end+
+        (c.top==='off'?'':"<#table tableid='mstf3' id='@mstfi' content='topdata' _subid='"+top+"' topnumber='live' columns='position,value_' sortby='-value_2V' tabletitle='Top'\n"+end)+
+        '</template>';
+    }
+    /* end of the Table's query */
+    /* the query put right after the settings of a Table item (html: its HTML Before) */
+    function feedPut(html,cfg,id,mt){
+      var h=String(html||'').replace(MSTFEEDRE,''), f=mstFeed(cfg,id,mt);
+      return f?h.replace(TPLRE,function(m){return m.replace(/\s+$/,'')+f+'\n';}):h;
+    }
+    /* an item's HTML Before read back from PRTG has the query already filled in (empty): made again before it is written back */
+    DASHAPI.feedFill=function(html){
+      var m=/<template class=["']mst-feed["'][^>]*data-id=["'](\d+)["'][^>]*data-mt=["']([^"']*)["']/i.exec(String(html||'')), c=m&&tplCfgOf(html), mt='*';
+      if(!c)return html;
+      try{mt=decodeURIComponent(m[2]);}catch(e){}
+      return feedPut(html,c,m[1],mt);
+    };
     function tplSync(it){
       var rest=String(it.p.before||'').replace(TPLRE,'').replace(/^\s+/,''), has=Object.keys(it.p.cfg||{}).length>0;
       it.p.before=(has?tplTag(it.p.cfg):'')+(has&&rest?'\n':'')+rest;
@@ -5178,6 +5232,7 @@ try{
           links.push('https://fonts.googleapis.com/css2?family='+k.replace(/ /g,'+')+':wght@'+ws.join(';')+'&display=swap');
         });
         var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,'').split(UNDERLAYER).join(''):h),fonts:links};
+        if(isTpl(it)&&it.p.tpl==='table')rec.html=feedPut(rec.html,it.p.cfg,(it.p.target&&it.p.target.id)||0,'*');   /* 3.6.0: its rows on a public link */
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */

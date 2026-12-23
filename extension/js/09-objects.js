@@ -5063,7 +5063,7 @@ try{
       label:S.kind==='fence'?'words':'none',words:S.kind==='fence'?'CONTAINMENT BREACH':'',anim:true,edge:true};
   }
   /* the encoded settings are cut into lines of 200 (a very long line stops PRTG filling in a file's tags; the runtime drops the line breaks) */
-  function fenceItemBefore(f){var e=encodeURIComponent(JSON.stringify(fenceItemCfg(f))), o=[], i;for(i=0;i<e.length;i+=200)o.push(e.slice(i,i+200));return '<i class="msf-cfg" style="display:none" data-c="'+o.join('\n')+'"></i>';}
+  function fenceItemBefore(f){var e=encodeURIComponent(JSON.stringify(fenceItemCfg(f))).replace(/'/g,'%27'), o=[], i;for(i=0;i<e.length;i+=200)o.push(e.slice(i,i+200));return '<i class="msf-cfg" style="display:none" data-c="'+o.join('\n')+'"></i>';}
   function fenceItemFromBefore(h){
     var m=/class=["']msf-cfg["'][^>]*data-c=(["'])([^"']*)\1/.exec(String(h||''));if(!m)return null;   /* PRTG stores HTML Before with single quotes */
     var c;try{c=JSON.parse(decodeURIComponent(m[2].replace(/\s+/g,'')));}catch(e){return null;}
@@ -9910,7 +9910,7 @@ try{
     if(f.csz==='s'||f.csz==='l')o.csz=f.csz;
   }
   function mdItemBefore(f){
-    var e=encodeURIComponent(JSON.stringify(mdItemCfg(f))), o=[], i;
+    var e=encodeURIComponent(JSON.stringify(mdItemCfg(f))).replace(/'/g,'%27'), o=[], i;
     for(i=0;i<e.length;i+=200)o.push(e.slice(i,i+200));
     return '<i class="msd-cfg" style="display:none" data-c="'+o.join('\n')+'"></i>';
   }
