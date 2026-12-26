@@ -36,7 +36,12 @@ function tableHtml(q){
 const FEEDQ=[];
 function feedEval(before,pub){
   return String(before||'').replace(/(<template class=["']mst-feed["'][^>]*>)([\s\S]*?)<\/template>/,(m,open,inner)=>{
-    if(!pub)return open+'</template>';
+    if(!pub)return open+(/output='json'/.test(inner)?'<!--{}-->':'')+'</template>';
+    if(/output='json'/.test(inner)){   /* 3.7.0: the Graph's bars */
+      const q=new URLSearchParams();for(const y of /<#table([\s\S]*?)>-->/.exec(inner)[1].matchAll(/(\w+)='([^']*)'/g))q.append(y[1],decodeURIComponent(y[2]));
+      FEEDQ.push(q);const st=q.getAll('filter_status');
+      return open+'<!--'+(/else='channels'/.test(inner)?tableJson("content='channels'"):JSON.stringify({sensors:SENS.filter(s=>st.includes(String(s.status_raw)))}))+'--></template>';
+    }
     const out=[...inner.matchAll(/<#table([^>]*)>/g)].map(x=>{
       const q=new URLSearchParams();for(const y of x[1].matchAll(/(\w+)='([^']*)'/g))q.append(y[1],decodeURIComponent(y[2]));
       FEEDQ.push(q);if(q.get('tableid')!=='mstf1')return '';
@@ -117,6 +122,7 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     if(u.pathname==='/controls/table.htm'){if(pub)return r.fulfill({status:401,body:'no'});if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));return r.fulfill({contentType:'text/html',body:'<div class="prtg-plugin">'+tableHtml(u.searchParams)+'</div>'});}
     if(u.pathname==='/api/table.json'){
       SITEQ.push(u.search);
+      if(SITE.anon)return r.fulfill({status:401,body:'no'});
       if(SITE.fail&&u.searchParams.get('id')===SITE.fail)return r.fulfill({status:500,body:'no'});
       if(SITE.slow&&u.searchParams.get('id')===SITE.slow)await new Promise(ok=>setTimeout(ok,1500));   /* 2.31.2: a site PRTG is slow to answer */
       /* 3.4.0: Status counts by tag: devices with a tag (switch: two, core: one of the same, anything else: none) */
@@ -444,6 +450,26 @@ function reset(before){store={left:40,top:60,width:+(/initialwidth="(\d+)"/.exec
     const oth=await rowsNow();
     check('Table on a public link: a query for other settings is not used',oth.mini===0&&oth.rows.join()==='Sensor 1,Sensor 2,Sensor 7',oth);
     reset();
+  }
+  /* 3.7.0: a Graph's Top list on a public link, where PRTG gives a visitor no data after the page (401): drawn from the item's own query */
+  if(TYPE==='graph'){
+    const tag=c=>"<i class='mst-cfg' data-c='"+encodeURIComponent(JSON.stringify(c))+"'></i>", top={kind:'bars',bsrc:'sensors',bmax:3,blab:'device',stag:'core'};
+    const bars=()=>frame().evaluate(()=>{const r=document.getElementById('mapitem_7');return {names:[...r.querySelectorAll('.brow1 .blab')].map(x=>x.textContent),msg:(r.querySelector('.gmsg')||{}).textContent||''};});
+    SENS.forEach((s,i)=>{s.tags=i%2?'core x':'edge';});
+    reset(tag(top)+"<template class='mst-feed' data-k='gold' data-id='50' data-mt='*'><!--{}--></template><b class='keep'>Hello</b>");
+    await p.goto('http://prtg.test/mapshow.htm?id=2252');await p.waitForTimeout(700);
+    await frame().hover('#mapitem_7');await frame().click('#mapitem_7 .mst-gear');await p.waitForTimeout(300);
+    await openMenu('Looks');await inBar("var b=[].find.call(sh.querySelectorAll('.lk'),function(x){return !x.classList.contains('on');});b.click();");await p.waitForTimeout(1800);
+    const hb=store.htmlbefore, nf=(hb.match(/<template class=.mst-feed/g)||[]).length, inn=await bars();
+    check('Graph: saving with the gear writes one query for public links, and keeps the rest; signed in it asks PRTG as before',nf===1&&/data-id='50'/.test(hb)&&!/gold/.test(hb)&&/%40tag\(core\)/.test(hb)&&/keep/.test(hb)&&Math.max(...hb.split('\n').map(l=>l.length))<900&&inn.names.join()==='device-7,device-5,device-3',{nf,inn,hb:hb.slice(0,900)});
+    SITE.anon=true;FEEDQ.length=0;const e1=errs.length;
+    await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(900);
+    const own=await bars();
+    check('Graph on a public link: the Top list shows the same bars ('+own.names.join(', ')+')',own.names.join()===inn.names.join()&&FEEDQ[0]&&FEEDQ[0].get('sortby')==='-lastvalue',{own,q:String(FEEDQ[0])});
+    store.htmlbefore=hb.replace(/data-k='[^']*'/,"data-k='gx'");await p.goto('http://prtg.test/public/mapshow.htm?id=2252');await p.waitForTimeout(900);
+    const oth=await bars();
+    check('Graph on a public link: a query for other sensors is not used',!oth.names.length&&oth.msg==='No data',oth);
+    errs.length=e1;SITE.anon=false;reset();
   }
   /* 9: Map Designer and hover preview: drawn, no gear */
   reset();mode='designer';

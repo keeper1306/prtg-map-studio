@@ -2368,6 +2368,7 @@ try{
     }
     function getJ(path,params){
       var q=[],k,pre;
+      if(C.own)return Promise.resolve(C.own);   /* 3.7.0: a public link: the values came with the page */
       if(location.protocol==='about:')return ask(path,params);
       for(k in params)q.push(k+'='+encodeURIComponent(params[k]));
       pre=/^\/api\/v1\//.test(location.pathname)?'/api/v1':'';

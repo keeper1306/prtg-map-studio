@@ -36,6 +36,16 @@ function feedCode(){
   if(t[0]!==''||!/filter_status='5'/.test(t[1])||!/then='0' else='40'/.test(t[1]))throw new Error('table: the copied query code does not run on its own');
   return "  /* ---- the public link's query, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n"+code;
 }
+/* 3.7.0: the same for the Graph's bars */
+function barsCode(){
+  const src=readText(path.join(DIR,'..','..','extension','js','06-dashboard.js'));
+  const a=src.indexOf('    function mstBarsWho('), b=src.indexOf("    /* end of the bars' query */",a);
+  if(a<0||b<0)throw new Error('graph: the query code was not found in 06-dashboard.js');
+  const code=src.slice(a,b);
+  const t=new Function(code+'return [mstBars({},0),mstBars({kind:"bars",bsrc:"sensors",sname:"CPU"},40)];')();
+  if(t[0]!==''||!/filter_name='%40sub\(cpu\)'/.test(t[1])||!/then='0' else='40'/.test(t[1]))throw new Error('graph: the copied query code does not run on its own');
+  return "  /* ---- the public link's query, copied from extension/js/06-dashboard.js by tools/build.js ---- */\n"+code;
+}
 /* 1.25.0: the Background object offers Map Studio's own backgrounds (colours, patterns, gradients): copied from 06-dashboard.js
    (from "var BGPRE=" to the end of bgCss) and 04-page.js (rgba), and checked to run on their own */
 function bgCode(){
@@ -188,7 +198,7 @@ function buildKit(t){
   const spec=JSON.stringify(T.spec);
   let js=prelude(T.pfx,T.noun)+kitSource(k,T,T.mstype)+
     '  var M0='+JSON.stringify(M0,null,1).replace(/\n\s*/g,'\n   ')+';\n  var BASECLS='+JSON.stringify(BASECLS)+';\n  var SPEC='+spec+';\n  var LOOKNAMES='+JSON.stringify(looks)+';\n'+
-    common('core','kit')+(T.extra?read('types/'+t+'/'+T.extra):'')+common('save','sizer','bar','kitbar')+
+    common('core','kit')+(t==='graph'?barsCode():'')+(T.extra?read('types/'+t+'/'+T.extra):'')+common('save','sizer','bar','kitbar')+
     /* 2.19.0: the types that follow the Site picker (and list the sensors behind a number when T.site is 'drill') */
     (T.site?'  var DRILLON='+(T.site==='drill')+';\n'+(T.site==='sensor'?'  var SITESENS=true;\n':'')+(T.site==='device'?'  var SITEDEV=true;\n':'')+common('site'):'')+read('types/'+t+'/menus.js')+common('tail');
   js=finish(js);

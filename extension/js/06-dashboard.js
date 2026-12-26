@@ -847,9 +847,36 @@ try{
         '</template>';
     }
     /* end of the Table's query */
-    /* the query put right after the settings of a Table item (html: its HTML Before) */
-    function feedPut(html,cfg,id,mt){
-      var h=String(html||'').replace(MSTFEEDRE,''), f=mstFeed(cfg,id,mt);
+    /* 3.7.0: the same for a Graph with bars of the sensors' current values (Top lists) or of a sensor's channels: the values as JSON in a
+       comment, which the object's code draws from. The states come first: with them PRTG answers about 20 times faster (measured on 26.4),
+       and a sensor in no known state has no value. PRTG sorts by value and sends 100 at most; the Graph sorts and cuts them itself. */
+    function mstBarsWho(v){return String(v==null?'':v).replace(/[<>"]/g,'').toLowerCase().split(',').map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);}
+    function mstBarsKey(src,names,tags,low){
+      var s=src==='channels'?'channels':(src==='sensors'?JSON.stringify([mstBarsWho(names),mstBarsWho(String(tags||'').replace(/\s+/g,',')),!!low]):''), h=5381, i;
+      if(!s)return '';
+      for(i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
+      return 'g'+h.toString(36);
+    }
+    function mstBars(cfg,id){
+      var c=cfg||{}, src=c.kind==='bars'?c.bsrc:'', low=c.bord==='low', key=mstBarsKey(src,c.sname,c.stag,low), n=parseInt(id,10), f='', q;
+      if(!key||!(n>=0))return '';
+      function a(k,v){return ' '+k+"='"+encodeURIComponent(v).replace(/'/g,'%27')+"'";}
+      function sw(v,no,yes){return "<#if value='@mstpb' is='' then='"+no+"' else='"+yes+"' varexpand='value' var='"+v+"'>\n";}
+      if(src==='channels')q=" columns='name,lastvalue' count='100'";
+      else{
+        [3,4,5,10,13,14,7,8,9,11,12].forEach(function(x){f+=a('filter_status',String(x));});f+='\n';
+        /* a bracket would end the filter early: the longest part without one, the Graph checks the whole name itself */
+        mstBarsWho(c.sname).forEach(function(x){x=x.split(/[()]/).sort(function(p,r){return r.length-p.length;})[0].trim();if(x)f+=a('filter_name','@sub('+x+')');});
+        mstBarsWho(String(c.stag||'').replace(/\s+/g,',')).forEach(function(x){if(!/[()]/.test(x))f+=a('filter_tags','@tag('+x+')');});
+        q=" columns='sensor,device,lastvalue,status"+(mstBarsWho(c.stag).length?',tags':'')+"' sortby='"+(low?'':'-')+"lastvalue' count='100' filter_lastvalue='%40ntxt()'\n"+f;
+      }
+      return "<template class='mst-feed' data-k='"+key+"' data-id='"+n+"' data-mt='*'>\n<#inserturlparam parameter='mapid' var='mstpb'>\n"+sw('mstfi','0',String(n))+sw('mstfs','topdata',src)+
+        "<!--<#table id='@mstfi' content='@mstfs' output='json'"+q+" varexpand='id,content'>--></template>";
+    }
+    /* end of the bars' query */
+    /* the query put right after the settings of a Table or Graph item (html: its HTML Before) */
+    function feedPut(html,t,cfg,id,mt){
+      var h=String(html||'').replace(MSTFEEDRE,''), f=t==='graph'?mstBars(cfg,id):mstFeed(cfg,id,mt);
       return f?h.replace(TPLRE,function(m){return m.replace(/\s+$/,'')+f+'\n';}):h;
     }
     /* an item's HTML Before read back from PRTG has the query already filled in (empty): made again before it is written back */
@@ -857,7 +884,7 @@ try{
       var m=/<template class=["']mst-feed["'][^>]*data-id=["'](\d+)["'][^>]*data-mt=["']([^"']*)["']/i.exec(String(html||'')), c=m&&tplCfgOf(html), mt='*';
       if(!c)return html;
       try{mt=decodeURIComponent(m[2]);}catch(e){}
-      return feedPut(html,c,m[1],mt);
+      return feedPut(html,/data-k=["']g/.test(m[0])?'graph':'table',c,m[1],mt);
     };
     function tplSync(it){
       var rest=String(it.p.before||'').replace(TPLRE,'').replace(/^\s+/,''), has=Object.keys(it.p.cfg||{}).length>0;
@@ -5232,7 +5259,7 @@ try{
           links.push('https://fonts.googleapis.com/css2?family='+k.replace(/ /g,'+')+':wght@'+ws.join(';')+'&display=swap');
         });
         var rec={id:it.id,type:it.type,name:itemName(it),left:Math.round(it.x),top:Math.round(it.y),width:Math.round(it.w),height:Math.round(it.h),html:(it.type==='prtgobj'?String(it.p.before||'').replace(STANDRE,'').split(UNDERLAYER).join(''):h),fonts:links};
-        if(isTpl(it)&&it.p.tpl==='table')rec.html=feedPut(rec.html,it.p.cfg,(it.p.target&&it.p.target.id)||0,'*');   /* 3.6.0: its rows on a public link */
+        if(isTpl(it)&&(it.p.tpl==='table'||it.p.tpl==='graph'))rec.html=feedPut(rec.html,it.p.tpl,it.p.cfg,(it.p.target&&it.p.target.id)||0,'*');   /* 3.6.0: its rows on a public link; 3.7.0: a Graph's bars */
         if(isStandIn(it))rec.html=STANDTAG+rec.html;
         if(it.type==='prtgobj'){rec.after=String(it.p.after||'');rec.link=String(it.p.elink||'');}
         if(it.type==='frame'&&it.p.mapBg)rec.html=BGLAYER+h;   /* 2.23.4: under PRTG's lines, not over them */

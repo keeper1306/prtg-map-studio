@@ -496,6 +496,15 @@ async function waitForServer() {
     check('3.6.0: a Table is published with the query for its rows on a public link, once, for its own object; a default one without',
       (feed.h.match(/mst-feed/g) || []).length === 1 && /data-id='3001'/.test(feed.h) && /then='0' else='3001'/.test(feed.h) && /filter_status='5' filter_status='4'/.test(feed.h) &&
       feed.h.includes("filter_tags='%40tag(*%20%2Bcore)' filter_tags='%40tag(*%20%2Bedge)'") && feed.h.includes("filter_name='%40sub(O%27Neil%20M%C3%A1laga)'") && /sortby='-downtimesince'/.test(feed.h) && /<b>rest<\/b>/.test(feed.h) && !/mst-feed/.test(feed.plain), feed);
+    const gfeed = await page.evaluate(() => {
+      const mk = (cfg) => ({ x: 10, y: 10, w: 300, h: 200, z: 5, cat: 'Map Studio', name: 'Map Studio Graph', value: 'map-studio-object-graph.htm', target: { id: 3001, name: 'Group' }, before: "<i class='mst-cfg' data-c='" + encodeURIComponent(JSON.stringify(cfg)).replace(/'/g, '%27') + "'></i>" });
+      const ids = DASHAPI.addCopies([mk({ kind: 'bars', bsrc: 'sensors', sname: 'Port (443), CPU', stag: 'core edge', bord: 'low' }), mk({ kind: 'bars', bsrc: 'channels' }), mk({ kind: 'sensor', period: 0 })]);
+      const all = DASHAPI.pushItems(), h = ids.map((id) => all.find((x) => x.id === id).html);
+      return { h, again: h.slice(0, 2).every((x) => DASHAPI.feedFill(x.replace(/<!--[\s\S]*?-->/, '<!--{}-->')) === x) };
+    });
+    check('3.7.0: a Graph with bars is published with the query for its values on a public link; a sensor’s history without',
+      /data-id='3001'/.test(gfeed.h[0]) && gfeed.h[0].includes("filter_name='%40sub(port)' filter_name='%40sub(cpu)' filter_tags='%40tag(core)' filter_tags='%40tag(edge)'") && /sortby='lastvalue'/.test(gfeed.h[0]) &&
+      /else='channels'/.test(gfeed.h[1]) && !/filter_/.test(gfeed.h[1]) && !/mst-feed/.test(gfeed.h[2]) && gfeed.again, gfeed);
     check('3.6.0: an item read back from PRTG gets the query again before it is written', feed.again && feed.other === '<b>x</b>', feed);
     check('3.6.0: an apostrophe in a title does not cut an object’s settings off (PRTG turns the quotes around them into apostrophes)', feed.apos && feed.apos.title === "Today's list", feed.apos);
     check('object with its own bar: a copied map brings its look back', tplCopy && tplCopy.tpl === 'graph' && tplCopy.cfg && tplCopy.cfg.kind === 'bars', tplCopy);

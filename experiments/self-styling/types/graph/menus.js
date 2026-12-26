@@ -44,3 +44,7 @@
       U.pfRange(pop,'Most sensors shown','lmax',1,60,'');showWhen(U,pop.lastChild,function(e){var k=grShowNow(e);return k==='multi'||k==='each';});
     },'shotsw');
   }
+  /* 3.7.0: Save for everyone writes the item's query for public links behind its settings (common/save.js, cfgTag), in place of the one before */
+  var cfgTag0=cfgTag;
+  cfgTag=function(c){return cfgTag0(c).replace(/data-c="[^"]*"/,function(m){return m.replace(/'/g,'%27');})+mstBars(eff(clean(c)),root.getAttribute('objectid'));};
+  CFGRE=new RegExp(CFGRE.source+'(?:\\s*<template class=["\']mst-feed["\'][^>]*>[\\s\\S]*?<\\/template>)?','i');

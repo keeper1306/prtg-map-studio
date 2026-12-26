@@ -929,6 +929,7 @@ window.__MSK["graph"]=function(ITEMID,ED){
     }
     function getJ(path,params){
       var q=[],k,pre;
+      if(C.own)return Promise.resolve(C.own);   /* 3.7.0: a public link: the values came with the page */
       if(location.protocol==='about:')return ask(path,params);
       for(k in params)q.push(k+'='+encodeURIComponent(params[k]));
       pre=/^\/api\/v1\//.test(location.pathname)?'/api/v1':'';
@@ -1602,6 +1603,30 @@ function hex(v){
   }
   function apply(d){kitApply(modelOf(eff(clean(d))));previewHeight();}
 
+  /* ---- the public link's query, copied from extension/js/06-dashboard.js by tools/build.js ---- */
+    function mstBarsWho(v){return String(v==null?'':v).replace(/[<>"]/g,'').toLowerCase().split(',').map(function(x){return x.replace(/\s+/g,' ').trim();}).filter(Boolean);}
+    function mstBarsKey(src,names,tags,low){
+      var s=src==='channels'?'channels':(src==='sensors'?JSON.stringify([mstBarsWho(names),mstBarsWho(String(tags||'').replace(/\s+/g,',')),!!low]):''), h=5381, i;
+      if(!s)return '';
+      for(i=0;i< s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;
+      return 'g'+h.toString(36);
+    }
+    function mstBars(cfg,id){
+      var c=cfg||{}, src=c.kind==='bars'?c.bsrc:'', low=c.bord==='low', key=mstBarsKey(src,c.sname,c.stag,low), n=parseInt(id,10), f='', q;
+      if(!key||!(n>=0))return '';
+      function a(k,v){return ' '+k+"='"+encodeURIComponent(v).replace(/'/g,'%27')+"'";}
+      function sw(v,no,yes){return "<\u0023if value='@mstpb' is='' then='"+no+"' else='"+yes+"' varexpand='value' var='"+v+"'>\n";}
+      if(src==='channels')q=" columns='name,lastvalue' count='100'";
+      else{
+        [3,4,5,10,13,14,7,8,9,11,12].forEach(function(x){f+=a('filter_status',String(x));});f+='\n';
+        /* a bracket would end the filter early: the longest part without one, the Graph checks the whole name itself */
+        mstBarsWho(c.sname).forEach(function(x){x=x.split(/[()]/).sort(function(p,r){return r.length-p.length;})[0].trim();if(x)f+=a('filter_name','@sub('+x+')');});
+        mstBarsWho(String(c.stag||'').replace(/\s+/g,',')).forEach(function(x){if(!/[()]/.test(x))f+=a('filter_tags','@tag('+x+')');});
+        q=" columns='sensor,device,lastvalue,status"+(mstBarsWho(c.stag).length?',tags':'')+"' sortby='"+(low?'':'-')+"lastvalue' count='100' filter_lastvalue='%40ntxt()'\n"+f;
+      }
+      return "<template class='mst-feed' data-k='"+key+"' data-id='"+n+"' data-mt='*'>\n<\u0023inserturlparam parameter='mapid' var='mstpb'>\n"+sw('mstfi','0',String(n))+sw('mstfs','topdata',src)+
+        "<!--<\u0023table id='@mstfi' content='@mstfs' output='json'"+q+" varexpand='id,content'>--></template>";
+    }
   /* ---------- the graph's drawing code: a sensor's history is graphRuntime(root,C); "each sensor" is listRuntime(root,C,draw) with
      graphRuntime as its drawer; "all in one chart" is graphRuntime(root,C,multiSrc(root,C)). The bars are an ordinary runtime. ---------- */
   RT.__list=function(r,c){RT.listRuntime(r,c,RT.graphRuntime);};
@@ -1616,6 +1641,16 @@ function hex(v){
   }
   /* PRTG's own title for "each sensor" ("Graphs of X (period)") needs PRTG's tags: here it is the object's name */
   function modelTweak(m){if(m.titleMode==='stock')m.titleMode='object';}
+  /* 3.7.0: on a public link PRTG gives no data after the page has loaded: the bars are drawn from the values that came with the page, in the
+     item's own query (mstBars). Without one for these settings they ask PRTG, as before. */
+  function ownBars(c){
+    var f=root.querySelector('template.mst-feed'), k=f&&f.getAttribute('data-k'), n, j=null;
+    if(!k||!isPublic()||k!==mstBarsKey(c.src,c.names,c.st,c.ord==='low'))return null;
+    for(n=f.content.firstChild;n&&!j;n=n.nextSibling)if(n.nodeType===8)try{j=JSON.parse(n.data);}catch(e){}
+    return (j&&(j.sensors||j.channels))?j:null;
+  }
+  var bars0=RT.barsRuntime;
+  RT.barsRuntime=function(r,c){var o=ownBars(c);if(o)c.own=o;bars0(r,c);};
   /* ---------- saving the look into the map item (PRTG keeps it in the item's HTML Before) ---------- */
   function api(path,opt){
     opt=opt||{};opt.credentials='same-origin';
@@ -2875,6 +2910,10 @@ function hex(v){
       U.pfRange(pop,'Most sensors shown','lmax',1,60,'');showWhen(U,pop.lastChild,function(e){var k=grShowNow(e);return k==='multi'||k==='each';});
     },'shotsw');
   }
+  /* 3.7.0: Save for everyone writes the item's query for public links behind its settings (common/save.js, cfgTag), in place of the one before */
+  var cfgTag0=cfgTag;
+  cfgTag=function(c){return cfgTag0(c).replace(/data-c="[^"]*"/,function(m){return m.replace(/'/g,'%27');})+mstBars(eff(clean(c)),root.getAttribute('objectid'));};
+  CFGRE=new RegExp(CFGRE.source+'(?:\\s*<template class=["\']mst-feed["\'][^>]*>[\\s\\S]*?<\\/template>)?','i');
   /* ---------- start: draw with the saved settings, then the gear (not in PRTG's hover preview) ---------- */
   /* in Map Studio's Map designer (see openBar): only the docked bar, nothing drawn */
   if(typeof ED==='object'&&ED){ED.cfg=clean(ED.cfg);return openBar(ED);}

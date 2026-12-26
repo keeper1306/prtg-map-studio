@@ -12,3 +12,13 @@
   }
   /* PRTG's own title for "each sensor" ("Graphs of X (period)") needs PRTG's tags: here it is the object's name */
   function modelTweak(m){if(m.titleMode==='stock')m.titleMode='object';}
+  /* 3.7.0: on a public link PRTG gives no data after the page has loaded: the bars are drawn from the values that came with the page, in the
+     item's own query (mstBars). Without one for these settings they ask PRTG, as before. */
+  function ownBars(c){
+    var f=root.querySelector('template.mst-feed'), k=f&&f.getAttribute('data-k'), n, j=null;
+    if(!k||!isPublic()||k!==mstBarsKey(c.src,c.names,c.st,c.ord==='low'))return null;
+    for(n=f.content.firstChild;n&&!j;n=n.nextSibling)if(n.nodeType===8)try{j=JSON.parse(n.data);}catch(e){}
+    return (j&&(j.sensors||j.channels))?j:null;
+  }
+  var bars0=RT.barsRuntime;
+  RT.barsRuntime=function(r,c){var o=ownBars(c);if(o)c.own=o;bars0(r,c);};
