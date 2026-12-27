@@ -1370,13 +1370,16 @@ try{
     return '';
   }
   function exParse(html){
-    var d=new DOMParser().parseFromString(html,'text/html'), els=d.querySelectorAll('.map_object[subid]'), heads=exHeaders(html), out=[], seen={}, i, el, sub, st, hd, it;
+    var d=new DOMParser().parseFromString(html,'text/html'), els=d.querySelectorAll('.map_object[subid]'), heads=exHeaders(html), out=[], seen={}, i, el, sub, st, hd, it, tl;
     function num(k){var r=new RegExp('(?:^|;)\\s*'+k+'\\s*:\\s*(-?[\\d.]+)').exec(st);return r?parseFloat(r[1]):null;}
     for(i=0;i<els.length;i++){
       el=els[i];sub=el.getAttribute('subid');
       if(!sub||seen[sub])continue;
       seen[sub]=1;st=el.getAttribute('style')||'';hd=heads[sub]||null;
       it={subid:sub,outer:el.outerHTML,target:parseInt(el.getAttribute('objectid'),10)||0,cls:String(el.className),left:num('left'),top:num('top'),width:num('width'),height:num('height'),z:num('z-index'),cat:hd?hd.cat:'',name:hd?hd.name:'',html:el.innerHTML};
+      /* 3.7.1: most of Map Studio's objects have their code behind their box, not in it: without it a loaded map showed them empty */
+      it.tail='';for(tl=el.nextElementSibling;tl&&!tl.matches('.map_object');tl=tl.nextElementSibling)if(tl.tagName==='SCRIPT')it.tail+=tl.outerHTML;
+      it.own=/<script\b[^>]*\bsrc="\/javascript\/mapstudio\/obj\/ms-[a-z]+-[0-9a-f]{10}\.js"/.test(it.outer+it.tail);
       it.summary=exSummary(it,el);
       out.push(it);
     }
@@ -2211,13 +2214,25 @@ try{
       EX.libs=out.join('');EX.libsFor=origin;
     },function(){EX.libs='';EX.libsFor=origin;});
   }
-  function exWantsScripts(it){return $('exscr').checked&&(!it||it.cat!=='Custom HTML');}
+  /* 3.7.1: Map Studio's own objects always run their code (as on the canvas): without it they show only their defaults ("Text", "Root") */
+  function exWantsScripts(it){return !!(it&&it.own)||($('exscr').checked&&(!it||it.cat!=='Custom HTML'));}
+  /* 3.7.1: a Table asks PRTG for its own rows on the map; a preview frame cannot, so they are read here and put in */
+  function exRows(){
+    return Promise.all(EX.items.filter(function(it){return it.own&&/\bms-table-/.test(it.outer+it.tail);}).map(function(it){
+      var d=new DOMParser().parseFromString(it.outer,'text/html'), w=d.querySelector('.ms-sens .table-wrapper'), u=w?DASHAPI.tableUrl(it.html,it.target,w.getAttribute('refreshurl')):'';
+      if(!u)return null;
+      return http('GET',u,{}).then(function(t){
+        var n=new DOMParser().parseFromString(t,'text/html').querySelector('.table-wrapper');
+        if(n){w.innerHTML=n.innerHTML;it.outer=d.querySelector('.map_object').outerHTML;}
+      },function(){});
+    }));
+  }
   function exDoc(it,w,h){
-    var origin=(base()||pageOrigin()||''), libs=exWantsScripts(it)?EX.libs:'';
+    var origin=(base()||pageOrigin()||''), run=exWantsScripts(it), libs=(run&&$('exscr').checked)?(EX.libs||''):'';
     return '<!DOCTYPE html><html><head><meta charset="utf-8"><base href="'+origin+'/">'+cssHead(origin)+''
-      +'<style>html,body,#mapshow,#mapshow .view,#mapview{margin:0;padding:0;background:transparent!important;box-shadow:none!important;border:0!important}html,body{overflow:hidden}#mapshow,#mapshow .view,#mapview,#mapview .map_object{overflow:visible!important}'
+      +'<style>html,body,#mapshow,#mapshow .view,#mapview{margin:0;padding:0;background:transparent!important;box-shadow:none!important;border:0!important}html,body{overflow:hidden}#mapshow,#mapshow .view,#mapview'+((it&&it.own)?'':',#mapview .map_object')+'{overflow:visible!important}'
       +'#mapview{position:relative;width:'+w+'px;height:'+h+'px}#mapview .map_object{position:absolute!important;left:0!important;top:0!important;margin:0!important;width:'+w+'px!important;height:'+h+'px!important}</style>'+EX.styles+libs
-      +'</head><body id="mainbody" data-theme="0" class="language_en"><div id="mapshow"><div class="view" style="position:static;overflow:visible"><div id="mapview">'+it.outer+'</div></div></div>'+(libs?pvInitScript('mapview'):'')+'</body></html>';
+      +'</head><body id="mainbody" data-theme="0" class="language_en"><div id="mapshow"><div class="view" style="position:static;overflow:visible"><div id="mapview">'+it.outer+(run?(it.tail||''):'')+'</div></div></div>'+(libs?pvInitScript('mapview'):'')+'</body></html>';
   }
   /* the gauge loader over the canvas while a map is read: from pressing Load until every item's preview frame has drawn (or 25 seconds have passed) */
   var EXL=null;
@@ -2343,7 +2358,7 @@ try{
       EX.items=exParse(o.body||'');EX.map=id;EX.bg='';EX.bgColor='';EX.lines='';
       m=/<svg\b[^>]*\bwidth="(\d+)px"/i.exec(o.body||'');n=/<svg\b[^>]*\bheight="(\d+)px"/i.exec(o.body||'');
       EX.mapW=m?parseInt(m[1],10):0;EX.mapH=n?parseInt(n[1],10):0;
-      var rendered=Promise.all([prtgCss(),EX.items.length&&$('exscr').checked?exLibs():null,exMapView(id).then(function(v){if(EX.map!==id)return;if(EX.bg&&EX.bg!==v.bg){try{URL.revokeObjectURL(EX.bg);}catch(e){}}EX.bg=v.bg;EX.bgColor=v.color;EX.lines=exLinks(v.conn);if(hex6(v.color))$('mapbgcolor').value=hex6(v.color);bgMsg('','');bgPreSync();},function(){EX.bg='';})]).then(function(){if(EX.map===id)exRender();});
+      var rendered=Promise.all([prtgCss(),EX.items.length&&$('exscr').checked?exLibs():null,exRows(),exMapView(id).then(function(v){if(EX.map!==id)return;if(EX.bg&&EX.bg!==v.bg){try{URL.revokeObjectURL(EX.bg);}catch(e){}}EX.bg=v.bg;EX.bgColor=v.color;EX.lines=exLinks(v.conn);if(hex6(v.color))$('mapbgcolor').value=hex6(v.color);bgMsg('','');bgPreSync();},function(){EX.bg='';})]).then(function(){if(EX.map===id)exRender();});
       var named=exNames().then(function(m){if(m===EX.map)exRender(true);});
       exlSettle(id,rendered,named);
       $('exsize').hidden=!(EX.mapW&&EX.mapH);

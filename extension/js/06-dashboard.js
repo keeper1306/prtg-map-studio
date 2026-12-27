@@ -886,6 +886,15 @@ try{
       try{mt=decodeURIComponent(m[2]);}catch(e){}
       return feedPut(html,/data-k=["']g/.test(m[0])?'graph':'table',c,m[1],mt);
     };
+    /* 3.7.1: the address of a published Table's own rows (its HTML with the settings in it, its object, PRTG's address for its rows): the same
+       query as on a public link. '' when it shows the file's own rows */
+    DASHAPI.tableUrl=function(html,id,orig){
+      var o=new URLSearchParams(String(orig||'').split('?')[1]||''), mt=/^@tag\((.*)\)$/.exec(o.get('filter_tags')||''), c=tplCfgOf(html),
+        m=c&&/<#table tableid='mstf1'([\s\S]*?)>/.exec(mstFeed(c,id,(mt&&mt[1])||'*')), q=['tableid='+encodeURIComponent(o.get('tableid')||'sensortable'),'id='+parseInt(id,10),'content=sensors'];
+      if(!m)return '';
+      m[1].replace(/(\w+)='([^']*)'/g,function(x,k,v){if(!/^(id|content|varexpand)$/.test(k))q.push(k+'='+v);return x;});
+      return '/controls/table.htm?'+q.join('&');
+    };
     function tplSync(it){
       var rest=String(it.p.before||'').replace(TPLRE,'').replace(/^\s+/,''), has=Object.keys(it.p.cfg||{}).length>0;
       it.p.before=(has?tplTag(it.p.cfg):'')+(has&&rest?'\n':'')+rest;

@@ -211,6 +211,26 @@ async function waitForServer() {
     s = await state();
     check('delete box in the strip over the canvas; the item is deleted', shown && synced && Object.keys(s.items).join() === '6', { shown, synced, items: Object.keys(s.items) });
 
+    /* 3.7.1: a loaded map shows Map Studio's objects with their own settings, title and data, also those whose code sits behind their box in
+       the file, and a Table with its own rows; the scripts of other items still wait for the play button */
+    await start();
+    await mock('/__mode?m=' + encodeURIComponent('{"realmap":1}'));
+    const lmap = async () => {
+      const o = {};
+      for (const f of page.frames()) { const t = await f.evaluate(() => { const m = document.querySelector('.map_object[subid]'); return m && document.querySelector('#mapview') ? [m.getAttribute('subid'), ([].map.call(m.querySelectorAll('.tabletitle'), (x) => getComputedStyle(x, '::before').content + getComputedStyle(x, '::after').content).join('') + ' ' + m.innerText).replace(/none|normal|\s+/g, ' ').trim()] : null; }).catch(() => null); if (t) o[t[0]] = t[1]; }
+      return o;
+    };
+    await page.evaluate(() => document.getElementById('exload').click());
+    let lm = {};
+    for (let i = 0; i < 40 && !(/Whole network/i.test(lm[1]) && /My counts/.test(lm[2]) && /row for/.test(lm[3])); i++) { await page.waitForTimeout(250); lm = await lmap(); }
+    const lm0 = lm;
+    await page.evaluate(() => document.getElementById('exscr').click());
+    for (let i = 0; i < 40 && !(lm[4] === 'ran' && /My counts/.test(lm[2]) && /row for/.test(lm[3])); i++) { await page.waitForTimeout(250); lm = await lmap(); }
+    await page.evaluate(() => document.getElementById('exscr').click());
+    check('3.7.1: a loaded map shows Map Studio’s objects as they are in PRTG (title, counts, a Table’s own rows); other scripts wait for the play button',
+      /Whole network/i.test(lm0[1]) && /My counts/.test(lm0[2]) && /4/.test(lm0[2]) && !/Root/.test(lm0[2]) && /Alarms/.test(lm0[3]) && /row for state (5|13|14) of 0/.test(lm0[3]) && !/first rows/.test(lm0[3]) && lm0[4] === 'before' &&
+      lm[4] === 'ran' && /My counts/.test(lm[2]), { lm0, lm });
+
     /* 13-14. 1.5.93: a background picture is cut and placed in the editor, sent at exactly the map's size, then removed */
     await start();
     await mock('/__mode?m=' + encodeURIComponent('{"svg":1}'));

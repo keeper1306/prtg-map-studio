@@ -220,6 +220,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                                   'zindex': '1', 'externallink': '', 'htmlbefore': it.get('html', ''), 'htmlafter': ''}), 'application/json')
             if path == '/api/getobjectstatus.htm':   # 2.21.2: an object's status_raw (5 = Down for 9002, else 3 = Up)
                 return self.send(200, '<?xml version="1.0" encoding="UTF-8" ?><prtg><version>26.4</version><result>%s</result></prtg>' % ('5' if q.get('id') == '9002' else '3'), 'text/xml')
+            if path == '/api/mapsvg.htm' and mode.get('realmap'):   # 3.7.1: Map Studio's own files as PRTG sends them on a map, tags filled in
+                def cfg(o):
+                    return "<i class='mst-cfg' data-c='" + urllib.parse.quote(json.dumps(o), safe='') + "'></i>"
+                def item(sub, name, h, data):
+                    with open(os.path.join(EXT, 'templates', 'map-studio-object-%s.htm' % name), encoding='utf-8') as fh:
+                        t = fh.read()
+                    t = t.replace('<@itemid>', 'mapitem_' + sub).replace('<@objectid>', '0').replace('<@subid>', sub).replace('<@editmode>', '0').replace('<@tagfilterstring>', '*')
+                    t = re.sub(r'<#mapobject type="coordinates"[^>]*>', 'left:10px;top:%dpx;width:400px;height:200px;z-index:2;' % (int(sub) * 210), t)
+                    t = re.sub(r'<#mapobject type="htmlbefore"[^>]*>', lambda m: cfg(h), t)
+                    t = re.sub(r"<#table[^>]*output='json'[^>]*>", lambda m: json.dumps(data), t)
+                    t = re.sub(r"<#table(?=[^>]*content=.(channels|topdata))[^>]*>", '', t)   # empty on a group
+                    t = re.sub(r"<#table[^>]*>", "<div class='table-wrapper' refreshurl='/controls/table.htm?tableid=sensortable&amp;id=0&amp;content=sensors&amp;filter_tags=%40tag(%2A)'><table><tbody><tr class='odd'><td>first rows</td></tr></tbody></table></div>", t)
+                    return re.sub(r'<#[^>]*>', '', t)
+                sens = {'sensors': [{'objid': n, 'status': 'Up', 'status_raw': 3} for n in range(1, 5)] + [{'objid': 9, 'status': 'Down', 'status_raw': 5}]}
+                return self.send(200, '<html><body><svg width="1920px" height="1080px"></svg>' +
+                                 item('1', 'text', {'kind': 'plain', 'txt': 'Whole network'}, sens) + item('2', 'status', {'showTitle': True, 'title': 'My counts', 'tiles': ['up', 'down']}, sens) +
+                                 item('3', 'table', {'statuses': ['down'], 'showTitle': True, 'title': 'Alarms'}, sens) +
+                                 '<div class="map_object" subid="4" objectid="0" style="left:500px;top:10px;width:100px;height:50px;z-index:1"><b id="oth">before</b><script>document.getElementById("oth").textContent="ran"</script></div></body></html>')
+            if path == '/controls/table.htm' and mode.get('realmap') and q.get('content') == 'sensors':
+                return self.send(200, "<div class='table-wrapper'><div class='tabletitle'>Sensors</div><table><tbody><tr class='odd sr'><td>row for state %s of %s</td></tr></tbody></table></div>" % (q.get('filter_status'), q.get('id')))
             if path == '/api/mapsvg.htm':
                 html = ''.join('<div class="map_object" subid="%s" objectid="%s" style="left:%spx;top:%spx;width:%spx;height:%spx;z-index:1"></div>'
                                % (s, i['target'] or 0, i['left'], i['top'], i['width'], i['height'])
