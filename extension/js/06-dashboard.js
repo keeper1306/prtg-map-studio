@@ -2359,14 +2359,43 @@ try{
      Grid 24 x 14; a cell is [x, y, w, h]. label: what the object shows, for the list of objects to choose. */
   var TT=function(txt,sub){return {t:'text',cell:[0,0,24,1],cfg:{kind:'plain',txt:txt,sub:sub||'',size:26,upper:true}};};   /* 3.2.0: map titles in capital letters (owner) */
   var TALARMS={cols:['status','device','sensor','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'downtimesince',sortDir:'desc',count:12,showTitle:true};
+  /* 3.7.2 (owner, NOC wallboard review): a wall screen's alarms table, Down first, and the extra look a template object can carry in its
+     HTML Before (slot html, after the settings; it stays when the look or the settings change). TXFIT: the Table fits its box (no scroll,
+     one line per alarm with ..., Down since always in view, a status stripe on the left, no device icons). TXCALM: Status counts with
+     Down and Warning first and filled only when there are any, Up last and calm (the tiles come as up, warning, down, paused, unusual).
+     Lines stay under 900 characters for PRTG. */
+  var TALARMS2={cols:['status','sensor','device','message','downtimesince'],statuses:['down','warning','unusual'],sortBy:'status',sortDir:'desc',count:12,showTitle:true,sortable:false,infoheader:false};
+  var TALOOK2={status:'pill',hs:'plain',ts:'heading',tint:false,lines:true,stripes:false,caps:true};   /* kept on top of the look, as the process stages' colours */
+  var TXFIT=(function(){var P='.map_object:has(.mst-x-tfit)';return ['<i class="mst-x-tfit" style="display:none"></i><style>',
+    P+'{overflow:hidden!important}',
+    P+' .maptablecontainer{width:100%!important;min-width:0!important}',
+    P+' table.table{table-layout:fixed!important;width:100%!important}',
+    P+' .col-status{width:130px!important}',P+' .col-sensor{width:24%!important}',P+' .col-device{width:20%!important}',
+    P+' .col-downtimesince{width:140px!important;text-align:right!important}',
+    P+' td{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;background:transparent!important;font-size:14px!important;padding-top:11px!important;padding-bottom:11px!important}',
+    P+' td *{white-space:nowrap!important;display:inline!important}',
+    P+' tbody tr{height:46px}',
+    P+' tr.sr td:first-child{box-shadow:inset 4px 0 0 var(--s-down,#E30613)}',
+    P+' tr.sy td:first-child,'+P+' tr.so td:first-child{box-shadow:inset 4px 0 0 var(--s-warn,#F5C500)}',
+    P+' td.col-device a{background-image:none!important;padding-left:0!important}',
+    P+' td.col-device a:before{display:none!important}',
+    P+' td.col-message{color:var(--c-muted)!important}',
+    P+' td.col-downtimesince{font-weight:600!important}',
+    '</style>'].join('\n');})();
+  var TXCALM=(function(){var S='.map_object:has(.mst-x-scalm)';return ['<i class="mst-x-scalm" style="display:none"></i><style>',
+    S+' .stile:nth-child(3){order:-2}',S+' .stile:nth-child(2){order:-1}',S+' .stile:nth-child(5){order:1}',S+' .stile:nth-child(1){order:2}',
+    S+' .stile:nth-child(3):not(.q0){background:#E30613!important;color:#fff!important;box-shadow:none!important}',
+    S+' .stile:nth-child(2):not(.q0){background:#F5C500!important;color:#1B1D29!important;box-shadow:none!important}',
+    S+' .stile:nth-child(2):not(.q0) *,'+S+' .stile:nth-child(3):not(.q0) *{color:inherit!important}',
+    '</style>'].join('\n');})();
   function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
   var TEMPLATES=[
     {name:'NOC wallboard',about:'Wall screen: is anything broken right now?',look:'Dashboard dark',slots:[
       TT('NOC wallboard','All probes'),
-      {t:'status',cell:[0,1,24,3],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',showTitle:false}},
-      {t:'table',cell:[0,4,15,6],label:'Unacknowledged alarms (a probe or group)',cfg:extend_({title:'Unacknowledged alarms, oldest first'},TALARMS)},
-      {t:'status',cell:[15,4,9,6],label:'Sites (the group whose groups are the sites)',cfg:{show:'groups',order:'worst',showTitle:true,title:'Sites'}},
-      {t:'graph',cell:[0,10,8,4],label:'Top 5 links (a probe or group)',cfg:tBars('Top 5 links by traffic','Traffic')},
+      {t:'status',cell:[0,1,24,2],label:'Sensor states (a probe or group; Root counts everything)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'of',quiet:true,bstyle:'line',showTitle:false},html:TXCALM},
+      {t:'table',cell:[0,3,15,7],label:'Open alarms, worst first (a probe or group)',cfg:extend_({title:'Open alarms, worst first'},TALARMS2),keep:TALOOK2,html:TXFIT},
+      {t:'status',cell:[15,3,9,7],label:'Sites (the group whose groups are the sites)',cfg:{show:'groups',order:'worst',calm:true,showTitle:true,title:'Sites'}},
+      {t:'graph',cell:[0,10,8,4],label:'Top 5 links (a probe or group)',cfg:tBars('Top 5 links by traffic','Traffic',{blab:'sensor'})},
       {t:'graph',cell:[8,10,8,4],label:'Top 5 CPU load (a probe or group)',cfg:tBars('Top 5 CPU load','CPU')},
       {t:'graph',cell:[16,10,8,4],label:'Core uplink traffic (a sensor)',cfg:{kind:'sensor',period:0,showTitle:true,title:'Core uplink traffic'}}]},
     {name:'Network sunburst',about:'Small team: every group and device in one picture',look:'Dashboard light',slots:[
@@ -2560,6 +2589,7 @@ try{
       it=byId(D.sel);
       if(!it||it.id!==before){miss.push(s.t);return;}   /* this version has no such object */
       gearSet(it,JSON.parse(JSON.stringify(s.cfg||{})));
+      if(s.html&&isTpl(it)){it.p.before=String(it.p.before||'').replace(/\s+$/,'')+'\n'+s.html;tplSync(it);}   /* 3.7.2: the template's own extra look */
       if(s.label)it.p.slot=s.label;
       /* an object that counts or lists what is under a probe or group starts on Root (all of PRTG), so it shows real data at once;
          one that needs a sensor keeps the stand-in sensor any new object gets */

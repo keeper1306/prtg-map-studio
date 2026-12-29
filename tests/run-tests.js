@@ -1418,6 +1418,17 @@ async function waitForServer() {
       return { ok, n: it.length, cfgs, pics: typeof MSTMPLPICS === 'object' ? Object.keys(MSTMPLPICS).length : 0 };
     });
     check('2.30.0: Multi-site overview (was Sensor overview): sidebar index, banner, line cards, donut, sunburst, 4 devices, table; 16 template pictures', u300.ok && u300.n === 12 && u300.cfgs.indexOf('site:index') > -1 && u300.cfgs.indexOf('site:banner') > -1 && u300.cfgs.indexOf('status:line') > -1 && u300.pics === 16, u300);
+    /* 3.7.2: the NOC wallboard: its alarms table fits its box, Down first, and goes out with its look and the query for a public link */
+    const u372 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      const ok = DASHAPI.applyTemplate('NOC wallboard'); await wait(2500);
+      const items = DASHAPI.pushItems(), t = items.find((i) => /Table/.test(i.name)), sc = items.filter((i) => /Status counts/.test(i.name));
+      const long = items.some((i) => String(i.html || '').split('\n').some((l) => l.length >= 900));
+      return { ok, n: items.length, fit: !!(t && /mst-x-tfit/.test(t.html) && /<style>/.test(t.html)), feed: !!(t && /mst-feed/.test(t.html) && /sortby='-status'/.test(t.html)),
+        cfgFirst: !!(t && /^<i class=.mst-cfg/.test(t.html)), pill: !!(t && /%22status%22%3A%22pill%22/.test(t.html.replace(/\s+/g,''))), calm: sc.length === 2 && /mst-x-scalm/.test(sc[0].html) && !/mst-x-scalm/.test(sc[1].html), long };
+    });
+    check('3.7.2: NOC wallboard: the alarms table fits its box, Down first, state as a label, with its query for a public link; the counts put Down and Warning first; no line of 900 characters', u372.ok && u372.fit && u372.pill && u372.feed && u372.cfgFirst && u372.calm && !u372.long, u372);
     /* 3.4.0: Status counts by PRTG tag on the canvas (through the preview frames): the stand-in has the tag server on devices 40 and 2050 */
     const nItems0 = await page.evaluate(() => JSON.parse(DASHAPI.layoutText()).items.length);
     const stId = await page.evaluate(async () => {
