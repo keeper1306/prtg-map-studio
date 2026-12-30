@@ -2388,6 +2388,15 @@ try{
     S+' .stile:nth-child(2):not(.q0){background:#F5C500!important;color:#1B1D29!important;box-shadow:none!important}',
     S+' .stile:nth-child(2):not(.q0) *,'+S+' .stile:nth-child(3):not(.q0) *{color:inherit!important}',
     '</style>'].join('\n');})();
+  /* 3.7.3 (owner, Network sunburst review): TXSTACK lays Status counts' tiles one under the other (a tall, narrow box; the columns side by side
+     all looked the same height whatever their number), TXNARROW gives a narrow alarms table without Message the room for its names */
+  var TXSTACK=(function(){var S='.map_object:has(.mst-x-stack)';return ['<i class="mst-x-stack" style="display:none"></i><style>',
+    S+' .sbody{display:flex!important;flex-direction:column!important;gap:10px!important}',
+    S+' .stile{flex:1 1 0!important;width:auto!important;min-height:0!important}',
+    '</style>'].join('\n');})();
+  var TXNARROW=(function(){var P='.map_object:has(.mst-x-tnarrow)';return ['<i class="mst-x-tnarrow" style="display:none"></i><style>',
+    P+' .col-status{width:112px!important}',P+' .col-sensor{width:36%!important}',P+' .col-device{width:30%!important}',P+' .col-downtimesince{width:120px!important}',
+    '</style>'].join('\n');})();
   function tBars(title,name,more){var c={kind:'bars',bsrc:'sensors',sname:name,blab:'device',bcolor:'limits',bmax:5,bord:'high',showTitle:true,title:title};for(var k in (more||{}))c[k]=more[k];return c;}
   var TEMPLATES=[
     {name:'NOC wallboard',about:'Wall screen: is anything broken right now?',look:'Dashboard dark',slots:[
@@ -2401,10 +2410,10 @@ try{
     {name:'Network sunburst',about:'Small team: every group and device in one picture',look:'Dashboard light',slots:[
       TT('Whole network','Every group and device in one picture'),
       {t:'sunburst',cell:[0,1,10,9],label:'The whole tree (a probe or group)',cfg:{showTitle:true,title:'Status of all groups and devices'}},
-      {t:'status',cell:[10,1,5,9],label:'Sensors by status (a probe or group)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'none',showTitle:true,title:'Sensors by status'}},
-      {t:'table',cell:[15,1,9,9],label:'Alarms (a probe or group)',cfg:extend_({title:'Alarms'},TALARMS)},
-      {t:'status',cell:[0,10,6,4],label:'Number of sensors (a probe or group)',cfg:{tiles:['total'],cap:'of',showTitle:true,title:'Sensors'}},
-      {t:'status',cell:[6,10,6,4],label:'Availability (a probe or group)',cfg:{tiles:['pctup'],showTitle:true,title:'Availability'}},
+      {t:'status',cell:[10,1,5,9],label:'Sensors by status (a probe or group)',cfg:{tiles:['down','warning','unusual','up','paused'],cap:'none',quiet:true,bstyle:'line',showTitle:true,title:'Sensors by status'},html:TXCALM+'\n'+TXSTACK},
+      {t:'table',cell:[15,1,9,9],label:'Alarms, worst first (a probe or group)',cfg:extend_({title:'Alarms, worst first',cols:['status','sensor','device','downtimesince']},TALARMS2),keep:TALOOK2,html:TXFIT+'\n'+TXNARROW},
+      {t:'status',cell:[0,10,6,4],label:'Number of sensors (a probe or group)',cfg:{tiles:['total'],cap:'of',bstyle:'line',showTitle:true,title:'Sensors'}},
+      {t:'status',cell:[6,10,6,4],label:'Availability (a probe or group)',cfg:{tiles:['pctup'],bstyle:'line',showTitle:true,title:'Availability'}},
       {t:'tile',cell:[12,10,6,4],label:'Response time with a target (a sensor)',cfg:{kind:'stat',tgt:'100',tgtGood:'low',tgtNear:'20',showTitle:true,title:'Response time'}},
       {t:'donut',cell:[18,10,6,4],label:'Alarms by state (a probe or group)',cfg:{mode:'alarms',showTitle:true,title:'Alarms'}}]},
     {name:'Server and virtualization',about:'Morning check of a cluster',look:'Dashboard light',slots:[

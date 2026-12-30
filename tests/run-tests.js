@@ -1429,6 +1429,18 @@ async function waitForServer() {
         cfgFirst: !!(t && /^<i class=.mst-cfg/.test(t.html)), pill: !!(t && /%22status%22%3A%22pill%22/.test(t.html.replace(/\s+/g,''))), calm: sc.length === 2 && /mst-x-scalm/.test(sc[0].html) && !/mst-x-scalm/.test(sc[1].html), long };
     });
     check('3.7.2: NOC wallboard: the alarms table fits its box, Down first, state as a label, with its query for a public link; the counts put Down and Warning first; no line of 900 characters', u372.ok && u372.fit && u372.pill && u372.feed && u372.cfgFirst && u372.calm && !u372.long, u372);
+    /* 3.7.3: the Network sunburst: Sensors by status stacked, a narrow alarms table that fits, cards for the two numbers */
+    const u373 = await page.evaluate(async () => {
+      const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      window.confirm = () => true;
+      const ok = DASHAPI.applyTemplate('Network sunburst'); await wait(2500);
+      const items = DASHAPI.pushItems(), t = items.find((i) => /Table/.test(i.name)), sc = items.filter((i) => /Status counts/.test(i.name));
+      const long = items.some((i) => String(i.html || '').split('\n').some((l) => l.length >= 900));
+      const lines = sc.filter((i) => /%22bstyle%22%3A%22line%22/.test(String(i.html).replace(/\s+/g, ''))).length;
+      return { ok, n: items.length, stack: sc.length === 3 && /mst-x-stack/.test(sc[0].html) && /mst-x-scalm/.test(sc[0].html), lines,
+        fit: !!(t && /mst-x-tfit/.test(t.html) && /mst-x-tnarrow/.test(t.html) && /mst-feed/.test(t.html) && /columns='status,sensor,device,downtimesince' sortby='-status'/.test(t.html)), long };
+    });
+    check('3.7.3: Network sunburst: Sensors by status stacked, Down and Warning first; the alarms table fits, Down first, with its query for a public link; Sensors and Availability as cards; no line of 900 characters', u373.ok && u373.stack && u373.lines === 3 && u373.fit && !u373.long, u373);
     /* 3.4.0: Status counts by PRTG tag on the canvas (through the preview frames): the stand-in has the tag server on devices 40 and 2050 */
     const nItems0 = await page.evaluate(() => JSON.parse(DASHAPI.layoutText()).items.length);
     const stId = await page.evaluate(async () => {
